@@ -60,7 +60,7 @@ describe('buildPlaylist', () => {
 });
 
 describe('hand-picked tracks', () => {
-  it('always land in a matching rap US playlist', async () => {
+  it('fill a matching rap US playlist', async () => {
     const { priorityOf, PICKS } = await import('./priority');
     const tagged = catalog.map((t) => ({ ...t, priority: priorityOf(t) }));
     const inCat = PICKS['rap-us'].filter((id) => tagged.some((t) => t.id === id));
@@ -68,7 +68,9 @@ describe('hand-picked tracks', () => {
       let seed = s;
       const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
       const ids = buildPlaylistSync({ genres: ['rap-us'], eras: [], moods: [] }, tagged, rand).map((t) => t.id);
-      for (const id of inCat) expect(ids).toContain(id);
+      const picked = ids.filter((id) => inCat.includes(id));
+      // the whole matched part (capped for RAM) is made of hand-picked tracks
+      expect(picked.length).toBeGreaterThanOrEqual(Math.min(inCat.length, 25));
     }
   });
 });
