@@ -188,22 +188,18 @@ export function WorkoutSetup({
         <button className="en-icon" onClick={onBack} aria-label="Retour à l'accueil">
           <IconBack />
         </button>
-        <CadenceLogo size={22} className="en-word" />
+        <nav className="en-mode" role="radiogroup" aria-label="Type de séance">
+          <button role="radio" aria-checked={mode === 'run'} onClick={() => set({ mode: 'run' })}>
+            Course
+          </button>
+          <button role="radio" aria-checked={mode === 'gym'} onClick={() => set({ mode: 'gym' })}>
+            Muscu
+          </button>
+        </nav>
       </header>
-      <h1 className="en-title">Ta séance</h1>
+      <h1 className="en-title">{mode === 'run' ? 'Ta course' : 'Ta séance'}</h1>
 
       <div className="en-rows">
-        <div className="en-row en-row-seg">
-          <div className="en-seg" role="radiogroup" aria-label="Type de séance">
-            <button role="radio" aria-checked={mode === 'run'} onClick={() => set({ mode: 'run' })}>
-              Course
-            </button>
-            <button role="radio" aria-checked={mode === 'gym'} onClick={() => set({ mode: 'gym' })}>
-              Muscu
-            </button>
-          </div>
-        </div>
-
         {mode === 'run' ? (
           <RunProgramEditor value={runProgram} onChange={(runProgram) => set({ runProgram })} />
         ) : (

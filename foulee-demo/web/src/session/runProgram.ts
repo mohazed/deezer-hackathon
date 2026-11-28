@@ -14,7 +14,7 @@ export const RUN_PROGRAM_LIMITS = {
 export const DEFAULT_RUN_PROGRAM: RunProgram = {
   warmupSec: 0,
   warmupSpeedKmh: 8,
-  groups: [{ id: 1, repeats: 1, effortSec: 1800, effortSpeedKmh: 10, recoverySec: 0 }],
+  groups: [{ id: 1, repeats: 1, effortSec: 1800, effortSpeedKmh: 3600 / 345, recoverySec: 0 }], // "À l’aise", 5:45 /km
   cooldownSec: 0,
   cooldownSpeedKmh: 7,
 };

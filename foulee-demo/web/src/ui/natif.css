@@ -155,10 +155,6 @@ body { font-family: var(--n-ui); background: var(--n-bg); }
 .en-title { font-size: 26px; padding-top: 16px; }
 .en-rows { padding-top: 10px; }
 .en-row { border-bottom: 0; }
-.en-row-seg { padding: 4px 0 6px; }
-.en-seg { background: var(--n-s1); padding: 4px; }
-.en-seg button { padding: 9px; font-weight: 800; color: var(--n-mu); }
-.en-seg button:is([aria-checked=true], [aria-pressed=true]) { background: #fff; color: var(--n-bg); font-weight: 800; }
 .en-cta { background: var(--n-bg); padding-top: 12px; }
 .en-go { background: var(--n-p); font-size: 16px; padding: 15px; }
 .en-go:disabled { background: var(--n-s2); color: var(--n-mu); opacity: 1; }
@@ -193,17 +189,6 @@ body { font-family: var(--n-ui); background: var(--n-bg); }
 /* ---- run programme ---- */
 .rp { gap: 0; }
 .rp-h { font-size: 21px; margin: 18px 0 12px; }
-.rp-presets { gap: 12px; padding: 4px 4px 4px; margin: 0 -4px; }
-.rp-preset { width: 124px; min-height: 0; padding: 0; border-radius: 0; color: var(--n-fg); justify-content: flex-start; gap: 0; overflow: visible; background: none; }
-.rp-preset-c { width: 124px; height: 124px; border-radius: 8px; padding: 10px; display: flex; align-items: flex-start; }
-.rp-preset em { font-family: var(--n-cond); font-stretch: 70%; font-weight: 850; font-size: 40px; letter-spacing: -.01em; line-height: .9; color: #fff; margin: 0; }
-.rp-preset b { font-size: 14.5px; font-weight: 700; letter-spacing: 0; margin-top: 9px; }
-.rp-preset span:last-child { font-size: 12.5px; font-weight: 500; opacity: 1; color: var(--n-mu); }
-.rp-preset[aria-checked=true] { box-shadow: none; }
-.rp-preset[aria-checked=true] .rp-preset-c { box-shadow: 0 0 0 2px var(--n-bg), 0 0 0 4px #fff; }
-.rp-preset[aria-checked=true]::after { content: none; }
-.rp-preset:active .rp-preset-c { transform: scale(.97); }
-.rp-preset:active { transform: none; }
 
 .rp-track-card { margin-top: 22px; background: var(--n-s1); border-radius: 10px; padding: 14px; gap: 12px; }
 .rp-total b { font-size: 26px; }
@@ -379,8 +364,6 @@ body { font-family: var(--n-ui); background: var(--n-bg); }
 .sum-ex li i { background: var(--n-p); }
 .sum .en-go { background: var(--n-p); color: #fff; }
 .sum-again { background: var(--n-s2); }
-.rp-preset .rp-preset-c { opacity: 1; }
-.rp-presets { padding-left: 4px; }
 /* gym rows sit on the page: the slot paints the page colour over the swipe-to-delete layer */
 .gym-ex, .gym-ex.run { background: var(--n-bg); }
 .gym-ex.open { outline: 0; }

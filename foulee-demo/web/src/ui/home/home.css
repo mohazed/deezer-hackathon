@@ -56,6 +56,9 @@
 .en-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap; gap: 12px; padding-top: 20px; }
 .en-icon { display: flex; padding: 6px; margin: -6px; color: #fff; border-radius: 999px; }
 .en-word { font-size: 20px; }
+.en-mode { display: flex; gap: 18px; }
+.en-mode button { background: none; padding: 4px 0; font-size: 15px; font-weight: 700; color: var(--n-mu, #A9A4B4); border-bottom: 2px solid transparent; }
+.en-mode button[aria-checked=true] { color: #fff; border-bottom-color: var(--n-p, #A238FF); }
 .en-title { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; padding-top: 14px; }
 .en-muted { color: var(--dz-mute); font-size: 13px; margin: 0; }
 
@@ -96,9 +99,6 @@
 .en-row-m b { font-size: 15px; font-weight: 700; }
 .en-row-m span { font-size: 13px; color: var(--dz-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .en-row-c { color: var(--dz-mute); display: flex; flex: none; }
-.en-seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--dz-s2); border-radius: 999px; padding: 3px; flex: 1; }
-.en-seg button { border-radius: 999px; padding: 7px; font-weight: 600; font-size: 14px; transition: background .15s, color .15s; }
-.en-seg button:is([aria-checked=true], [aria-pressed=true]) { background: #fff; color: var(--dz-bg); font-weight: 700; }
 .en-goal-m { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .en-goal-in { display: flex; align-items: center; gap: 8px; }
 .en-goal-in label { display: flex; align-items: baseline; gap: 4px; background: var(--dz-s2); border-radius: 999px; padding: 6px 12px; font-size: 13px; color: var(--dz-mute); font-weight: 600; }

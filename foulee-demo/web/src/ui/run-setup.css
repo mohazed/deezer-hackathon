@@ -1,84 +1,63 @@
-/* Run setup, hybrid of the design board (design/cadence-deezer-variants.html):
-   top = "Run setup 2" (Natif + identité Cadence) up to "Séances prêtes",
-   bottom = "Run setup 3" (Natif immersif) from "Réglages" on.
-   This file is imported by RunProgramEditor.tsx, which App loads BEFORE natif.css, so every rule that
-   competes with natif.css / home.css is scoped under `.rp.rs` (or `.en:has(.rs)`) to win on specificity. */
+/* Run setup: one simple screen. Big goal number, four rhythms, two switches. */
 
-/* ---- top bar (board .tb): mark + "cadence" centred, no big page title (variant 2) */
-.en:has(.rs) .en-top { position: relative; justify-content: flex-start; min-height: 44px; }
-.en:has(.rs) .en-top .en-word { position: absolute; left: 50%; top: calc(50% + 8px); transform: translate(-50%, -50%); font-size: 18px; gap: 8px; }
-.en:has(.rs) .en-title { display: none; }
-/* board .seg: margin 14px 16px 0 */
-.en:has(.rs) .en-rows { padding-top: 14px; }
-.en:has(.rs) .en-row-seg { padding: 0; }
+.rs { display: block; padding-top: 8px; }
 
-/* ---- section heads (board .sh: 26px above, 12px below, 21px/800 title, 14px/700 muted aside) */
-.rp.rs { display: block; gap: 0; }
-.rs-sh { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 26px 0 12px; }
-.rs-sh h2 { margin: 0; font-family: var(--n-ui); font-size: 21px; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; color: var(--n-fg); }
-.rs-sh small { font-size: 14px; font-weight: 700; color: var(--n-mu); white-space: nowrap; }
+/* ---- goal ---- */
+.rs-goal { text-align: center; padding: 18px 0 6px; }
+.rs-unit { display: inline-flex; gap: 22px; margin-bottom: 6px; }
+.rs-unit button { background: none; padding: 6px 0; font-size: 15px; font-weight: 700; color: var(--n-mu); border-bottom: 2px solid transparent; }
+.rs-unit button[aria-checked=true] { color: var(--n-fg); border-bottom-color: var(--n-p); }
 
-/* ---- Séances prêtes (board .hs + .ptile): full-bleed shelf of 124px flat covers */
-.rp.rs .rs-presets { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 4px 16px; scroll-padding-inline: 16px; }
-.rp.rs .rs-presets::-webkit-scrollbar { display: none; }
-.rp.rs .rp-preset { width: 124px; flex: none; min-height: 0; padding: 0; background: none; border-radius: 0; text-align: left;
-  display: flex; flex-direction: column; justify-content: flex-start; gap: 0; color: var(--n-fg); box-shadow: none; overflow: visible; }
-.rp.rs .rp-preset::after { content: none; }
-.rp.rs .rp-preset-c { width: 124px; height: 124px; border-radius: 8px; padding: 10px; display: flex; align-items: flex-start; transition: transform .1s; }
-.rp.rs .rp-preset em { font-style: normal; font-family: var(--n-cond); font-stretch: 70%; font-weight: 850; font-size: 40px; line-height: .9; letter-spacing: -.01em; color: #fff; margin: 0; white-space: nowrap; }
-.rp.rs .rp-preset b { display: block; font-family: var(--n-ui); font-size: 14.5px; font-weight: 700; letter-spacing: 0; margin-top: 9px; }
-.rp.rs .rp-preset > span:last-child { font-size: 12.5px; font-weight: 500; color: var(--n-mu); opacity: 1; }
-.rp.rs .rp-preset[aria-checked=true] .rp-preset-c { box-shadow: 0 0 0 2px var(--n-bg), 0 0 0 4px #fff; }
-.rp.rs .rp-preset:active { transform: none; }
-.rp.rs .rp-preset:active .rp-preset-c { transform: scale(.97); }
-.rp.rs .rp-preset:focus-visible { outline: none; }
-.rp.rs .rp-preset:focus-visible .rp-preset-c { box-shadow: 0 0 0 2px var(--n-bg), 0 0 0 4px var(--n-p); }
+.rs-big { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rs-big button { width: 52px; height: 52px; border-radius: 50%; background: var(--n-s1); color: var(--n-fg); font-size: 26px; font-weight: 500;
+  display: grid; place-items: center; flex: none; transition: transform .1s, background .15s; }
+.rs-big button:active:not(:disabled) { transform: scale(.92); background: var(--n-s2); }
+.rs-big button:disabled { opacity: .3; }
+.rs-big output { display: flex; align-items: baseline; justify-content: center; gap: 8px; min-width: 0; }
+.rs-big output b { font-family: var(--n-cond); font-stretch: 70%; font-weight: 850; font-size: 96px; line-height: 1; letter-spacing: -.02em; color: var(--n-fg); }
+.rs-big output span { font-size: 20px; font-weight: 700; color: var(--n-mu); }
+.rs-sum { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: var(--n-mu); min-height: 1.3em; }
 
-/* ---- Réglages: thin session track above the list (tap a step to open it) */
-.rs-track { display: flex; align-items: flex-end; gap: 2px; height: 28px; margin: -2px 0 4px; }
-.rs-pad { flex-basis: 0; min-width: 4px; height: 100%; padding: 0; display: flex; align-items: flex-end; background: none; border-radius: 3px; }
-.rs-pad i { display: block; width: 100%; border-radius: 3px; background: #7A7289; transition: opacity .2s, height .25s ease; }
-.rs-pad.k-effort i { background: var(--n-p); }
-.rs-pad.k-recovery i { background: #4A4458; opacity: 1; }
-.rs-pad.on i { opacity: 1; box-shadow: 0 0 0 1.5px #fff; }
-.rs-pad:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* ---- rhythm ---- */
+.rs-h { margin: 26px 0 12px; font-family: var(--n-ui); font-size: 19px; font-weight: 800; color: var(--n-fg); }
+.rs-rhythm { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.rs-rhythm button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 12px 10px 11px; border-radius: 12px;
+  background: var(--n-s1); text-align: left; transition: background .15s, box-shadow .15s; }
+.rs-rhythm button b { font-size: 14px; font-weight: 800; color: var(--n-fg); white-space: nowrap; }
+.rs-rhythm button small { font-size: 12px; font-weight: 600; color: var(--n-mu); }
+.rs-rhythm button[aria-checked=true] { background: var(--n-p); }
+.rs-rhythm button[aria-checked=true] small { color: rgba(255, 255, 255, .8); }
+.rs-bars { display: flex; align-items: flex-end; gap: 3px; height: 16px; margin-bottom: 6px; }
+.rs-bars i { width: 4px; border-radius: 2px; background: var(--n-s3); }
+.rs-bars i:nth-child(1) { height: 25%; } .rs-bars i:nth-child(2) { height: 50%; }
+.rs-bars i:nth-child(3) { height: 75%; } .rs-bars i:nth-child(4) { height: 100%; }
+.rs-bars i.on { background: #FF3D6E; }
+.rs-rhythm button[aria-checked=true] .rs-bars i { background: rgba(255, 255, 255, .35); }
+.rs-rhythm button[aria-checked=true] .rs-bars i.on { background: #fff; }
 
-/* ---- Réglages list (board .list li / .v / .stp) */
-.rs-list, .rs-list ul { list-style: none; margin: 0; padding: 0; }
-.rs-li { border-bottom: 1px solid var(--n-s2); }
-.rs-row { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px 0; min-height: 50px;
-  font-size: 15.5px; font-weight: 600; color: var(--n-fg); text-align: left; background: none; }
-.rs-l { display: block; min-width: 0; font-size: 15.5px; font-weight: 600; color: var(--n-fg); text-align: left; }
-.rs-l small { display: block; font-size: 13px; color: var(--n-mu); font-weight: 500; margin-top: 2px; }
-.rs-l-btn { flex: 1; padding: 0; background: none; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
-.rs-v { display: flex; align-items: center; gap: 6px; color: var(--n-mu); font-weight: 600; font-size: 15px; white-space: nowrap; }
-.rs-v svg { transition: transform .2s; }
-.rs-li.open > .rs-row .rs-v svg { transform: rotate(90deg); }
-.rs-row:focus-visible, .rs-l-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 4px; }
+/* ---- switches ---- */
+.rs-opts { margin-top: 22px; }
+.rs-sw { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 0; background: none; text-align: left;
+  border-bottom: 1px solid var(--n-s2); }
+.rs-sw-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rs-sw-t b { font-size: 15.5px; font-weight: 700; color: var(--n-fg); }
+.rs-sw-t small { font-size: 13px; font-weight: 500; color: var(--n-mu); }
+.rs-sw i { position: relative; flex: none; width: 46px; height: 28px; border-radius: 99px; background: var(--n-s3); transition: background .2s; }
+.rs-sw i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.rs-sw[aria-checked=true] i { background: var(--n-p); }
+.rs-sw[aria-checked=true] i::after { transform: translateX(18px); }
+.rs-sw:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 4px; }
 
+.rs-more { background: var(--n-s1); border-radius: 12px; padding: 2px 14px; margin: 10px 0 4px; }
+.rs-sm { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; }
+.rs-sm + .rs-sm { border-top: 1px solid var(--n-s2); }
+.rs-sm-l { font-size: 15px; font-weight: 600; color: var(--n-fg); }
 .rs-stp { display: flex; align-items: center; gap: 10px; flex: none; }
-.rs-stp button { width: 32px; height: 32px; border-radius: 50%; background: var(--n-s2); color: var(--n-fg); display: grid; place-items: center;
-  font-size: 18px; font-weight: 600; line-height: 1; padding: 0; transition: background .15s, transform .08s; }
+.rs-stp button { width: 32px; height: 32px; border-radius: 50%; background: var(--n-s2); color: var(--n-fg); display: grid; place-items: center; font-size: 18px; }
 .rs-stp button:active:not(:disabled) { background: var(--n-s3); transform: scale(.92); }
-.rs-stp button:disabled { opacity: .35; cursor: default; }
-.rs-stp output { min-width: 40px; text-align: center; font-weight: 800; font-size: 15.5px; color: var(--n-fg); white-space: nowrap; }
-
-/* opened setting: steppers on a raised card under the row */
-.rs-panel { background: var(--n-s1); border-radius: 10px; padding: 4px 14px; margin: 0 0 12px; }
-.rs-step { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--n-s2); }
-.rs-step:last-child { border-bottom: 0; }
-.rs-step-l { font-size: 15px; font-weight: 600; color: var(--n-fg); }
-.rs-step .rs-stp output { min-width: 60px; }
-.rs-seg { display: flex; background: var(--n-bg); border-radius: 99px; padding: 4px; margin: 10px 0 4px; }
-.rs-seg button { flex: 1; padding: 8px; border-radius: 99px; font-size: 14px; font-weight: 800; color: var(--n-mu); background: none; }
-.rs-seg button[aria-checked=true] { background: #fff; color: var(--n-bg); }
-.rs-link { display: block; padding: 12px 0; font-size: 14px; font-weight: 700; color: var(--n-mu); background: none; }
-.rs-link.danger { color: #FF8A8A; }
-
-/* add a block (board .addrow) */
-.rs-add { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 0; font-size: 15.5px; font-weight: 800; color: var(--n-fg); background: none; text-align: left; }
-.rs-add i { width: 32px; height: 32px; border-radius: 50%; background: var(--n-s2); display: grid; place-items: center; font-style: normal; font-size: 20px; font-weight: 600; }
+.rs-stp button:disabled { opacity: .35; }
+.rs-stp output { min-width: 64px; text-align: center; font-weight: 800; font-size: 15.5px; color: var(--n-fg); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
-  .rs-pad i, .rs-v svg, .rs-stp button, .rp.rs .rp-preset-c { transition: none; }
+  .rs-sw i, .rs-sw i::after, .rs-big button { transition: none; }
 }
