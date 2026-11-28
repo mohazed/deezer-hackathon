@@ -1,3 +1,4 @@
+import basicSsl from '@vitejs/plugin-basic-ssl'
 import react from '@vitejs/plugin-react'
 import { existsSync, readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -137,9 +138,13 @@ function devApi(): Plugin {
   }
 }
 
+// HTTPS=1 serves over HTTPS with a self-signed certificate: phones only expose the
+// accelerometer (DeviceMotion) to secure pages. Used by `npm run dev:phone`.
+const https = process.env.HTTPS === '1'
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), devApi()],
+  plugins: [react(), devApi(), ...(https ? [basicSsl({ name: 'foulee-dev' })] : [])],
   // reachable from a phone on the same Wi-Fi (also `npm run dev -- --host`)
   server: { host: true },
   preview: { host: true },

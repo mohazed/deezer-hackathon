@@ -271,3 +271,20 @@ header { display: flex; align-items: baseline; justify-content: space-between; g
 .demo-band { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
 .demo-band b { color: var(--fg); }
 @media (prefers-reduced-motion: reduce) { .pl-sub, .pl-pill.warn, .pl-pill.warn i { animation: none !important; } .demo { transition: none; } }
+/* pace source: phone accelerometer or slider */
+.seg { display: inline-flex; background: var(--bg); border-radius: 999px; padding: 3px; }
+.seg button { font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 999px; color: var(--muted); }
+.seg button[aria-checked=true] { background: var(--fg); color: var(--bg); }
+.sensor { display: grid; gap: 8px; padding-top: 6px; }
+.sensor-btn { background: var(--accent); color: #fff; width: 100%; }
+.sensor-row { display: flex; align-items: center; gap: 12px; min-height: 52px; }
+.sensor-v { font-size: 34px; font-weight: 900; letter-spacing: -.02em; line-height: 1; flex: 1; }
+.sensor-v small { font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+.step-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--line); flex: none; }
+.step-dot.hit { animation: step-hit .35s ease-out; }
+@keyframes step-hit { 0% { background: var(--accent); transform: scale(1.7); } 100% { background: var(--line); transform: scale(1); } }
+.conf { width: 56px; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; flex: none; }
+.conf i { display: block; height: 100%; background: var(--ok); transition: width .25s; }
+.sensor-msg { margin: 0; font-size: 13px; color: var(--muted); }
+.sensor-msg.warn { color: var(--warn); }
+@media (prefers-reduced-motion: reduce) { .step-dot.hit { animation: none; background: var(--accent); } }

@@ -3,7 +3,12 @@ import type { Engine } from '../engine';
 import type { RunGoal } from '../session/types';
 import { useCoverTint, useEngineState, usePulseOnChange, useRunStats } from './hooks';
 import { countdownGlyph, fmtAllure, fmtKm, fmtTime, rev2, VOICE_WHO } from './format';
-import { ArtistInsight, BeatGrid, Cover, Icon, Journal, PreviewLane, Simulator } from './parts';
+import { ArtistInsight, BeatGrid, Cover, Icon, Journal, PreviewLane, Simulator, type PaceSource } from './parts';
+import { useCadenceSensor } from '../sensor/useCadenceSensor';
+
+// phones default to the accelerometer, laptops to the slider
+const defaultSource = (): PaceSource =>
+  typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches ? 'sensor' : 'slider';
 
 export interface LecteurProps {
   engine: Engine | null;
@@ -45,6 +50,12 @@ export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachN
   const r = rev2(s);
   const walkman = live && r.transition === 'walkman';
   const tint = useCoverTint(shown ? s.current?.cover : null);
+  const [source, setSource] = useState<PaceSource>(defaultSource);
+  const { sensor, enable: enableSensor, disable: disableSensor } = useCadenceSensor((v) => engine?.setPace(v));
+  const chooseSource = (src: PaceSource) => {
+    setSource(src);
+    if (src === 'slider') disableSensor();
+  };
 
   // The engine enters sprint mode at the tap; the sprint track starts on "go".
   // Show "Décompte…" until the track changes (or 8 s pass, as a safety net).
@@ -67,7 +78,10 @@ export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachN
     if (!engine) return;
     setStarting(true);
     try {
-      await engine.start();
+      // both inside the same tap: iOS needs the gesture for audio and for the motion permission
+      const started = engine.start();
+      if (source === 'sensor' && sensor.status === 'off') void enableSensor();
+      await started;
     } finally {
       setStarting(false);
     }
@@ -241,7 +255,15 @@ export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachN
         </div>
         {drawer && (
           <div className="demo-in">
-            <Simulator pace={s.pace} onPace={(v) => engine?.setPace(v)} disabled={!ready} />
+            <Simulator
+              pace={s.pace}
+              onPace={(v) => engine?.setPace(v)}
+              disabled={!ready}
+              source={source}
+              onSource={chooseSource}
+              sensor={sensor}
+              onEnableSensor={() => void enableSensor()}
+            />
             <div className="demo-btns">
               <button className="pill ghost" disabled={!live} onClick={() => engine?.artistCheer()}>
                 Encouragement artiste

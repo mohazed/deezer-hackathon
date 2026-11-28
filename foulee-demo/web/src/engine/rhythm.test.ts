@@ -31,6 +31,31 @@ describe('driftOf', () => {
   });
 });
 
+describe('rhythm state machine: settle', () => {
+  const step = (phase: RhythmPhase, now: number, pace: number, settled: boolean) =>
+    stepRhythm(phase, { now, pace, cadence: 172, graceSec: 6, settled }, cfg);
+
+  it('holds a fast walkman while the pace is still moving, then fires once settled', () => {
+    let p: RhythmPhase = { kind: 'drifting', dir: 'fast', since: 0 };
+    let r = step(p, 3, 185, false);
+    expect(r.action).toBe('none');
+    p = r.phase;
+    r = step(p, 4, 186, true);
+    expect(r.action).toBe('walkman_fast');
+  });
+
+  it('holds a slow walkman at the end of grace while the pace is still moving', () => {
+    const p: RhythmPhase = { kind: 'warning', until: 5 };
+    expect(step(p, 6, 150, false).action).toBe('none');
+    expect(step(p, 7, 150, true).action).toBe('walkman_slow');
+  });
+
+  it('still warns while unsettled (the coach speaks, the music waits)', () => {
+    const p: RhythmPhase = { kind: 'drifting', dir: 'slow', since: 0 };
+    expect(step(p, 2, 150, false).action).toBe('warn');
+  });
+});
+
 describe('rhythm state machine', () => {
   it('stays ok when matched', () => {
     expect(run(hold(0, 5, 172)).actions).toEqual([]);

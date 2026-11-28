@@ -54,8 +54,13 @@ export const TUNING = {
   DUCK_RELEASE: 0.3,
   /** récup only: wait for the pace slider to settle before re-picking (s) */
   PACE_DEBOUNCE: 1.5,
-  /** rhythm loss: a > 4 % drift must last this long (s) */
-  RHYTHM_SUSTAIN: 1.5,
+  /** rhythm drift: a > 4 % drift must last this long before the coach reacts (s) */
+  RHYTHM_SUSTAIN: 5,
+  /** a track change also waits until the pace moved less than SETTLE_SPM over the last SETTLE_SEC */
+  RHYTHM_SETTLE_SEC: 3,
+  RHYTHM_SETTLE_SPM: 3,
+  /** after any track lands, no tempo change for this long (s): each song gets to play */
+  TRACK_MIN_HOLD: 10,
   /** rhythm loss: grace period after the warning line ends, in bars */
   RHYTHM_GRACE_BARS: 2,
   /** after a failed walkman (no better track), wait before trying again (s) */
@@ -218,6 +223,8 @@ export class FouleeEngine implements Engine {
 
   private rhythm: RhythmPhase = resetRhythm();
   private rhythmHoldUntil = 0;
+  /** recent paces (ctx time) for the settle check */
+  private paceLog: { t: number; pace: number }[] = [];
   private paceDirty = false;
   private lastPaceChangeAt = 0;
   private ease: { from: number; to: number; start: number; dur: number } | null = null;
@@ -962,6 +969,7 @@ export class FouleeEngine implements Engine {
     const now = this.ctx?.currentTime ?? 0;
     this.timeline = this.timeline.filter((s) => s.to > now - 1);
     if (this.rhythm.kind === 'transition' || tx?.kind === 'walkman') this.rhythm = resetRhythm();
+    this.rhythmHoldUntil = Math.max(this.rhythmHoldUntil, now + TUNING.TRACK_MIN_HOLD);
     const spb = stepsOf(t);
     this.state = {
       ...this.state,
@@ -1227,6 +1235,15 @@ export class FouleeEngine implements Engine {
 
   /** Run mode: warning / back on beat / walkman transitions. */
   private stepRhythmMachine(now: number) {
+    this.paceLog.push({ t: now, pace: this.state.pace });
+    while (this.paceLog.length && this.paceLog[0].t < now - TUNING.RHYTHM_SETTLE_SEC) this.paceLog.shift();
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const x of this.paceLog) {
+      lo = Math.min(lo, x.pace);
+      hi = Math.max(hi, x.pace);
+    }
+    const settled = hi - lo <= TUNING.RHYTHM_SETTLE_SPM;
     const cur = this.currentInst;
     const eligible =
       this.state.mode === 'run' &&
@@ -1244,7 +1261,7 @@ export class FouleeEngine implements Engine {
     const graceSec = TUNING.MIN_LEAD + beatPeriod(track) + this.voiceDuration('rhythm_warning') + TUNING.RHYTHM_GRACE_BARS * bar;
     const r = stepRhythm(
       this.rhythm,
-      { now, pace: this.state.pace, cadence: trackCadence(track), graceSec },
+      { now, pace: this.state.pace, cadence: trackCadence(track), graceSec, settled },
       { tolerance: 0.04, sustain: TUNING.RHYTHM_SUSTAIN },
     );
     this.rhythm = r.phase;

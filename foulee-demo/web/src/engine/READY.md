@@ -57,7 +57,9 @@ Event labels are in English from now on (e.g. "Losing rhythm — warning", "Back
 | constant | value | note |
 |---|---|---|
 | `DUCK_LEVEL` / `DUCK_ATTACK` / `DUCK_RELEASE` | 0.12 / 0.04 / 0.3 | |
-| `RHYTHM_SUSTAIN` | 1.5 s | how long a drift must last |
+| `RHYTHM_SUSTAIN` | 5 s | how long a drift must last |
+| `RHYTHM_SETTLE_SEC` / `RHYTHM_SETTLE_SPM` | 3 s / 3 spm | a track change waits until the pace stopped moving |
+| `TRACK_MIN_HOLD` | 10 s | no tempo change during the first 10 s of any track |
 | `RHYTHM_GRACE_BARS` | 2 | grace after the warning line ends |
 | `RHYTHM_RETRY` | 8 s | wait after "no better track" |
 | `WALKMAN_DURATION` | 1.8 s | effect length, ends on the downbeat |
