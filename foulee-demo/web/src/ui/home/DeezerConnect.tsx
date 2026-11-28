@@ -5,7 +5,7 @@ import { useFullTrackStatus } from '../../deezer/useFullTrackBridge';
 
 const TEXT: Record<string, { title: string; sub: string }> = {
   'logged-out': { title: 'Morceaux complets', sub: 'Connecte ton compte Deezer Premium : fini les extraits de 30 s.' },
-  'no-sdk': { title: 'Compte Deezer connecté', sub: 'Lecteur Deezer à installer (npm run sdk:install), en attendant : extraits.' },
+  'no-sdk': { title: 'Compte Deezer connecté', sub: 'Lecteur Deezer à installer (jeton JFrog du staff), en attendant : extraits.' },
   ready: { title: 'Morceaux complets activés', sub: 'Ton compte Deezer Premium joue les titres en entier.' },
   'not-configured': { title: 'Morceaux complets', sub: 'Identifiants Deezer manquants dans .env.' },
   error: { title: 'Morceaux complets', sub: 'Connexion Deezer indisponible, extraits de 30 s.' },
