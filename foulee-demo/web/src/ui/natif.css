@@ -592,3 +592,11 @@ body { font-family: var(--n-ui); background: var(--n-bg); }
 .gst-item .gst-dot:has(img) { border: 0; }
 .gst-item.current .gst-dot:has(img) { box-shadow: 0 0 0 2px var(--ex); }
 .gst-p4 .gst-card .gst-tag:has(img) { background: transparent !important; }
+/* Deezer Premium connection row (home, only at localhost:3000) */
+.dz-connect { display: flex; align-items: center; gap: 12px; margin: 4px 16px 14px; padding: 12px 14px; border-radius: 10px; background: var(--n-s1); }
+.dz-connect.on { box-shadow: inset 0 0 0 1.5px var(--n-p); }
+.dz-connect-t { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.dz-connect-t b { font-size: 15px; font-weight: 800; }
+.dz-connect-t small { font-size: 13px; color: var(--n-mu); line-height: 1.35; }
+.dz-connect-b { flex: none; border: 0; border-radius: 999px; padding: 10px 14px; background: var(--n-p); color: #fff; font-weight: 800; font-size: 14px; }
+.dz-connect-x { flex: none; border: 0; background: none; color: var(--n-mu); font-weight: 700; font-size: 13px; padding: 6px; }

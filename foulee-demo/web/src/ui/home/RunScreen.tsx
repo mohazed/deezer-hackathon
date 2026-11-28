@@ -10,6 +10,7 @@ import {
   type FouleeTrack,
 } from '../../playlist';
 import { Lecteur } from '../Lecteur';
+import { useFullTrackBridge } from '../../deezer/useFullTrackBridge';
 import { setTargetCadence, useEngine, useEngineState, useRunStats } from '../hooks';
 import { fmtTime } from '../format';
 import type { Session } from './Entry';
@@ -47,6 +48,9 @@ function formatBlockAmount(unit: 'time' | 'distance', amount: number): string {
   return `${amount.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km`;
 }
 
+/** Start full songs a little in, past most intros (the preview's place in the song is unknown). */
+const FULL_TRACK_OFFSET = 20;
+
 export function RunScreen({ session, onFinish }: { session: Session; onFinish: (d: SummaryData) => void }) {
   const goal = session.config.run ?? null;
   const opts = useMemo(
@@ -55,6 +59,16 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
   );
   const { engine, error } = useEngine(opts);
   const s = useEngineState(engine);
+  // Deezer Premium connected: the full song plays through the SDK, the engine keeps choosing (preview muted)
+  const fullTracks = useFullTrackBridge({
+    trackId: engine ? s.current?.id ?? null : null,
+    playing: !!engine && s.playing && !s.paused,
+    ducking: s.ducking,
+    offsetFor: () => FULL_TRACK_OFFSET,
+  });
+  useEffect(() => {
+    engine?.setMusicMuted?.(fullTracks);
+  }, [engine, fullTracks]);
   // mockState reports playing: true while the engine loads: only count time once the real engine plays.
   const stats = useRunStats(!!engine && s.playing, s.pace);
   const program = session.config.runProgram;

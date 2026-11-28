@@ -48,6 +48,12 @@ export class GymAudio {
   private unlocked = false;
   private deckMode: 'set' | 'rest' | null = null;
   onTrack: ((t: Track | null) => void) | null = null;
+  /** Music mode changes (set / rest / pause / stop), for the Deezer SDK bridge. */
+  onMusic: ((mode: MusicMode) => void) | null = null;
+  /** Voice ducking on/off, for the Deezer SDK bridge. */
+  onDuck: ((on: boolean) => void) | null = null;
+  /** 0 while the full song plays through the Deezer SDK (preview muted, voices unchanged). */
+  private mute!: GainNode;
   onVoice: ((text: string | null) => void) | null = null;
 
   private voice: GymVoice;
@@ -66,7 +72,9 @@ export class GymAudio {
     this.duck.connect(this.master);
     this.musicBus = this.ctx.createGain();
     this.musicBus.gain.value = 0;
-    this.musicBus.connect(this.duck);
+    this.mute = this.ctx.createGain();
+    this.musicBus.connect(this.mute);
+    this.mute.connect(this.duck);
     for (let i = 0; i < 2; i++) {
       const el = new Audio();
       el.preload = 'auto';
@@ -153,8 +161,14 @@ export class GymAudio {
     return this.mode === 'set' || this.mode === 'rest';
   }
 
+  /** Silence the previews (the Deezer SDK plays the full song of the same track instead). */
+  setMusicMuted(on: boolean): void {
+    this.mute.gain.setTargetAtTime(on ? 0 : 1, this.ctx.currentTime, 0.05);
+  }
+
   setMusic(mode: MusicMode, trackId?: number): void {
     this.mode = mode;
+    this.onMusic?.(mode);
     const now = this.ctx.currentTime;
     if (mode === 'pause' || mode === 'stop') {
       this.musicBus.gain.cancelScheduledValues(now);
@@ -335,6 +349,7 @@ export class GymAudio {
   }
 
   private setDuck(on: boolean): void {
+    this.onDuck?.(on);
     const now = this.ctx.currentTime;
     this.duck.gain.cancelScheduledValues(now);
     this.duck.gain.setTargetAtTime(on ? DUCK_GAIN : 1, now, on ? 0.05 : 0.25);

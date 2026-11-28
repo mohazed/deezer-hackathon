@@ -111,4 +111,7 @@ export interface Engine {
   // --- Revision 4: track length follows the session
   /** Where the session is (0..1) and whether this is an effort (true), a recovery (false) or neither (null). */
   setSessionContext?(c: { progress?: number | null; effort?: boolean | null }): void;
+  // --- Full tracks (Deezer SDK)
+  /** Mute the preview music (voices stay): the full track plays through the Deezer SDK instead. */
+  setMusicMuted?(on: boolean): void;
 }

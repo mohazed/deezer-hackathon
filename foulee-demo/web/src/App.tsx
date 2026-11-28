@@ -13,9 +13,15 @@ import { useRunRecorder, type RunSample, type SessionSummary } from './stats';
 import { GymScreen } from './ui/home/GymScreen';
 import { Summary } from './ui/home/Summary';
 import { loadCoachPrefs, NO_COACH, saveCoachPrefs, type CoachPrefs } from './ui/home/logic';
+import { refreshDeezerSession } from './deezer/fullTracks';
 import './ui/foulee.css';
 import './ui/home/home.css';
 import './ui/natif.css';
+
+// Deezer account state (full tracks): read once at start; the OAuth callback lands on /?deezer=connected.
+void refreshDeezerSession().then(() => {
+  if (location.search.includes('deezer=connected')) history.replaceState(null, '', location.pathname);
+});
 
 type Screen =
   | { name: 'home' }

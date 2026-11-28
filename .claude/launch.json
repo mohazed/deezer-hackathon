@@ -12,6 +12,13 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "foulee-demo/web", "run", "dev:phone", "--", "--port", "5174", "--strictPort"],
       "port": 5174
+    },
+    {
+      "name": "cadence-deezer",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "foulee-demo/web", "run", "dev:deezer"],
+      "port": 3000,
+      "url": "http://localhost:3000"
     }
   ]
 }

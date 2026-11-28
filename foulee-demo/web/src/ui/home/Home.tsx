@@ -1,5 +1,6 @@
 // Fake Deezer home, native Deezer look: header, filter chips, quick access grid, shelves of flat covers,
 // mini-player and tab bar. Cadence is one feature in it: a quick access tile and a "Nouveau" cover.
+import { DeezerConnect } from './DeezerConnect';
 import { useEffect, useMemo, useState } from 'react';
 import type { Track } from '../../engine';
 import type { MusicPrefs } from '../../session/types';
@@ -97,6 +98,7 @@ export function Home({ onFoulee, onMix, onSettings }: { onFoulee: () => void; on
 
       {music && (
       <>
+      <DeezerConnect />
       <div className="dz-qa">
         <button className="dz-qa-i" onClick={onFoulee}>
           <span className="dz-qa-c dz-qa-cad">

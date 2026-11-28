@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
 import { defineConfig, type Plugin, type ViteDevServer } from 'vite'
+import { createDeezerAuth } from './server/deezerAuth.ts'
 
 type Handler = (body: never) => Promise<{ status: number; json: unknown }>
 
@@ -111,6 +112,10 @@ function devApi(): Plugin {
     name: 'foulee-dev-api',
     configureServer(server: ViteDevServer) {
       loadRootEnv(server.config.root)
+      // Deezer account (OAuth PKCE) + SDK relays; works only at http://localhost:3000 (npm run dev:deezer)
+      server.middlewares.use(
+        createDeezerAuth({ root: server.config.root, clientId: process.env.DEEZER_CLIENT_ID, appId: process.env.DEEZER_APP_ID }),
+      )
       server.middlewares.use(ttsApi(server))
       server.middlewares.use(deezerApi(server))
       server.middlewares.use(async (req, res, next) => {

@@ -1,3 +1,4 @@
+import { useFullTrackBridge } from '../deezer/useFullTrackBridge';
 import { type MouseEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { findCoach, loadCoaches } from '../coach';
 import type { Track } from '../engine/types';
@@ -7,7 +8,7 @@ import { useTrackSwipe } from '../ui/useTrackSwipe';
 import { useCoverTint } from '../ui/hooks';
 import { IconHeart, IconNext, IconPrev } from '../ui/home/icons';
 import { loadTaste, tasteOf, vote } from '../stats';
-import { GymAudio } from './audio';
+import { GymAudio, type MusicMode } from './audio';
 import {
   DEFAULT_GYM_PROGRAM,
   type GymAction,
@@ -77,6 +78,18 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
   const [primed, setPrimed] = useState(false);
   const [voiceSource, setVoiceSource] = useState<'coach' | 'speech'>('speech');
   const [track, setTrack] = useState<Track | null>(null);
+  const [musicMode, setMusicMode] = useState<MusicMode>('stop');
+  const [ducking, setDucking] = useState(false);
+  // Deezer Premium connected: full songs through the SDK, the gym player keeps choosing (previews muted)
+  const fullTracks = useFullTrackBridge({
+    trackId: track?.id ?? null,
+    playing: musicMode === 'set' || musicMode === 'rest',
+    ducking,
+    offsetFor: () => 20,
+  });
+  useEffect(() => {
+    audioRef.current?.setMusicMuted(fullTracks);
+  }, [fullTracks]);
   /** Deezer full-screen player: the set page takes the colour of the current cover. */
   const tint = useCoverTint(track?.cover);
   const [taste, setTaste] = useState(loadTaste);
@@ -196,6 +209,8 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
       if (t) playedRef.current.push(t.id);
     };
     audio.onVoice = setSubtitle;
+    audio.onMusic = (m) => setMusicMode(m);
+    audio.onDuck = setDucking;
     audioRef.current = audio;
     (globalThis as unknown as { __gymAudio?: GymAudio }).__gymAudio = audio; // debug handle
     // Opening the session usually follows a tap ("Lancer"): browsers with sticky activation allow this.

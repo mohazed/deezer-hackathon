@@ -210,6 +210,9 @@ export class FouleeEngine implements Engine {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
   private musicBus!: GainNode;
+  /** After the ducked bus: 0 when the music plays elsewhere (full tracks through the Deezer SDK). */
+  private musicOut!: GainNode;
+  private musicMuted = false;
   private fxBus!: GainNode;
   private voiceBus!: GainNode;
 
@@ -741,10 +744,13 @@ export class FouleeEngine implements Engine {
 
     // tracks → musicBus (ducked) → compressor
     this.musicBus = ctx.createGain();
-    this.musicBus.connect(comp);
-    // walkman FX → fxBus (not ducked) → compressor
+    this.musicOut = ctx.createGain();
+    this.musicOut.gain.value = this.musicMuted ? 0 : 1;
+    this.musicBus.connect(this.musicOut);
+    this.musicOut.connect(comp);
+    // walkman FX → fxBus (not ducked) → musicOut (muted with the music)
     this.fxBus = ctx.createGain();
-    this.fxBus.connect(comp);
+    this.fxBus.connect(this.musicOut);
     // voice → master (separate)
     this.voiceBus = ctx.createGain();
     this.voiceBus.gain.value = 1;
@@ -845,6 +851,15 @@ export class FouleeEngine implements Engine {
   private nextBeatTime(minLead = TUNING.MIN_LEAD): number {
     const t = this.ctx!.currentTime + minLead;
     return this.gridBeats(t, t + 5)[0]?.time ?? t;
+  }
+
+  /**
+   * Silence the preview audio (selection, beats, voices keep running): the full track plays through the
+   * Deezer SDK instead, following `current`. Voices still duck (state.ducking) so the SDK can follow.
+   */
+  setMusicMuted(on: boolean): void {
+    this.musicMuted = on;
+    if (this.musicOut && this.ctx) this.musicOut.gain.setTargetAtTime(on ? 0 : 1, this.ctx.currentTime, 0.05);
   }
 
   // ------------------------------------------------------------ selection

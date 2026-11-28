@@ -14,6 +14,18 @@ Mis à jour le 28 nov. 2026 (passe v3, lane D). Court et actionnable. Les comman
 - [ ] Téléphone : luminosité au max, mode Ne pas déranger, volume vérifié, écouteurs Bluetooth appairés (Play/Pause sur l'écouteur = GO en muscu).
 - [ ] `cd web && npx tsc -b && npx vitest run` passe avant la prise.
 
+## Morceaux complets (compte Deezer Premium)
+
+Sans connexion, l'appli joue les extraits de 30 s (au plus une reprise par titre). Avec un compte Premium connecté, le moteur choisit toujours les titres (BPM des extraits), coupe l'audio des extraits et le SDK Deezer joue le morceau complet du même titre (départ à 20 s, volume baissé quand le coach parle).
+
+1. Une fois : installer le SDK privé avec le jeton JFrog du staff (ne pas le coller dans le code ni dans le chat) :
+   `cd foulee-demo/web && read -rs JFROG_TOKEN && export JFROG_TOKEN && node ../deezer-kit/unaite-deezer-sample-typescript/scripts/install-sdk.mjs && unset JFROG_TOKEN`
+2. `DEEZER_CLIENT_ID` et `DEEZER_APP_ID` dans le `.env` racine (déjà fait, non commité).
+3. `npm run dev:deezer` puis ouvrir **http://localhost:3000** (pas une IP : le callback OAuth est enregistré sur cette origine).
+4. Accueil → « Se connecter avec Deezer » → mot de passe tapé sur la page Deezer → retour sur l'appli « Morceaux complets activés ».
+
+Limite : le téléphone ne peut pas ouvrir localhost:3000 du Mac (sauf redirection de port USB sur Android). Pour le tournage sur téléphone, les extraits restent la solution ; les morceaux complets marchent sur l'ordinateur.
+
 ## DA Cadence (nouveau nom)
 
 - L'appli s'appelle **Cadence** (« Ta musique suit ta foulée. » / « Le DJ qui court à ton rythme »). Logo : grille de séquenceur 5×5 qui dessine un C, tête de lecture blanche (`web/src/ui/brand.tsx`, `public/favicon.svg`).
