@@ -7,6 +7,7 @@
 //  warning ──(back in range)──▶ ok                      action 'back_on_beat'
 //  warning ──(now too fast)──▶ drifting(fast)           action 'clear'
 //  warning ──(until reached, still slow)──▶ transition  action 'walkman_slow'
+//  Track changes (walkman_fast / walkman_slow) also wait for `settled` (pace no longer moving).
 //  transition: frozen until the engine calls resetRhythm() (new track landed).
 
 export type Drift = 'ok' | 'slow' | 'fast';
@@ -26,6 +27,8 @@ export interface RhythmInput {
   cadence: number;
   /** grace length if a warning starts now (warning line + ~2 bars); the engine may refine `until` afterwards */
   graceSec: number;
+  /** false while the pace is still moving (e.g. the sensor's smoothed value gliding): track changes wait */
+  settled?: boolean;
 }
 
 export interface RhythmConfig {
@@ -61,13 +64,15 @@ export function stepRhythm(
       if (d === 'ok') return { phase: { kind: 'ok' }, action: 'none' };
       if (d !== phase.dir) return { phase: { kind: 'drifting', dir: d, since: i.now }, action: 'none' };
       if (i.now - phase.since < cfg.sustain) return { phase, action: 'none' };
+      // a fast drift changes the track: wait until the pace has settled so we pick the right one, once
+      if (d === 'fast' && i.settled === false) return { phase, action: 'none' };
       if (d === 'slow') return { phase: { kind: 'warning', until: i.now + i.graceSec }, action: 'warn' };
       return { phase: { kind: 'transition' }, action: 'walkman_fast' };
 
     case 'warning':
       if (d === 'ok') return { phase: { kind: 'ok' }, action: 'back_on_beat' };
       if (d === 'fast') return { phase: { kind: 'drifting', dir: 'fast', since: i.now }, action: 'clear' };
-      if (i.now >= phase.until) return { phase: { kind: 'transition' }, action: 'walkman_slow' };
+      if (i.now >= phase.until && i.settled !== false) return { phase: { kind: 'transition' }, action: 'walkman_slow' };
       return { phase, action: 'none' };
 
     case 'transition':

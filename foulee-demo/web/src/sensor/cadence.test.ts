@@ -101,15 +101,16 @@ describe('CadenceTracker', () => {
     expect(readings.every((x) => x.r.status === 'waiting' && x.r.spm === null)).toBe(true);
   });
 
-  it('follows a pace change gradually, not instantly', () => {
-    const { at } = run({ spm: (t) => (t < 15 ? 150 : 180), seconds: 30, seed: 11 });
-    expect(Math.abs((at(14.9).spm ?? 0) - 150)).toBeLessThan(2);
-    // one second after the change it has barely moved
-    expect(at(16).spm ?? 0).toBeLessThan(155);
-    // a few seconds later it is on its way
-    expect(at(19).spm ?? 0).toBeGreaterThan(160);
+  it('follows a pace change slowly, not instantly', () => {
+    const { at } = run({ spm: (t) => (t < 20 ? 150 : 180), seconds: 45, seed: 11 });
+    expect(Math.abs((at(19.9).spm ?? 0) - 150)).toBeLessThan(2);
+    // 3 s after the change it has not moved yet
+    expect(at(23).spm ?? 0).toBeLessThan(153);
+    // about 8 s after, roughly half way
+    expect(at(28).spm ?? 0).toBeGreaterThan(160);
+    expect(at(28).spm ?? 0).toBeLessThan(172);
     // and it settles
-    expect(Math.abs((at(29.9).spm ?? 0) - 180)).toBeLessThan(2);
+    expect(Math.abs((at(44.9).spm ?? 0) - 180)).toBeLessThan(2);
   });
 
   it('ignores a one-off jolt (phone knocked)', () => {
@@ -122,6 +123,8 @@ describe('CadenceTracker', () => {
   it('goes idle when the runner stops and holds the last cadence', () => {
     const { at } = run({ spm: (t) => (t < 12 ? 170 : 0), seconds: 20, noise: 0.05, seed: 9 });
     expect(at(11.9).status).toBe('tracking');
+    // a stop shows within ~2 s even with the long window
+    expect(at(14.5).status).toBe('idle');
     const r = at(19.9);
     expect(r.status).toBe('idle');
     expect(Math.abs((r.spm ?? 0) - 170)).toBeLessThan(3);
@@ -130,7 +133,7 @@ describe('CadenceTracker', () => {
   it('relocks quickly when the runner restarts at a new pace', () => {
     const { at } = run({ spm: (t) => (t < 10 ? 170 : t < 18 ? 0 : 140), seconds: 28, noise: 0.05, seed: 13 });
     expect(at(17.9).status).toBe('idle');
-    expect(Math.abs((at(24).spm ?? 0) - 140)).toBeLessThan(3);
+    expect(Math.abs((at(26).spm ?? 0) - 140)).toBeLessThan(3);
   });
 
   it('step detector counts roughly one event per step', () => {

@@ -3,7 +3,7 @@
 // Pipeline:
 //  1. |a| (orientation-free) is resampled to a fixed grid over the last `windowSec`.
 //  2. Normalised autocorrelation over the step-period lags gives one raw estimate.
-//     A 4 s window already averages ~11 steps, so a single odd step barely moves it.
+//     A 6 s window already averages ~17 steps, so a single odd step barely moves it.
 //  3. Raw estimates go through a median of the last `medianOf` values (kills outliers),
 //     then an exponential moving average with time constant `emaTau` (smooth glide).
 //  4. Little motion or weak periodicity → `idle`: the last cadence is held, not pushed.
@@ -30,19 +30,22 @@ export interface CadenceConfig {
   emaTau: number;
   /** seconds without a trusted estimate before the status becomes idle */
   idleAfter: number;
+  /** stillness is judged on this recent slice only, so a stop shows quickly even with a long window (s) */
+  stillSec: number;
 }
 
 export const CADENCE_DEFAULTS: CadenceConfig = {
   sampleHz: 100,
-  windowSec: 4,
-  minDataSec: 2.5,
+  windowSec: 6,
+  minDataSec: 3,
   minSpm: 110,
   maxSpm: 215,
   minConfidence: 0.3,
   minStd: 0.6,
-  medianOf: 8,
-  emaTau: 1.5,
-  idleAfter: 2.5,
+  medianOf: 16,
+  emaTau: 4,
+  idleAfter: 3,
+  stillSec: 1.5,
 };
 
 export type CadenceStatus = 'waiting' | 'idle' | 'tracking';
@@ -119,6 +122,16 @@ export function estimateCadence(
   return { spm, confidence: Math.max(0, y1), std };
 }
 
+function stdOf(x: Float64Array): number {
+  if (x.length === 0) return 0;
+  let m = 0;
+  for (const v of x) m += v;
+  m /= x.length;
+  let e = 0;
+  for (const v of x) e += (v - m) * (v - m);
+  return Math.sqrt(e / x.length);
+}
+
 function median(v: number[]): number {
   const s = [...v].sort((a, b) => a - b);
   const m = s.length >> 1;
@@ -169,15 +182,17 @@ export class CadenceTracker {
     const last = this.samples[this.samples.length - 1];
     let raw: number | null = null;
     let confidence = 0;
+    let still = false;
     // stale buffer (sensor stopped sending) counts as no data
     if (first && last && t - last.t < 0.5 && last.t - first.t >= minDataSec) {
       const from = Math.max(first.t, last.t - windowSec);
       const n = Math.floor((last.t - from) * sampleHz);
       const grid = this.resample(from, n, sampleHz);
+      still = stdOf(grid.subarray(Math.max(0, n - Math.round(this.cfg.stillSec * sampleHz)))) < this.cfg.minStd;
       const est = estimateCadence(grid, sampleHz, this.cfg.minSpm, this.cfg.maxSpm);
       if (est) {
         confidence = est.confidence;
-        if (est.spm > 0 && est.confidence >= this.cfg.minConfidence && est.std >= this.cfg.minStd) raw = est.spm;
+        if (!still && est.spm > 0 && est.confidence >= this.cfg.minConfidence && est.std >= this.cfg.minStd) raw = est.spm;
       }
     }
 
@@ -195,7 +210,10 @@ export class CadenceTracker {
         this.smoothed += (med - this.smoothed) * k;
       }
       this.status = 'tracking';
-    } else if (this.status === 'tracking' && this.lastTrusted !== null && t - this.lastTrusted > this.cfg.idleAfter) {
+    } else if (
+      this.status === 'tracking' &&
+      (still || (this.lastTrusted !== null && t - this.lastTrusted > this.cfg.idleAfter))
+    ) {
       this.status = 'idle';
       this.history = []; // a fresh start when motion resumes
     } else if (this.status === 'waiting' && this.smoothed !== null) {

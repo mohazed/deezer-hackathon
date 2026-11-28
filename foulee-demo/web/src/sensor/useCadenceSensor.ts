@@ -1,6 +1,33 @@
 // React hook: phone accelerometer → smoothed cadence → engine pace.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CadenceTracker, type CadenceStatus } from './cadence';
+import { TUNING } from '../engine';
+import { CadenceTracker, type CadenceConfig, type CadenceStatus } from './cadence';
+
+/**
+ * Live tuning from the URL, to try settings on the phone without a rebuild:
+ *   ?win=6     analysis window (s)              ?med=16   median over N estimates (4 per s)
+ *   ?tau=4     smoothing time constant (s)      ?sustain=3  engine: drift duration before reacting (s)
+ */
+function urlTuning(): Partial<CadenceConfig> {
+  const q = new URLSearchParams(window.location.search);
+  const num = (k: string) => {
+    const v = Number(q.get(k));
+    return q.has(k) && Number.isFinite(v) && v > 0 ? v : undefined;
+  };
+  const sustain = num('sustain');
+  if (sustain !== undefined) TUNING.RHYTHM_SUSTAIN = sustain;
+  const cfg: Partial<CadenceConfig> = {};
+  const win = num('win');
+  const tau = num('tau');
+  const med = num('med');
+  if (win !== undefined) {
+    cfg.windowSec = win;
+    cfg.minDataSec = Math.min(3, win);
+  }
+  if (tau !== undefined) cfg.emaTau = tau;
+  if (med !== undefined) cfg.medianOf = Math.round(med);
+  return cfg;
+}
 
 export type SensorStatus =
   | 'off' // not started
@@ -29,7 +56,6 @@ type PermissionFn = () => Promise<'granted' | 'denied'>;
  */
 export function useCadenceSensor(onPace: (spm: number) => void) {
   const [state, setState] = useState<SensorState>({ status: 'off', spm: null, confidence: 0, steps: 0 });
-  const tracker = useRef(new CadenceTracker());
   const cleanup = useRef<(() => void) | null>(null);
   const onPaceRef = useRef(onPace);
   useEffect(() => {
@@ -55,8 +81,7 @@ export function useCadenceSensor(onPace: (spm: number) => void) {
       }
     }
 
-    const tr = tracker.current;
-    tr.reset();
+    const tr = new CadenceTracker(urlTuning());
     let gotData = false;
     let steps = 0;
     let lastSent: number | null = null;
