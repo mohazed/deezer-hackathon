@@ -303,3 +303,61 @@
 
 /* gym template scroller inside the sheet: the sheet body clips overflow, so no bleed margins */
 .en-program .gym-tpls { margin: 0; padding: 2px 0 6px; }
+
+/* ================= Run programme: sequencer track (DA Cadence) ================= */
+.rp { display: grid; gap: 14px; min-width: 0; }
+.rp-h { font-family: var(--display, 'Space Grotesk'), sans-serif; font-size: 22px; font-weight: 700; letter-spacing: -.02em; margin: 4px 0 0; }
+
+/* ready-made sessions: horizontal, swipeable */
+.rp-presets { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 2px 16px 6px; scrollbar-width: none; }
+.rp-presets::-webkit-scrollbar { display: none; }
+.rp-preset { scroll-snap-align: start; flex: none; width: 132px; text-align: left; display: grid; gap: 2px; padding: 12px; border-radius: 14px;
+  background: #1B1722; border: 1.5px solid #2A2535; transition: border-color .15s, background .15s, transform .1s; }
+.rp-preset b { font-family: var(--display, 'Space Grotesk'), sans-serif; font-size: 16px; font-weight: 700; letter-spacing: -.01em; margin-top: 8px; }
+.rp-preset span { font-size: 12px; color: var(--dz-mute); }
+.rp-preset[aria-checked=true] { border-color: var(--dz-accent); background: #24163a; }
+.rp-preset:active { transform: scale(.97); }
+.rp-mini { display: flex; align-items: flex-end; gap: 2px; height: 34px; }
+.rp-mini i { flex-basis: 0; min-width: 3px; border-radius: 2px; background: #6B5A8E; }
+.rp-mini i.k-effort { background: var(--dz-accent); }
+.rp-mini i.k-recovery { background: #3A3347; }
+
+/* the session */
+.rp-track-card { background: #1B1722; border-radius: 18px; padding: 16px; display: grid; gap: 14px; }
+.rp-total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.rp-total b { font-family: var(--display, 'Space Grotesk'), sans-serif; font-size: 40px; font-weight: 700; letter-spacing: -.035em; line-height: 1; }
+.rp-total span { color: var(--dz-mute); font-size: 14px; font-weight: 600; }
+.rp-track { display: flex; align-items: stretch; gap: 3px; height: 92px; }
+.rp-pad { flex-basis: 0; min-width: 5px; height: 100%; padding: 0; display: flex; align-items: flex-end; border-radius: 4px; background: transparent; }
+.rp-pad i { display: block; width: 100%; border-radius: 4px; background: #4A3A66; transition: background .2s, height .25s ease, box-shadow .2s; }
+.rp-pad.k-effort i { background: #6A34A8; }
+.rp-pad.k-recovery i { background: #2A2535; }
+.rp-pad.on i { background: #8A6BB8; }
+.rp-pad.on.k-effort i { background: var(--dz-accent); box-shadow: 0 0 14px rgba(162,56,255,.55); }
+.rp-pad.on.k-recovery i { background: #4A4258; }
+.rp-pad:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.rp-legend { display: flex; flex-wrap: wrap; gap: 6px; }
+.rp-chip { font-size: 13px; font-weight: 700; padding: 7px 12px; border-radius: 999px; color: var(--dz-mute); border: 1.5px dashed #3A3347; }
+.rp-chip.set { border-style: solid; border-color: #2A2535; background: #2A2535; color: var(--dz-fg); }
+.rp-chip.on { background: var(--dz-accent); border-color: var(--dz-accent); color: #fff; }
+
+/* tune the selected step */
+.rp-panel { background: #1B1722; border-radius: 18px; padding: 16px; display: grid; gap: 14px; animation: rp-in .22s ease-out; }
+@keyframes rp-in { from { opacity: 0; transform: translateY(6px); } }
+.rp-panel-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.rp-panel-h b { font-family: var(--display, 'Space Grotesk'), sans-serif; font-size: 18px; font-weight: 700; }
+.rp-sum { font-size: 13px; color: var(--dz-mute); text-align: right; }
+.rp-seg { display: grid; grid-template-columns: 1fr 1fr; background: #0F0D13; border-radius: 999px; padding: 3px; }
+.rp-seg button { padding: 9px 0; border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--dz-mute); }
+.rp-seg button[aria-checked=true] { background: var(--dz-fg); color: #0F0D13; }
+.rp-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.rp-step { background: #0F0D13; border-radius: 14px; padding: 10px; display: grid; gap: 6px; }
+.rp-step-l { font-size: 12px; font-weight: 700; color: var(--dz-mute); }
+.rp-step-c { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.rp-step-c button { width: 36px; height: 36px; flex: none; border-radius: 50%; background: #2A2535; color: #fff; font-size: 20px; font-weight: 700; line-height: 1; transition: transform .08s, background .15s; }
+.rp-step-c button:active:not(:disabled) { transform: scale(.9); background: var(--dz-accent); }
+.rp-step-c button:disabled { opacity: .35; }
+.rp-step-v { font-family: var(--display, 'Space Grotesk'), sans-serif; font-size: 19px; font-weight: 700; letter-spacing: -.02em; text-align: center; min-width: 0; white-space: nowrap; }
+.rp-link { justify-self: start; font-size: 13px; font-weight: 700; color: var(--dz-mute); text-decoration: underline; text-underline-offset: 3px; padding: 4px 0; }
+.rp-link.danger { color: #ff8a8a; }
+@media (prefers-reduced-motion: reduce) { .rp-panel { animation: none; } .rp-pad i { transition: none; } }
