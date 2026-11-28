@@ -13,7 +13,7 @@ import { Lecteur } from '../Lecteur';
 import { setTargetCadence, useEngine, useEngineState, useRunStats } from '../hooks';
 import { fmtTime } from '../format';
 import type { Session } from './Entry';
-import { CALIBRATION_SEC, addOnce, fmtMinPerKm, targetPaceMinPerKm } from './logic';
+import { CALIBRATION_SEC, CUSTOM_COACH, addOnce, coachEmoji, fmtMinPerKm, targetPaceMinPerKm } from './logic';
 
 export interface SummaryData {
   mode: 'run' | 'gym';
@@ -213,6 +213,8 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
       onFinish={finish}
       subtitle={`${session.coachName} · ${session.playlistName}`}
       coachName={session.coachName}
+      coachAvatar={coachEmoji(session.config.coachPrompt ? CUSTOM_COACH : session.config.coachId)}
+      noCoach={session.voiceUrl === null}
       goal={goal}
       stats={stats}
       demo={

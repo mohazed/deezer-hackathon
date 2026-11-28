@@ -17,6 +17,8 @@ export interface LecteurProps {
   subtitle?: string;
   /** Coach display name for the header. */
   coachName?: string;
+  coachAvatar?: string;
+  noCoach?: boolean;
   /** Run goal, for the progress bar. */
   goal?: RunGoal | null;
   /** Run stats owned by the caller (so the summary and the screen agree). Integrated here when absent. */
@@ -26,7 +28,7 @@ export interface LecteurProps {
 }
 
 /** The Foulée run screen: a Deezer full-screen player. `engine` is null while audio loads. */
-export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachName, goal, stats, demo }: LecteurProps) {
+export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachName, coachAvatar, noCoach, goal, stats, demo }: LecteurProps) {
   const s = useEngineState(engine);
   const target = targetCadence ?? s.targetCadence ?? null;
   const ready = !!engine;
@@ -105,7 +107,7 @@ export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachN
           </button>
           <div className="pl-title">
             <span>Foulée · Run</span>
-            <b>{coachName ?? subtitle ?? 'Course libre'}</b>
+            <b>{coachAvatar && <span aria-hidden="true">{coachAvatar} </span>}{coachName ?? subtitle ?? 'Course libre'}</b>
           </div>
           <button className="pl-icon" aria-label="Contrôles démo" aria-expanded={drawer} onClick={() => setDrawer((d) => !d)}>
             <Icon.more />
@@ -247,12 +249,16 @@ export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachN
           <div className="demo-in">
             <Simulator pace={s.pace} onPace={(v) => engine?.setPace(v)} disabled={!ready} />
             <div className="demo-btns">
-              <button className="pill ghost" disabled={!live} onClick={() => engine?.artistCheer()}>
-                Encouragement artiste
-              </button>
-              <button className="pill ghost" disabled={!live} onClick={() => engine?.friendCheer()}>
-                Encouragement ami
-              </button>
+              {!noCoach && (
+                <>
+                  <button className="pill ghost" disabled={!live} onClick={() => engine?.artistCheer()}>
+                    Encouragement artiste
+                  </button>
+                  <button className="pill ghost" disabled={!live} onClick={() => engine?.friendCheer()}>
+                    Encouragement ami
+                  </button>
+                </>
+              )}
               {demo}
               {onFinish ? (
                 <button className="pill sec" onClick={onFinish}>

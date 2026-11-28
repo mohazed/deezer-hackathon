@@ -73,7 +73,7 @@
 .en-badge { background: var(--dz-bg); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; }
 .en-tick { width: 28px; height: 28px; border-radius: 50%; background: #fff; color: var(--dz-bg); display: grid; place-items: center; animation: en-pop .2s ease-out; }
 @keyframes en-pop { from { transform: scale(.4); opacity: 0; } }
-.en-avatar { width: 110px; height: 110px; border-radius: 50%; background: var(--dz-bg); align-self: center; display: grid; place-items: center; font-size: 38px; font-weight: 800; }
+.en-avatar { width: 110px; height: 110px; border-radius: 50%; background: var(--dz-bg); align-self: center; display: grid; place-items: center; font-size: 52px; font-weight: 800; }
 .en-card-b { display: flex; flex-direction: column; gap: 4px; }
 .en-card-n { font-size: 24px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
 .en-card-t { font-size: 13px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -116,21 +116,12 @@
 .en-go { width: 100%; max-width: 448px; background: #A238FF; color: #fff; font-weight: 800; font-size: 17px; padding: 16px; border-radius: 999px; transition: transform .1s ease-out; }
 .en-err { color: #FF8A7A; margin: 0; font-weight: 700; }
 
-/* music / gym sheet */
-.en-sheet-wrap { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; justify-content: flex-end; }
-.en-sheet-bg { position: absolute; inset: 0; background: rgba(0, 0, 0, .6); animation: en-fade .2s ease-out; }
-.en-sheet {
-  position: relative; width: 100%; max-width: 480px; margin: 0 auto; max-height: 88dvh; display: flex; flex-direction: column;
-  background: var(--dz-s1); border-radius: 20px 20px 0 0; padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px)); animation: en-up .25s ease-out;
-}
-@keyframes en-fade { from { opacity: 0; } }
-@keyframes en-up { from { transform: translateY(40px); opacity: 0; } }
-.en-sheet-grip { width: 36px; height: 4px; border-radius: 2px; background: var(--dz-line2); align-self: center; margin-bottom: 8px; }
-.en-sheet-h { display: flex; justify-content: space-between; align-items: center; padding: 4px 0 12px; }
-.en-sheet-h b { font-size: 20px; font-weight: 800; }
-.en-sheet-body { overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-bottom: 12px; min-height: 0; overscroll-behavior: contain; }
-.en-sheet-ok { width: 100%; }
-.en-sheet .gym-root { font-family: Figtree, system-ui, sans-serif; }
+.en-program { display: grid; gap: 12px; margin-top: 16px; }
+.en-program h2 { margin: 0; font-size: 20px; }
+.en-music { display: grid; gap: 14px; }
+.en-music-details > summary { color: var(--dz-mute); cursor: pointer; font-size: 14px; font-weight: 700; }
+.en-music-details[open] > * + * { margin-top: 12px; }
+.en-coach-title { margin-top: 24px; font-size: 22px; }
 
 .pill-w, .pill-g { border-radius: 999px; padding: 12px; font-size: 14px; font-weight: 800; transition: transform .1s ease-out; }
 .pill-w { background: #fff; color: #121216; }
@@ -177,8 +168,8 @@
 .cs-who-m { display: flex; flex-direction: column; min-width: 0; }
 .cs-who-m b { font-size: 17px; font-weight: 800; }
 .cs-who-m span { font-size: 13px; color: var(--dz-mute); }
-.cs-av { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; flex: none; color: #fff; }
-.cs-av.lg { width: 52px; height: 52px; font-size: 18px; }
+.cs-av { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 21px; font-weight: 800; flex: none; color: #fff; }
+.cs-av.lg { width: 52px; height: 52px; font-size: 28px; }
 .cs-lbl { font-size: 12px; font-weight: 700; color: var(--dz-mute); text-transform: uppercase; letter-spacing: .08em; }
 .cs-ta { background: var(--dz-s2); border: 0; border-radius: 10px; color: #fff; font: inherit; font-size: 14px; line-height: 1.45; padding: 12px; min-height: 96px; resize: vertical; width: 100%; }
 .cs-ta:focus { outline: 2px solid var(--dz-accent); outline-offset: 0; }
@@ -299,4 +290,4 @@
 .sum { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
 
 /* gym template scroller inside the sheet: the sheet body clips overflow, so no bleed margins */
-.en-sheet-body .gym-tpls { margin: 0; padding: 2px 0 6px; }
+.en-program .gym-tpls { margin: 0; padding: 2px 0 6px; }

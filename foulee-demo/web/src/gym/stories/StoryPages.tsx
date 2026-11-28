@@ -15,7 +15,7 @@ export function mmss(sec: number): string {
 export interface CoachLook {
   name: string;
   color: string;
-  initials: string;
+  avatar: string;
 }
 
 export interface StoryModel {
@@ -100,7 +100,7 @@ export function StoryHeader(props: {
       <div className="gst-head-id" onPointerDown={down} onPointerUp={up} onPointerLeave={up} onPointerCancel={up}>
         {props.coach && (
           <div className="gst-avatar" style={{ background: props.coach.color }} aria-hidden="true">
-            {props.coach.initials}
+            {props.coach.avatar}
           </div>
         )}
         <span className="gst-head-label">{props.label}</span>
@@ -306,7 +306,7 @@ export function PageCoach({ m }: { m: StoryModel }) {
   return (
     <>
       <div className="gst-p5-center">
-        <div className={`gst-p5-avatar${m.line ? ' talking' : ''}`}>{m.coach.initials}</div>
+        <div className={`gst-p5-avatar${m.line ? ' talking' : ''}`} aria-hidden="true">{m.coach.avatar}</div>
         <span className="gst-p5-name">{m.coach.name}</span>
         <svg className={`gst-wave${m.line ? ' talking' : ''}`} width="200" height="36" viewBox="0 0 200 36" aria-hidden="true">
           <g fill="#fff">

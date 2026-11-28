@@ -1,35 +1,34 @@
-// Entry screen (design/FinalEntry.dc.html): coach carousel, compact Musique row (sheet with the chatbot,
-// chips and playlist), mode Run / Muscu-Hyrox with the run goal inline or the gym program in a sheet.
-// Coach personality editing lives in CoachSettings; the saved prompt comes in through `coachPrefs`.
+// Two-step session setup: workout first, then playlist and coach.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Track } from '../../engine';
 import type { Coach, GymProgram, MusicPrefs, RunGoal, SessionConfig } from '../../session/types';
-import { MUSIC_OPTIONS, buildPlaylist, loadCatalog, parseMusicPrompt } from '../../playlist';
+import { MUSIC_OPTIONS, buildPlaylistSync, loadCatalog, parseMusicPrompt } from '../../playlist';
 import { DEFAULT_COACH_ID, closestCoach, coachLinesAvailable, loadCoaches, prepareCoach } from '../../coach';
-import { GymSetup, estimateDurationSec, primeGymAudio, resolvePlan } from '../../gym';
+import { GymSetup, primeGymAudio } from '../../gym';
 import {
   CUSTOM_COACH,
   coachColor,
+  coachEmoji,
   coachInitials,
   fmtMinPerKm,
-  musicSummary,
   normOptions,
   playlistName,
   snapIndex,
   targetPaceMinPerKm,
   toggle,
+  NO_COACH,
   type CoachPrefs,
   type Option,
 } from './logic';
 import { playCoachLine, stopPreview } from './coachPreview';
 import { DeezerImport, mergePool, type ImportedInfo } from './DeezerImport';
 import { deList, likedArtists, loadTaste } from '../../stats';
-import { IconBack, IconCheck, IconChevron, IconClose, IconDumbbell, IconGear, IconMusic, IconPlay, IconTarget } from './icons';
+import { IconBack, IconCheck, IconDumbbell, IconGear, IconPlay, IconTarget } from './icons';
 
 export interface Session {
   config: SessionConfig;
   tracks: Track[];
-  voiceUrl: string;
+  voiceUrl: string | null;
   coachName: string;
   playlistName: string;
 }
@@ -87,11 +86,12 @@ export function resolveCoach(coaches: Coach[], prefs: CoachPrefs) {
   const custom = prefs.coachId === CUSTOM_COACH;
   const preset = coaches.find((c) => c.id === prefs.coachId);
   const promptText = prefs.prompts[prefs.coachId] ?? preset?.prompt ?? '';
-  const voiceCoach =
-    preset ??
-    (custom && promptText.trim() && coaches.length ? closestCoach(coaches, promptText) : undefined) ??
-    coaches.find((c) => c.id === DEFAULT_COACH_ID) ??
-    coaches[0];
+  const voiceCoach = prefs.coachId === NO_COACH
+    ? undefined
+    : preset ??
+      (custom && promptText.trim() && coaches.length ? closestCoach(coaches, promptText) : undefined) ??
+      coaches.find((c) => c.id === DEFAULT_COACH_ID) ??
+      coaches[0];
   const edited = custom ? promptText.trim() : preset && promptText.trim() !== preset.prompt.trim() ? promptText.trim() : '';
   return { custom, preset, promptText, voiceCoach, edited };
 }
@@ -112,27 +112,104 @@ function Chips({ title, opts, value, onChange }: { title: string; opts: Option[]
   );
 }
 
-function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
-  }, [onClose]);
+export function WorkoutSetup({
+  draft,
+  onDraft,
+  onBack,
+  onContinue,
+}: {
+  draft: EntryDraft;
+  onDraft: (draft: EntryDraft) => void;
+  onBack: () => void;
+  onContinue: () => void;
+}) {
+  const { mode, withGoal, goal, gym } = draft;
+  const set = (patch: Partial<EntryDraft>) => onDraft({ ...draft, ...patch });
+  const pace = targetPaceMinPerKm(goal);
+
   return (
-    <div className="en-sheet-wrap" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="en-sheet-bg" onClick={onClose} />
-      <div className="en-sheet">
-        <div className="en-sheet-grip" aria-hidden="true" />
-        <div className="en-sheet-h">
-          <b>{title}</b>
-          <button className="en-icon" onClick={onClose} aria-label="Fermer">
-            <IconClose />
-          </button>
-        </div>
-        <div className="en-sheet-body">{children}</div>
-        <button className="pill-w en-sheet-ok" onClick={onClose}>
-          Valider
+    <div className="en">
+      <header className="en-top">
+        <button className="en-icon" onClick={onBack} aria-label="Retour à l'accueil">
+          <IconBack />
         </button>
+        <span className="en-word">Foulée</span>
+      </header>
+      <h1 className="en-title">Ta séance</h1>
+
+      <div className="en-rows">
+        <div className="en-row">
+          <span className="en-row-i">
+            <IconDumbbell />
+          </span>
+          <div className="en-seg" role="radiogroup" aria-label="Type de séance">
+            <button role="radio" aria-checked={mode === 'run'} onClick={() => set({ mode: 'run' })}>
+              Run
+            </button>
+            <button role="radio" aria-checked={mode === 'gym'} onClick={() => set({ mode: 'gym' })}>
+              Muscu / Hyrox
+            </button>
+          </div>
+        </div>
+
+        {mode === 'run' ? (
+          <div className="en-row en-goal">
+            <span className="en-row-i">
+              <IconTarget />
+            </span>
+            {withGoal ? (
+              <div className="en-goal-m">
+                <div className="en-goal-in">
+                  <label>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min={1}
+                      max={100}
+                      step={0.5}
+                      value={goal.distanceKm}
+                      onChange={(e) => set({ goal: { ...goal, distanceKm: Number(e.target.value) } })}
+                      aria-label="Distance en km"
+                    />
+                    km
+                  </label>
+                  <label>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={5}
+                      max={600}
+                      step={1}
+                      value={goal.targetMin}
+                      onChange={(e) => set({ goal: { ...goal, targetMin: Number(e.target.value) } })}
+                      aria-label="Temps visé en minutes"
+                    />
+                    min
+                  </label>
+                  <span className="en-pace">{pace !== null ? `${fmtMinPerKm(pace)} /km` : '–'}</span>
+                </div>
+                <span className="en-goal-s">Calibrage de ta foulée les 3 premières minutes.</span>
+              </div>
+            ) : (
+              <span className="en-row-m">
+                <b>Course libre</b>
+                <span>La musique suit ton rythme du moment</span>
+              </span>
+            )}
+            <button className="en-mini" onClick={() => set({ withGoal: !withGoal })}>
+              {withGoal ? 'Libre' : 'Objectif'}
+            </button>
+          </div>
+        ) : (
+          <section className="en-program" aria-labelledby="en-program-title">
+            <h2 id="en-program-title">Ton programme</h2>
+            <GymSetup value={gym} onChange={(gym) => onDraft({ ...draft, gym })} />
+          </section>
+        )}
+      </div>
+
+      <div className="en-cta">
+        <button className="en-go" onClick={onContinue}>Choisir la musique</button>
       </div>
     </div>
   );
@@ -174,10 +251,7 @@ export function Entry({
   const [chat, setChat] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
   const [catalog, setCatalog] = useState<Track[] | null>(null);
-  const [playlist, setPlaylist] = useState<Track[]>([]);
-  const [sheet, setSheet] = useState<'music' | 'gym' | null>(null);
-  const seq = useRef(0);
-  const pool = useMemo(() => mergePool(extra, playlist), [extra, playlist]);
+  const pool = useMemo(() => mergePool(extra, catalog ? buildPlaylistSync(prefs, catalog) : []), [extra, prefs, catalog]);
   const [taste] = useState(loadTaste);
   const tasteN = Object.keys(taste.likes).length + Object.keys(taste.skips).length;
   const favArtists = likedArtists(taste);
@@ -185,14 +259,6 @@ export function Entry({
   useEffect(() => {
     loadCatalog().then(setCatalog, () => setCatalog([]));
   }, []);
-  useEffect(() => {
-    if (!catalog) return;
-    const n = ++seq.current;
-    buildPlaylist(prefs, catalog).then(
-      (p: Track[]) => n === seq.current && setPlaylist(p),
-      () => n === seq.current && setPlaylist(catalog),
-    );
-  }, [prefs, catalog]);
 
   const ask = async (text: string) => {
     const q = text.trim();
@@ -230,7 +296,10 @@ export function Entry({
     return () => stopPreview();
   }, []);
   const { custom, voiceCoach, edited } = resolveCoach(coaches, coachPrefs);
-  const cards = coachCards(coaches, coachPrefs, voiceCoach);
+  const cards = [
+    { id: NO_COACH, name: 'Sans coach', tagline: 'Musique et bips de décompte', lang: undefined },
+    ...coachCards(coaches, coachPrefs, voiceCoach),
+  ];
   const selIdx = Math.max(
     0,
     cards.findIndex((c) => c.id === coachPrefs.coachId),
@@ -298,12 +367,15 @@ export function Entry({
     setErr(null);
     stopPreview();
     const baseId = custom ? (voiceCoach?.id ?? DEFAULT_COACH_ID) : coachPrefs.coachId;
-    let voiceUrl = voiceCoach?.voiceUrl ?? '/voice.json';
+    const noCoach = baseId === NO_COACH;
+    let voiceUrl = noCoach ? null : (voiceCoach?.voiceUrl ?? '/voice.json');
     let generated = false;
     try {
-      const r = await prepareCoach(baseId, edited || undefined);
-      if (r?.voiceUrl) voiceUrl = r.voiceUrl;
-      generated = !!r?.generated;
+      if (!noCoach) {
+        const r = await prepareCoach(baseId, edited || undefined);
+        if (r?.voiceUrl) voiceUrl = r.voiceUrl;
+        generated = !!r?.generated;
+      }
     } catch {
       // offline: keep the preset voice
     }
@@ -326,7 +398,7 @@ export function Entry({
       config,
       tracks,
       voiceUrl,
-      coachName: custom && generated ? 'Mon coach' : (voiceCoach?.name ?? 'Coach'),
+      coachName: noCoach ? 'Sans coach' : custom && generated ? 'Mon coach' : (voiceCoach?.name ?? 'Coach'),
       playlistName: draft.imported?.name ?? playlistName(prefs, labels),
     });
   };
@@ -334,7 +406,7 @@ export function Entry({
   return (
     <div className="en">
       <header className="en-top">
-        <button className="en-icon" onClick={onBack} aria-label="Retour à l'accueil">
+        <button className="en-icon" onClick={onBack} aria-label="Retour à la séance">
           <IconBack />
         </button>
         <span className="en-word">Foulée</span>
@@ -343,204 +415,43 @@ export function Entry({
         </button>
       </header>
 
-      <h1 className="en-title">Qui te coache aujourd'hui ?</h1>
+      <h1 className="en-title">Quelle musique pour ta playlist ?</h1>
 
-      <div className="en-rail" ref={rail} onScroll={onRailScroll} role="listbox" aria-label="Coachs">
-        {cards.map((c, i) => {
-          const on = c.id === coachPrefs.coachId;
-          return (
-            <button
-              key={c.id}
-              role="option"
-              aria-selected={on}
-              className={`en-card${on ? ' on' : ''}`}
-              style={{ background: coachColor(c.id) }}
-              onClick={() => tapCard(i)}
-            >
-              <span className="en-card-top">
-                <span className="en-badge">{c.lang.toUpperCase()}</span>
-                {on && (
-                  <span className="en-tick">
-                    <IconCheck />
-                  </span>
-                )}
-              </span>
-              <span className="en-avatar">{coachInitials(c.id, c.name)}</span>
-              <span className="en-card-b">
-                <span className="en-card-n">{c.name}</span>
-                <span className="en-card-t">{c.tagline}</span>
-              </span>
+      <section className="en-music" aria-label="Musique">
+        <div className="en-bot">
+          {reply && (
+            <>
+              <div className="en-bubble me">{reply.q}</div>
+              <div className="en-bubble bot">{reply.a}</div>
+            </>
+          )}
+          <form
+            className="en-ask"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void ask(chat);
+            }}
+          >
+            <input value={chat} onChange={(e) => setChat(e.target.value)} placeholder="ex. R&B hip-hop années 2000" aria-label="Dis-moi ce que tu veux écouter" />
+            <button className="en-send" disabled={chatBusy || !chat.trim()}>
+              {chatBusy ? '…' : 'Envoyer'}
             </button>
-          );
-        })}
-        {cards.length === 0 && <div className="en-card ph" aria-hidden="true" />}
-      </div>
-
-      <div className="en-voice">
-        <button className="en-listen" onClick={() => void preview()} disabled={!voiceCoach}>
-          <span className="en-listen-i">
-            <IconPlay size={12} />
-          </span>
-          Écouter sa voix
-        </button>
-        {cards.length > 0 && (
-          <div className="en-dots" aria-label={`Coach ${selIdx + 1} sur ${cards.length}`}>
-            {cards.map((c, i) => (
-              <i key={c.id} className={i === selIdx ? 'on' : undefined} />
-            ))}
-            <span>
-              {selIdx + 1}/{cards.length}
-            </span>
-          </div>
-        )}
-      </div>
-      {(previewing || offlineNote) && (
-        <p className="en-quote" role="status">
-          {previewing ? `« ${previewing} »` : offlineNote}
-        </p>
-      )}
-
-      <div className="en-rows">
-        <button className="en-row" onClick={() => setSheet('music')}>
-          <span className="en-row-i">
-            <IconMusic />
-          </span>
-          <span className="en-row-m">
-            <b>Musique</b>
-            <span>
-              {musicSummary(prefs, labels)} · {catalog === null ? '…' : `${pool.length} titres`}
-            </span>
-          </span>
-          <span className="en-row-c">
-            <IconChevron />
-          </span>
-        </button>
-
-        <div className="en-row">
-          <span className="en-row-i">
-            <IconDumbbell />
-          </span>
-          <div className="en-seg" role="radiogroup" aria-label="Type de séance">
-            <button role="radio" aria-checked={mode === 'run'} onClick={() => set({ mode: 'run' })}>
-              Run
-            </button>
-            <button role="radio" aria-checked={mode === 'gym'} onClick={() => set({ mode: 'gym' })}>
-              Muscu / Hyrox
-            </button>
-          </div>
+          </form>
+          {!reply && (
+            <div className="en-examples">
+              {EXAMPLES.map((x) => (
+                <button key={x} onClick={() => void ask(x)}>
+                  {x}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-
-        {mode === 'run' ? (
-          <div className="en-row en-goal">
-            <span className="en-row-i">
-              <IconTarget />
-            </span>
-            {withGoal ? (
-              <div className="en-goal-m">
-                <div className="en-goal-in">
-                  <label>
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      min={1}
-                      max={100}
-                      step={0.5}
-                      value={goal.distanceKm}
-                      onChange={(e) => set({ goal: { ...goal, distanceKm: Number(e.target.value) } })}
-                      aria-label="Distance en km"
-                    />
-                    km
-                  </label>
-                  <label>
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min={5}
-                      max={600}
-                      step={1}
-                      value={goal.targetMin}
-                      onChange={(e) => set({ goal: { ...goal, targetMin: Number(e.target.value) } })}
-                      aria-label="Temps visé en minutes"
-                    />
-                    min
-                  </label>
-                  <span className="en-pace">{pace !== null ? `${fmtMinPerKm(pace)} /km` : '–'}</span>
-                </div>
-                <span className="en-goal-s">Calibrage de ta foulée les 3 premières minutes.</span>
-              </div>
-            ) : (
-              <span className="en-row-m">
-                <b>Course libre</b>
-                <span>La musique suit ton rythme du moment</span>
-              </span>
-            )}
-            <button className="en-mini" onClick={() => set({ withGoal: !withGoal })}>
-              {withGoal ? 'Libre' : 'Objectif'}
-            </button>
-          </div>
-        ) : (
-          <button className="en-row" onClick={() => setSheet('gym')}>
-            <span className="en-row-i">
-              <IconTarget />
-            </span>
-            <span className="en-row-m">
-              <b>{gym.name || `Programme ${gym.style === 'hyrox' ? 'Hyrox' : 'muscu'}`}</b>
-              <span>
-                {gym.exercises} exos × {gym.setsPerExercise} séries · ≈ {Math.max(1, Math.round(estimateDurationSec(resolvePlan(gym)) / 60))} min
-              </span>
-            </span>
-            <span className="en-row-c">
-              <IconChevron />
-            </span>
-          </button>
-        )}
-      </div>
-
-      <div className="en-cta">
-        {err && <p className="en-err">{err}</p>}
-        <button className="en-go" onClick={() => {
-            if (mode === 'gym') primeGymAudio(); // unlock audio inside the tap, before the async coach prep
-            void go();
-          }} disabled={going || !catalog}>
-          {going ? 'Ton coach se prépare…' : 'Lancer la séance'}
-        </button>
-      </div>
-
-      {sheet === 'music' && (
-        <Sheet title="Ta musique" onClose={() => setSheet(null)}>
-          <div className="en-bot">
-            <div className="en-bubble bot">Dis-moi ce que tu veux écouter.</div>
-            {reply && (
-              <>
-                <div className="en-bubble me">{reply.q}</div>
-                <div className="en-bubble bot">{reply.a}</div>
-              </>
-            )}
-            <form
-              className="en-ask"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void ask(chat);
-              }}
-            >
-              <input value={chat} onChange={(e) => setChat(e.target.value)} placeholder="ex. R&B hip-hop années 2000" aria-label="Dis-moi ce que tu veux écouter" />
-              <button className="en-send" disabled={chatBusy || !chat.trim()}>
-                {chatBusy ? '…' : 'Envoyer'}
-              </button>
-            </form>
-            {!reply && (
-              <div className="en-examples">
-                {EXAMPLES.map((x) => (
-                  <button key={x} onClick={() => void ask(x)}>
-                    {x}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          <Chips title="Genres" opts={options.genres} value={prefs.genres} onChange={(genres) => set({ prefs: { ...prefs, genres } })} />
-          <Chips title="Époques" opts={options.eras} value={prefs.eras} onChange={(eras) => set({ prefs: { ...prefs, eras } })} />
-          <Chips title="Ambiance" opts={options.moods} value={prefs.moods} onChange={(moods) => set({ prefs: { ...prefs, moods } })} />
+        <Chips title="Genres" opts={options.genres} value={prefs.genres} onChange={(genres) => set({ prefs: { ...prefs, genres } })} />
+        <Chips title="Époques" opts={options.eras} value={prefs.eras} onChange={(eras) => set({ prefs: { ...prefs, eras } })} />
+        <Chips title="Ambiance" opts={options.moods} value={prefs.moods} onChange={(moods) => set({ prefs: { ...prefs, moods } })} />
+        <details className="en-music-details">
+          <summary>Importer des titres ou voir la playlist · {catalog === null ? '…' : `${pool.length} titres`}</summary>
           <DeezerImport
             extra={extra}
             imported={draft.imported ?? null}
@@ -585,13 +496,80 @@ export function Entry({
             )}
             {catalog === null && <p className="en-muted">Chargement du catalogue…</p>}
           </div>
-        </Sheet>
+        </details>
+      </section>
+
+      <h2 className="en-title en-coach-title">Qui te coache aujourd'hui ?</h2>
+
+      <div className="en-rail" ref={rail} onScroll={onRailScroll} role="listbox" aria-label="Coachs">
+        {cards.map((c, i) => {
+          const on = c.id === coachPrefs.coachId;
+          return (
+            <button
+              key={c.id}
+              role="option"
+              aria-selected={on}
+              className={`en-card${on ? ' on' : ''}`}
+              style={{ background: coachColor(c.id) }}
+              onClick={() => tapCard(i)}
+            >
+              <span className="en-card-top">
+                <span className="en-badge">{c.lang?.toUpperCase() ?? 'BIPS'}</span>
+                {on && (
+                  <span className="en-tick">
+                    <IconCheck />
+                  </span>
+                )}
+              </span>
+              <span className="en-avatar" aria-hidden="true">{coachEmoji(c.id) ?? coachInitials(c.id, c.name)}</span>
+              <span className="en-card-b">
+                <span className="en-card-n">{c.name}</span>
+                <span className="en-card-t">{c.tagline}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="en-voice">
+        {coachPrefs.coachId !== NO_COACH && (
+          <button className="en-listen" onClick={() => void preview()} disabled={!voiceCoach}>
+            <span className="en-listen-i">
+              <IconPlay size={12} />
+            </span>
+            Écouter sa voix
+          </button>
+        )}
+        {cards.length > 0 && (
+          <div className="en-dots" aria-label={`Coach ${selIdx + 1} sur ${cards.length}`}>
+            {cards.map((c, i) => (
+              <i key={c.id} className={i === selIdx ? 'on' : undefined} />
+            ))}
+            <span>
+              {selIdx + 1}/{cards.length}
+            </span>
+          </div>
+        )}
+      </div>
+      {(previewing || offlineNote) && (
+        <p className="en-quote" role="status">
+          {previewing ? `« ${previewing} »` : offlineNote}
+        </p>
       )}
-      {sheet === 'gym' && (
-        <Sheet title="Ton programme" onClose={() => setSheet(null)}>
-          <GymSetup value={gym} onChange={(g) => onDraft({ ...draftRef.current, gym: g })} />
-        </Sheet>
-      )}
+
+      <div className="en-cta">
+        {err && <p className="en-err" role="status">{err}</p>}
+        <button
+          className="en-go"
+          onClick={() => {
+            if (mode === 'gym') primeGymAudio();
+            void go();
+          }}
+          disabled={going || !catalog || chatBusy}
+        >
+          {going ? 'Préparation de la séance…' : 'Lancer la séance'}
+        </button>
+      </div>
     </div>
   );
 }

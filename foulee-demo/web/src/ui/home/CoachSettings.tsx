@@ -2,8 +2,8 @@
 // "Créer mon coach". Saved prompts go to App state (+ localStorage) and Entry uses them at launch.
 import { useEffect, useState } from 'react';
 import type { Coach } from '../../session/types';
-import { closestCoach, coachLinesAvailable, loadCoaches, prepareCoach } from '../../coach';
-import { CUSTOM_COACH, coachColor, coachInitials, type CoachPrefs } from './logic';
+import { DEFAULT_COACH_ID, closestCoach, coachLinesAvailable, loadCoaches, prepareCoach } from '../../coach';
+import { CUSTOM_COACH, NO_COACH, coachColor, coachEmoji, coachInitials, type CoachPrefs } from './logic';
 import { coachCards, resolveCoach } from './Entry';
 import { playCoachLine, stopPreview } from './coachPreview';
 import { IconBack, IconChevron, IconPlus } from './icons';
@@ -19,7 +19,7 @@ export function CoachSettings({
 }) {
   const [coaches, setCoaches] = useState<Coach[]>([]);
   const [llmReady, setLlmReady] = useState<boolean | null>(null);
-  const [editId, setEditId] = useState(coachPrefs.coachId);
+  const [editId, setEditId] = useState(coachPrefs.coachId === NO_COACH ? DEFAULT_COACH_ID : coachPrefs.coachId);
   const [text, setText] = useState<string | null>(null); // null = not loaded yet
   const [previewing, setPreviewing] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -112,8 +112,8 @@ export function CoachSettings({
 
       <section className="cs-edit">
         <div className="cs-who">
-          <span className="cs-av lg" style={{ background: coachColor(editId) }}>
-            {coachInitials(editId, name)}
+          <span className="cs-av lg" aria-hidden="true" style={{ background: coachColor(editId) }}>
+            {coachEmoji(editId) ?? coachInitials(editId, name)}
           </span>
           <div className="cs-who-m">
             <b>{name}</b>
@@ -168,8 +168,8 @@ export function CoachSettings({
         <span className="cs-lbl">Tous les coachs</span>
         {cards.map((c) => (
           <button key={c.id} className={`cs-item${c.id === editId ? ' on' : ''}`} onClick={() => open(c.id)}>
-            <span className="cs-av" style={{ background: coachColor(c.id) }}>
-              {coachInitials(c.id, c.name)}
+            <span className="cs-av" aria-hidden="true" style={{ background: coachColor(c.id) }}>
+              {coachEmoji(c.id) ?? coachInitials(c.id, c.name)}
             </span>
             <span className="cs-item-m">
               <b>

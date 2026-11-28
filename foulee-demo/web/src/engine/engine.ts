@@ -231,7 +231,7 @@ export class FouleeEngine implements Engine {
   private voiceSources = new Set<AudioBufferSourceNode>();
   /** Revision 3: only these catalog ids (null = all), this coach's voice.json */
   private trackIds: number[] | null = null;
-  private voiceUrl = 'voice.json';
+  private voiceUrl: string | null;
   private voiceLang: string | undefined;
   private voiceBusyUntil = 0;
   /** short shared English countdown (public/voice.json), fallback when the coach's clips don't fit the beat */
@@ -248,7 +248,7 @@ export class FouleeEngine implements Engine {
   ) {
     this.catalog = tracks.map(prepTrack);
     this.trackIds = opts.trackIds?.length ? [...opts.trackIds] : null;
-    this.voiceUrl = opts.voiceUrl || 'voice.json';
+    this.voiceUrl = opts.voiceUrl === null ? null : (opts.voiceUrl || 'voice.json');
     this.voiceLang = opts.voiceLang;
     this.catalogSource = catalogSource;
     this.catalogListed = catalogListed;
@@ -981,7 +981,7 @@ export class FouleeEngine implements Engine {
     tag?: string,
     opts: { voice?: DecodedVoice; duck?: number } = {},
   ): { line: VoiceLine; at: number; dur: number } | null {
-    if (!this.ctx) return null;
+    if (!this.ctx || (this.voiceUrl === null && !id.startsWith('countdown_'))) return null;
     const v = opts.voice ?? this.lineFor(id);
     const line = v.line;
     const span = this.clipSpan(v);
@@ -1403,7 +1403,7 @@ export class FouleeEngine implements Engine {
 
   // ------------------------------------------------------------ assets refresh
   private needsRefresh() {
-    return this.needsCatalogRefresh() || this.voiceSource !== 'voice';
+    return this.needsCatalogRefresh() || (this.voiceUrl !== null && this.voiceSource !== 'voice');
   }
 
   private needsCatalogRefresh() {
@@ -1431,7 +1431,7 @@ export class FouleeEngine implements Engine {
           this.emit();
         }
       }
-      if (this.voiceSource !== 'voice') {
+      if (this.voiceUrl !== null && this.voiceSource !== 'voice') {
         const v = await loadVoice(this.voiceUrl);
         if (v.source !== 'fallback') {
           this.voices = v.lines;
@@ -1468,7 +1468,7 @@ export interface LoadEngineOptions {
   /** Only these catalog ids (session playlist). Missing/empty = whole catalog. */
   trackIds?: number[];
   /** Coach voice.json, e.g. '/audio/coaches/hype-us/voice.json'. Default 'voice.json'. */
-  voiceUrl?: string;
+  voiceUrl?: string | null;
   /** Run goal cadence (spm) or null for a free run. */
   targetCadence?: number | null;
   /** Speech fallback language ('en' | 'fr'); default: voice.json `lang`, else English. */
@@ -1480,10 +1480,11 @@ let current: FouleeEngine | null = null;
 let seq = 0;
 
 async function createEngine(opts: LoadEngineOptions): Promise<FouleeEngine> {
+  const noCoach = opts.voiceUrl === null;
   const [cat, voice, shared] = await Promise.all([
     loadCatalog(opts.trackIds),
-    loadVoice(opts.voiceUrl),
-    loadSharedCountdown().catch(() => new Map<string, DecodedVoice>()),
+    noCoach ? { lines: new Map<string, DecodedVoice>(), source: 'fallback' as const, lang: undefined } : loadVoice(opts.voiceUrl ?? undefined),
+    noCoach ? new Map<string, DecodedVoice>() : loadSharedCountdown().catch(() => new Map<string, DecodedVoice>()),
   ]);
   const engine = new FouleeEngine(cat.tracks, cat.source, cat.listed, voice.lines, voice.source, {
     ...opts,
