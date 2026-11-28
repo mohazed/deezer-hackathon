@@ -26,6 +26,7 @@ import {
   type Taste,
 } from '../../stats';
 import { fmtMinPerKm } from './logic';
+import { CadenceMark } from '../brand';
 
 const W = 320;
 const H = 72;
@@ -100,7 +101,80 @@ function TrackVotes({ tracks, title, note }: { tracks: Track[]; title: string; n
   );
 }
 
-function RunBody({ data }: { data: SessionSummary }) {
+/** Variant 3 "Natif immersif": the session as a shareable full-colour card (Deezer recap style). */
+function Recap({
+  kicker,
+  title,
+  big,
+  unit,
+  stats,
+  tracks,
+}: {
+  kicker: string;
+  title: string;
+  big: string;
+  unit: string;
+  stats: { v: string; l: string }[];
+  tracks: Track[];
+}) {
+  const [shared, setShared] = useState<string | null>(null);
+  const day = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const text = `${title} ${big} ${unit}, ${stats.map((x) => `${x.v} ${x.l}`).join(', ')}. Avec Cadence, ma musique suit ma foulée.`;
+  const share = async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Cadence', text });
+        setShared('Partagé');
+      } else {
+        await navigator.clipboard.writeText(text);
+        setShared('Copié');
+      }
+    } catch {
+      setShared(null);
+    }
+  };
+  const covers = tracks.filter((t) => t.cover).slice(0, 5);
+  return (
+    <>
+      <section className="sum-recap" aria-label="Récap de la séance">
+        <div className="sum-recap-h">
+          <CadenceMark size={26} tile={false} on="#FFFFFF" off="rgba(255,255,255,.25)" head="#0F0D13" />
+          <span>{day}</span>
+        </div>
+        <span className="sum-recap-k">{kicker}</span>
+        <div className="sum-recap-big tnum">
+          {big}
+          <small> {unit}</small>
+        </div>
+        <div className="sum-recap-s tnum">
+          {stats.map((x) => (
+            <div key={x.l}>
+              <b>{x.v}</b>
+              <span>{x.l}</span>
+            </div>
+          ))}
+        </div>
+        {covers.length > 0 && (
+          <div className="sum-recap-c">
+            {covers.map((t) => (
+              <img key={t.id} src={t.cover} alt="" />
+            ))}
+            <span>
+              {tracks.length} morceau{tracks.length > 1 ? 'x' : ''}
+            </span>
+          </div>
+        )}
+      </section>
+      <div className="sum-recap-a">
+        <button className="sum-share" onClick={() => void share()}>
+          {shared ?? 'Partager'}
+        </button>
+      </div>
+    </>
+  );
+}
+
+function RunBody({ data, head }: { data: SessionSummary; head: { kicker: string; title: string } }) {
   const samples = useMemo(() => data.samples ?? [], [data.samples]);
   const target = data.targetCadence ?? null;
   const lifts = useMemo(() => trackLifts(samples, data.tracks), [samples, data.tracks]);
@@ -111,40 +185,24 @@ function RunBody({ data }: { data: SessionSummary }) {
   const shown = lifts.filter((l) => l.seconds >= 5).slice(0, 3);
   return (
     <>
-      <div className="sum-grid tnum">
-        <div>
-          <b>{fmtTime(data.durationSec)}</b>
-          <span>durée</span>
+      <Recap
+        kicker={head.kicker}
+        title={head.title}
+        big={data.km !== undefined ? fmtKm(data.km) : fmtTime(data.durationSec)}
+        unit={data.km !== undefined ? 'km' : ''}
+        stats={[
+          ...(data.km !== undefined ? [{ v: fmtTime(data.durationSec), l: 'durée' }] : []),
+          ...(pace !== null ? [{ v: fmtMinPerKm(pace), l: '/km' }] : []),
+          { v: cad !== null ? String(cad) : '–', l: 'pas/min' },
+        ].slice(0, 3)}
+        tracks={data.tracks}
+      />
+      {target ? (
+        <div className="sum-target tnum">
+          <b>{hit !== null ? `${Math.round(hit * 100)} %` : target}</b>
+          <span>{hit !== null ? `du temps à ${target} pas/min ±4 %` : 'pas/min visés'}</span>
         </div>
-        {data.km !== undefined && (
-          <div>
-            <b>{fmtKm(data.km)}</b>
-            <span>km</span>
-          </div>
-        )}
-        {pace !== null && (
-          <div>
-            <b>{fmtMinPerKm(pace)}</b>
-            <span>allure moyenne /km</span>
-          </div>
-        )}
-        {cad !== null && (
-          <div>
-            <b>{cad}</b>
-            <span>pas/min en moyenne</span>
-          </div>
-        )}
-        {target ? (
-          <div>
-            <b>{hit !== null ? `${Math.round(hit * 100)} %` : target}</b>
-            <span>{hit !== null ? `du temps à ${target} pas/min ±4 %` : 'pas/min visés'}</span>
-          </div>
-        ) : null}
-        <div>
-          <b>{data.tracks.length}</b>
-          <span>morceaux joués</span>
-        </div>
-      </div>
+      ) : null}
 
       {samples.length >= 3 ? (
         <Spark samples={samples} target={target} />
@@ -190,39 +248,23 @@ function RunBody({ data }: { data: SessionSummary }) {
   );
 }
 
-function GymBody({ data }: { data: SessionSummary }) {
+function GymBody({ data, head }: { data: SessionSummary; head: { kicker: string; title: string } }) {
   const g = data.gym;
   const played = !!g && g.tracksPlayed.length > 0;
   return (
     <>
-      <div className="sum-grid tnum">
-        <div>
-          <b>{fmtTime(data.durationSec)}</b>
-          <span>durée</span>
-        </div>
-        {g && (
-          <div>
-            <b>
-              {g.setsDone ?? '–'}/{g.setsPlanned}
-            </b>
-            <span>{g.style === 'hyrox' ? 'blocs faits' : 'séries faites'}</span>
-          </div>
-        )}
-        {g && g.exercisesDone !== null && (
-          <div>
-            <b>
-              {g.exercisesDone}/{g.exercises.length}
-            </b>
-            <span>{g.style === 'hyrox' ? 'stations finies' : 'exercices finis'}</span>
-          </div>
-        )}
-        {g && !(g.style === 'hyrox' && !g.volumeKg) && (
-          <div>
-            <b>{g.volumeKg !== null ? `${g.volumeKg.toLocaleString('fr-FR')} kg` : '–'}</b>
-            <span>{g.volumeKg !== null ? 'volume (séries × reps × kg)' : 'volume : ajoute tes charges'}</span>
-          </div>
-        )}
-      </div>
+      <Recap
+        kicker={head.kicker}
+        title={head.title}
+        big={g ? `${g.setsDone ?? '–'}/${g.setsPlanned}` : fmtTime(data.durationSec)}
+        unit={g ? (g.style === 'hyrox' ? 'blocs' : 'séries') : ''}
+        stats={[
+          ...(g ? [{ v: fmtTime(data.durationSec), l: 'durée' }] : []),
+          ...(g && g.exercisesDone !== null ? [{ v: `${g.exercisesDone}/${g.exercises.length}`, l: g.style === 'hyrox' ? 'stations' : 'exercices' }] : []),
+          ...(g && g.volumeKg ? [{ v: `${g.volumeKg.toLocaleString('fr-FR')} kg`, l: 'volume' }] : []),
+        ]}
+        tracks={data.tracks}
+      />
       {g && g.exercises.length > 0 && (
         <div className="sum-card">
           <div className="sum-card-h">
@@ -258,9 +300,8 @@ export function Summary({ data, onHome, onAgain }: { data: SessionSummary; onHom
   const head = gym && data.gym ? gymHeadline(data.gym) : gym ? { kicker: 'Séance terminée', title: 'Bien joué !' } : { kicker: 'Course terminée', title: 'Bien joué !' };
   return (
     <div className="en sum">
-      <div className="sum-kicker">{head.kicker}</div>
       <h1 className="sum-t">{head.title}</h1>
-      {gym ? <GymBody data={data} /> : <RunBody data={data} />}
+      {gym ? <GymBody data={data} head={head} /> : <RunBody data={data} head={head} />}
       <div className="sum-meta">
         <div>
           <span>Coach</span>

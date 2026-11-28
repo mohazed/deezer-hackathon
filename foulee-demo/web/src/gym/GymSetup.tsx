@@ -14,7 +14,10 @@ import {
   withPlan,
 } from './plan';
 import { type SavedProgram, deleteSavedProgram, loadSavedPrograms, saveProgram } from './templates';
+import { exColor } from './colors';
 import './gym.css';
+
+export { EX_COLORS } from './colors';
 
 /** Short rest label for the compact steppers: "1:30", "3 min". */
 function fmtRestShort(sec: number): string {
@@ -57,9 +60,6 @@ function Stepper({ label, value, min, max, step, format, onChange, compact }: St
   );
 }
 
-/** One colour per exercise (Cadence colour set), so the grid, the dots and the rows match. */
-export const EX_COLORS = ['#A238FF', '#FF4FA3', '#3D8BFF', '#2EE6A6', '#FF8A3D', '#FFD23F'];
-const exColor = (i: number) => EX_COLORS[i % EX_COLORS.length];
 
 /** Common settings: from the programme, else from its first lift. */
 function defaultsOf(p: GymProgram, plan: ExercisePlan[]): GymDefaults {

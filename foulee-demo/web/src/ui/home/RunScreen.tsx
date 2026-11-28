@@ -15,6 +15,7 @@ import { fmtTime } from '../format';
 import type { Session } from './Entry';
 import { advanceRunProgress, INITIAL_RUN_PROGRESS, phaseProgress, RUN_PHASE_LABELS, runPhases } from '../../session/runProgram';
 import { CALIBRATION_SEC, CUSTOM_COACH, addOnce, coachEmoji, fmtMinPerKm, targetPaceMinPerKm } from './logic';
+import { pushSample, type RunSample } from '../../stats';
 import { djRunLine, personaFor, renderScript, runCoachVariants, runScript, type ScriptLine } from '../../script';
 
 export interface SummaryData {
@@ -25,6 +26,8 @@ export interface SummaryData {
   coachName: string;
   playlistName: string;
   targetCadence?: number | null;
+  /** 1 Hz cadence samples recorded by the run screen (App falls back to the global recorder). */
+  samples?: RunSample[];
 }
 
 /** Calibration length: CALIBRATION_SEC, or `?calib=<seconds>` (5..600) to shorten it for filming. */
@@ -192,6 +195,19 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
     if (calibrating && stats.elapsed >= calibSec) calibrate();
   });
 
+  // Cadence samples (1 Hz) from this screen's own engine, for the summary chart and the track lifts.
+  const samples = useRef<RunSample[]>([]);
+  useEffect(() => {
+    if (!engine) return;
+    let t = 0;
+    const id = setInterval(() => {
+      const st = engine.getState();
+      if (st.playing) t += 1;
+      pushSample(samples.current, st, t);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [engine]);
+
   const finished = useRef(false);
   const finish = useCallback(() => {
     if (finished.current) return;
@@ -206,6 +222,7 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
       coachName: session.coachName,
       playlistName: session.playlistName,
       targetCadence: target?.cadence ?? null,
+      samples: [...samples.current],
     });
   }, [engine, extraTracks, onFinish, played, session, stats, target]);
   useEffect(() => {

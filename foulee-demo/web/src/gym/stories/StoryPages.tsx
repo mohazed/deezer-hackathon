@@ -6,6 +6,8 @@ import { Cover } from '../../ui/parts';
 import { type GymState, elapsedSec, exerciseAt, remainingSec, sessionSec, setsOf } from '../machine';
 import { exerciseSummary, setLabel, totalPlanSets } from '../plan';
 import { STORY_PAGES, type StoryPage } from './pages';
+import { exColor } from '../colors';
+import { CadenceMark } from '../../ui/brand';
 
 export function mmss(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
@@ -70,6 +72,45 @@ const CheckIcon = () => (
     <path d="M5 12l5 5 9-10" />
   </svg>
 );
+
+/* ---------- Cadence identity (variant 2): one colour per exercise, sets as steps ---------- */
+
+const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+
+/** Numbered tag in the exercise colour. */
+function ExTag({ i }: { i: number }) {
+  return (
+    <span className="gst-tag" style={{ background: exColor(i) }} aria-hidden="true">
+      {i + 1}
+    </span>
+  );
+}
+
+/** The exercise at i as a card: tag, name, line, and one step per set (done white, current in its colour). */
+function ExCard({ m, i, line }: { m: StoryModel; i: number; line: string }) {
+  const { s } = m;
+  const e = exerciseAt(s, i);
+  const done = Math.min(e.sets, s.doneByExercise[i] ?? 0);
+  const current = i === s.exercise && s.phase !== 'done' ? Math.min(s.set, e.sets - 1) : -1;
+  return (
+    <div className="gst-card" style={{ ['--ex' as string]: exColor(i) }}>
+      <div className="gst-card-r">
+        <ExTag i={i} />
+        <span className="gst-card-m">
+          <b>{e.name}</b>
+          <small>{line}</small>
+        </span>
+      </div>
+      {e.sets > 1 && (
+        <div className="gst-steps" aria-hidden="true">
+          {Array.from({ length: e.sets }, (_, k) => (
+            <i key={k} className={k < done ? 'done' : k === current ? 'now' : ''} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 /* ---------- Chrome ---------- */
 
@@ -162,6 +203,7 @@ export function PageExercise({ m }: { m: StoryModel }) {
         ) : (
           <>
             <span className="gst-kicker">
+              <ExTag i={cur} />
               {e.kind === 'run' ? 'Course' : m.hyrox ? 'Station' : 'Exercice'} {cur + 1} sur {s.plan.length}
               {program.name ? ` · ${program.name}` : ''}
             </span>
@@ -182,7 +224,7 @@ export function PageExercise({ m }: { m: StoryModel }) {
           const state = done || doneSets >= it.sets || i < cur ? 'done' : i === cur ? 'current' : 'next';
           return (
             <div key={it.id} className={`gst-item ${state}`}>
-              <span className="gst-dot">{state === 'done' && <CheckIcon />}</span>
+              <span className="gst-dot" style={{ ['--ex' as string]: exColor(i) }}>{state === 'done' ? <CheckIcon /> : i + 1}</span>
               <span className="gst-item-name">{it.name}</span>
               <span className="gst-item-meta">
                 {state === 'current' && it.sets > 1 ? `${doneSets}/${it.sets} · ` : ''}
@@ -205,16 +247,7 @@ export function PageSet({ m }: { m: StoryModel }) {
   const next = s.set + 1 < e.sets ? null : preview(s, s.exercise + 1);
   return (
     <>
-      <div className="gst-p2-head">
-        <span className="gst-kicker">{e.name}</span>
-        <span className="gst-p2-target">{setLabel(e)}</span>
-      </div>
-      <div className="gst-p2-count">
-        <span className="gst-p2-n">{Math.min(s.set + 1, e.sets)}</span>
-        <span className="gst-p2-of">
-          / {e.sets} {e.sets > 1 ? setsWord(m) : setWord(m)}
-        </span>
-      </div>
+      <ExCard m={m} i={s.exercise} line={`${cap(setWord(m))} ${Math.min(s.set + 1, e.sets)} sur ${e.sets}, ${setLabel(e)}`} />
       <span className="gst-p2-time">
         {live
           ? rem != null
@@ -261,8 +294,11 @@ export function PageRest({ m }: { m: StoryModel }) {
     big = mmss(dur);
     sub = 'prochain repos, après cette série';
   }
+  const upcoming = s.restKind === 'exercise' && s.phase !== 'paused' ? Math.min(s.exercise, s.plan.length - 1) : s.exercise;
+  const ue = exerciseAt(s, upcoming);
   return (
     <>
+      <ExCard m={m} i={upcoming} line={`Ensuite : ${setWord(m)} ${Math.min((upcoming === s.exercise ? s.set : 0) + 1, ue.sets)} sur ${ue.sets}, ${setLabel(ue)}`} />
       <div className="gst-p3-center">
         <span className="gst-pill">{pill}</span>
         <span className="gst-p3-big">{big}</span>
@@ -286,6 +322,7 @@ export function PageLast10({ m }: { m: StoryModel }) {
   return (
     <>
       <div className="gst-p4-center">
+        <CadenceMark size={40} tile={false} on="#FFFFFF" off="rgba(255,255,255,.25)" head="#0F0D13" animated />
         <span className="gst-kicker plain">Ça repart dans</span>
         <span className="gst-p4-big">{secs}</span>
       </div>
@@ -295,6 +332,7 @@ export function PageLast10({ m }: { m: StoryModel }) {
         ))}
       </div>
       <span className="gst-p4-note">Un tintement par seconde, double tintement au départ</span>
+      <ExCard m={m} i={s.exercise} line={`${cap(setWord(m))} ${Math.min(s.set + 1, exerciseAt(s).sets)} sur ${exerciseAt(s).sets}, ${setLabel(exerciseAt(s))}`} />
     </>
   );
 }
@@ -321,6 +359,9 @@ export function PageCoach({ m }: { m: StoryModel }) {
       <span className="gst-p5-line" aria-live="polite">
         {text ? `« ${text} »` : 'Ton coach parle aux moments clés de la séance.'}
       </span>
+      {m.s.phase !== 'done' && (
+        <ExCard m={m} i={m.s.exercise} line={`${cap(setWord(m))} ${Math.min(m.s.set + 1, exerciseAt(m.s).sets)} sur ${exerciseAt(m.s).sets}, ${setLabel(exerciseAt(m.s))}`} />
+      )}
     </>
   );
 }

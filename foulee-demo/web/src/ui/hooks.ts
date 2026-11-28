@@ -119,9 +119,13 @@ export function useCoverTint(url: string | null | undefined): string {
         if (!g) return;
         g.drawImage(img, 0, 0, 16, 16);
         const d = g.getImageData(0, 0, 16, 16).data;
+        // Weight colourful pixels up so the tint is the cover's colour, not the grey average of it.
         let r = 0, gr = 0, b = 0, n = 0;
         for (let i = 0; i < d.length; i += 4) {
-          r += d[i]; gr += d[i + 1]; b += d[i + 2]; n++;
+          const mx = Math.max(d[i], d[i + 1], d[i + 2]) / 255;
+          const mn = Math.min(d[i], d[i + 1], d[i + 2]) / 255;
+          const w = 0.05 + (mx - mn) ** 2 * (mx > 0.12 ? 4 : 0.5);
+          r += d[i] * w; gr += d[i + 1] * w; b += d[i + 2] * w; n += w;
         }
         const out = darken(r / n, gr / n, b / n);
         tintCache.set(url, out);
@@ -154,7 +158,7 @@ function darken(r: number, g: number, b: number): string {
     h *= 60;
     if (h < 0) h += 360;
   }
-  const sat = Math.round(Math.min(60, Math.max(s * 100, d === 0 ? 0 : 25)));
-  const light = Math.round(Math.min(24, Math.max(14, l * 100 * 0.45)));
+  const sat = Math.round(Math.min(72, Math.max(s * 100, d === 0 ? 0 : 35)));
+  const light = Math.round(Math.min(30, Math.max(18, l * 100 * 0.55)));
   return `hsl(${Math.round(h)} ${sat}% ${light}%)`;
 }

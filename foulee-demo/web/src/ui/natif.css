@@ -403,3 +403,64 @@ body { font-family: var(--n-ui); background: var(--n-bg); }
 .demo .pill.sec { background: var(--n-s2); }
 .demo .sim { background: none; padding: 0; }
 .demo .seg { background: var(--n-s2); }
+
+/* ================= Gym session, variant 2 "Natif + identité Cadence" =================
+   Deezer player pages plus Cadence's own marks: one colour per exercise (numbered tags), sets drawn as steps,
+   the step-grid C on the countdown. The set page takes the colour of the cover. */
+.gst-root.gst-p2 { background: linear-gradient(180deg, var(--tint, #2A2535) 0%, var(--tint, #2A2535) 30%, var(--n-bg) 82%); }
+.gst-kicker { display: flex; align-items: center; gap: 8px; }
+.gst-tag { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 5px; color: var(--n-bg);
+  font-family: var(--n-cond); font-stretch: 70%; font-weight: 850; font-size: 14px; line-height: 1; }
+.gst-card { position: relative; z-index: 3; margin: 16px 4px 0; background: rgba(0, 0, 0, .28); border-radius: 10px; padding: 12px; display: grid; gap: 10px; }
+.gst-p1 .gst-card, .gst-p3 .gst-card { background: var(--n-s1); }
+.gst-card-r { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: center; }
+.gst-card .gst-tag { width: 44px; height: 44px; border-radius: 6px; font-size: 22px; }
+.gst-card-m { display: grid; min-width: 0; }
+.gst-card-m b { font-size: 19px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gst-card-m small { font-size: 13.5px; font-weight: 600; color: rgba(255, 255, 255, .72); }
+.gst-steps { display: flex; gap: 6px; }
+.gst-steps i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .2); }
+.gst-steps i.done { background: #fff; }
+.gst-steps i.now { background: var(--ex); }
+.gst-p2-time { padding-top: 14px; color: rgba(255, 255, 255, .85); }
+.gst-p2-card { margin-top: 16px; }
+.gst-dot { border-color: rgba(255, 255, 255, .35); font-size: 12px; font-weight: 800; color: rgba(255, 255, 255, .8); border-radius: 6px; }
+.gst-item.current .gst-dot { border: 0; background: var(--ex); color: var(--n-bg); }
+.gst-item.done .gst-dot { border: 0; background: rgba(255, 255, 255, .85); color: var(--n-bg); }
+.gst-p3-center { margin-top: 6vh; }
+.gst-p4-center { margin-top: 5vh; gap: 10px; }
+.gst-p4-cell { border-radius: 3px; height: 14px; }
+.gst-p4-cell.gone { background: rgba(15, 13, 19, .35); }
+.gst-p4 .gst-card { background: rgba(15, 13, 19, .3); margin-top: 26px; }
+.gst-p4 .gst-steps i.now { background: var(--n-bg); }
+.gst-p5-avatar { color: #fff; }
+.gst-p5 .gst-card { margin-top: 28px; }
+
+/* ================= Summary, variant 3 "Natif immersif": a full-colour recap card to share ================= */
+.sum { gap: 14px; }
+.sum-t { font-size: 26px; }
+.sum-recap { background: var(--n-p); border-radius: 12px; padding: 18px; display: grid; gap: 4px; color: #fff; overflow: hidden; }
+.sum-recap-h { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 800; margin-bottom: 14px; }
+.sum-recap-h span::first-letter { text-transform: uppercase; }
+.sum-recap-k { font-size: 14px; font-weight: 700; opacity: .85; }
+.sum-recap-big { font-family: var(--n-cond); font-stretch: 70%; font-weight: 850; font-size: 92px; line-height: .86; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.sum-recap-big small { font-size: .42em; }
+.sum-recap-s { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+.sum-recap-s div { display: grid; gap: 1px; min-width: 0; }
+.sum-recap-s b { font-size: 21px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sum-recap-s span { font-size: 12.5px; font-weight: 700; opacity: .82; }
+.sum-recap-c { display: flex; align-items: center; margin-top: 18px; }
+.sum-recap-c img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; box-shadow: 0 0 0 2px var(--n-p); }
+.sum-recap-c img + img { margin-left: -10px; }
+.sum-recap-c span { margin-left: 10px; font-size: 13.5px; font-weight: 700; }
+.sum-recap-a { display: flex; gap: 8px; margin-top: -2px; }
+.sum-share { flex: 1; background: #fff; color: var(--n-bg); border-radius: 999px; padding: 12px; font-weight: 800; font-size: 15px; }
+.sum-share:active { transform: scale(.97); }
+.sum-target { display: flex; align-items: baseline; gap: 10px; background: var(--n-s1); border-radius: 10px; padding: 12px 14px; }
+.sum-target b { font-size: 22px; font-weight: 800; }
+.sum-target span { font-size: 13px; color: var(--n-mu); font-weight: 600; }
+.gst-p4 .gst-card .gst-tag { background: #fff !important; }
+.gst-p5-avatar { background: rgba(15, 13, 19, .35); }
+/* the recap card is the one colour moment of the summary */
+.sum-artist { background: var(--n-s1); }
+.sum-artist-k { background: var(--n-s2); }
