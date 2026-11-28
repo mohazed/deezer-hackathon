@@ -211,6 +211,7 @@
 }
 /* Story tap zones: left third back, the rest forward (handled in JS). */
 .gst-tap {
+  touch-action: pan-y pinch-zoom;
   position: absolute;
   left: 0;
   right: 0;
@@ -390,17 +391,27 @@
   font-variant-numeric: tabular-nums;
 }
 .gst-p2-card {
-  margin: 28px 8px 0;
-  height: 250px;
-  max-height: 32vh;
+  position: relative;
+  margin: 22px 4px 0;
+  height: 284px;
+  max-height: 36dvh;
   border-radius: 12px;
   background-color: #8f3e5b;
-  background-size: cover;
-  background-position: center;
   overflow: hidden;
   display: flex;
 }
+.gst-p2-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gst-p2-art.cover-fallback {
+  display: none;
+}
 .gst-p2-card-text {
+  position: relative;
   flex: 1;
   padding: 16px;
   display: flex;
@@ -408,12 +419,6 @@
   justify-content: flex-end;
   gap: 2px;
   background: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.25) 55%, transparent 80%);
-}
-.gst-p2-card-kicker {
-  font-size: 12px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
 }
 .gst-p2-card-title {
   font-size: 26px;
@@ -481,6 +486,9 @@
 .gst-mini-title {
   font-size: 14px;
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .gst-mini-sub {
   font-size: 12px;
@@ -1169,5 +1177,8 @@
   }
   .gst-p2-target {
     font-size: 26px;
+  }
+  .gst-p2-card {
+    max-height: 32dvh;
   }
 }

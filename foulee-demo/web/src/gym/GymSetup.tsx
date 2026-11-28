@@ -243,7 +243,7 @@ const DragIcon = () => (
 
 export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): void }) {
   const p = props.value;
-  const plan = useMemo(() => resolvePlan(p), [p]);
+  const plan = useMemo(() => (p.plan?.length ? p.plan : resolvePlan(p)), [p]);
   const hyrox = p.style === 'hyrox';
   const [open, setOpen] = useState<string | null>(null);
   const [saved, setSaved] = useState<SavedProgram[]>(() => loadSavedPrograms());

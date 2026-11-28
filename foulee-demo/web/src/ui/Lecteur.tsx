@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useTrackSwipe } from './useTrackSwipe';
 import type { Engine } from '../engine';
 import type { RunGoal } from '../session/types';
 import { useCoverTint, useEngineState, usePulseOnChange, useRunStats } from './hooks';
@@ -30,6 +31,7 @@ export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachN
   const target = targetCadence ?? s.targetCadence ?? null;
   const ready = !!engine;
   const live = ready && s.playing;
+  const swipe = useTrackSwipe(() => engine?.skipTrack());
   const paused = ready && !s.playing && s.paused === true;
   /** a track is on screen: playing or paused on it */
   const shown = live || paused;
@@ -110,7 +112,7 @@ export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachN
           </button>
         </header>
 
-        <div className={`cover-box pl-cover${walkman ? ` walkman ${slowing ? 'slow' : 'fast'}` : ''}`}>
+        <div {...(live ? swipe : {})} onDragStart={(e) => e.preventDefault()} style={{ touchAction: 'pan-y pinch-zoom' }} className={`cover-box pl-cover${walkman ? ` walkman ${slowing ? 'slow' : 'fast'}` : ''}`}>
           <Cover track={shown ? s.current : null} className="cover" big />
           {walkman && (
             <>
@@ -139,6 +141,8 @@ export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachN
             </div>
           )}
         </div>
+
+        {live && <small>← Glisse sur la pochette pour changer de titre</small>}
 
         <div className="pl-np">
           <div className="pl-np-l">

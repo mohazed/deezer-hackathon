@@ -172,6 +172,16 @@ export class GymAudio {
     this.musicBus.gain.linearRampToValueAtTime(target, now + FADE_SEC);
   }
 
+  skipTrack(): void {
+    if (this.mode !== 'set' && this.mode !== 'rest') return;
+    const id = this.currentTrack?.id;
+    let next = this.pick(this.mode, id);
+    if (next?.id === id) {
+      next = this.pick(this.mode === 'set' ? 'rest' : 'set', id);
+    }
+    if (next && next.id !== id) this.crossfadeTo(next, this.mode);
+  }
+
   private pick(mode: 'set' | 'rest', avoidId?: number): Track | null {
     if (mode === 'set') {
       const r = pickNext(this.setPool, this.setCursor, avoidId);

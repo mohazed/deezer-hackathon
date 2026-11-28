@@ -505,6 +505,15 @@ export class FouleeEngine implements Engine {
     }
   }
 
+  skipTrack(): void {
+    const { current, playing, mode, countdown } = this.state;
+    if (!playing || !current || countdown || this.catalog.length < 2) return;
+    if (this.pending) return; // An automatic or requested transition is already queued.
+    if (this.lastInst()?.lt.track.id !== current.id) return;
+    const target = mode === 'recup' ? TUNING.RECUP_TARGET_PACE : this.runTarget();
+    this.planTransition(this.pick(target, mode, current.id), 'steady');
+  }
+
   sprint(): void {
     if (!this.state.playing || this.state.mode === 'sprint' || !this.ctx) return;
     const now = this.ctx.currentTime;

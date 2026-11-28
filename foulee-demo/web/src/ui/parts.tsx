@@ -3,7 +3,7 @@ import type { Engine, EngineEvent, Track, VoiceLine } from '../engine';
 import { EVENT_LABEL, VOICE_WHO, fmtTime } from './format';
 import { bigCover } from './hooks';
 
-/** Album art, with a flat fallback when a track has no cover (dev loops). `big` asks the CDN for 500 px art. */
+/** Album art with a flat fallback. `big` requests higher-resolution Deezer artwork. */
 export function Cover({ track, className, big }: { track: Track | null; className: string; big?: boolean }) {
   const [broken, setBroken] = useState<string[]>([]);
   const urls = track?.cover ? (big ? [bigCover(track.cover), track.cover] : [track.cover]) : [];

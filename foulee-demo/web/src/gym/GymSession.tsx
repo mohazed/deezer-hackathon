@@ -2,6 +2,7 @@ import { type MouseEvent, type ReactNode, useCallback, useEffect, useMemo, useRe
 import { findCoach, loadCoaches } from '../coach';
 import type { Track } from '../engine/types';
 import type { SessionConfig } from '../session/types';
+import { useTrackSwipe } from '../ui/useTrackSwipe';
 import { GymAudio } from './audio';
 import {
   DEFAULT_GYM_PROGRAM,
@@ -320,6 +321,9 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
   const rem = remainingSec(s, now);
   const last10 = s.phase === 'rest' && (rem ?? 99) <= 10;
 
+  const swipe = useTrackSwipe(() => audioRef.current?.skipTrack());
+  const canSwipe = s.phase === 'set' || s.phase === 'rest' || s.phase === 'overtime';
+
   const onStoryTap = (e: MouseEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     goTo(tapTarget(page, e.clientX - r.left, r.width));
@@ -414,6 +418,7 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
         break;
     }
   }
+  if (canSwipe && !hint) hint = '← Glisse pour changer de titre';
   if (page === 5) hint = 'Musique baissée pendant que le coach parle';
 
   return (
@@ -433,7 +438,7 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
         <div className="gst-body" key={page}>
           <StoryBody page={page} m={model} />
         </div>
-        <div className="gst-tap" onClick={onStoryTap} aria-hidden="true" />
+        <div className="gst-tap" {...(canSwipe ? swipe : {})} onClick={onStoryTap} aria-hidden="true" />
         <div className="gst-foot">
           {hint && <span className="gst-hint">{hint}</span>}
           {actions && <div className="gst-actions">{actions}</div>}

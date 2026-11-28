@@ -78,6 +78,7 @@ export interface Engine {
   stop(): void;
   setPace(spm: number): void;
   setRecup(on: boolean): void;
+  skipTrack(): void;
   sprint(): void;
   artistCheer(): void;
   friendCheer(): void;
