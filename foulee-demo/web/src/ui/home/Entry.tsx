@@ -12,7 +12,6 @@ import {
   coachInitials,
   normOptions,
   playlistName,
-  snapIndex,
   toggle,
   NO_COACH,
   type CoachPrefs,
@@ -23,7 +22,8 @@ import { RunProgramEditor } from './RunProgramEditor';
 import { DeezerImport, mergePool, type ImportedInfo } from './DeezerImport';
 import { deList, likedArtists, loadTaste } from '../../stats';
 import { IconBack, IconCheck, IconGear, IconPlay } from './icons';
-import { CadenceLogo } from '../brand';
+import { CadenceLogo, CadenceMark } from '../brand';
+import { MixCover } from './MixCover';
 
 export interface Session {
   config: SessionConfig;
@@ -97,19 +97,74 @@ export function resolveCoach(coaches: Coach[], prefs: CoachPrefs) {
   return { custom, preset, promptText, voiceCoach, edited };
 }
 
-function Chips({ title, opts, value, onChange }: { title: string; opts: Option[]; value: string[]; onChange: (v: string[]) => void }) {
+/** Flat Deezer cover colours for the genre and era pickers (same family as the home's Flow tiles). */
+const GENRE_COLORS: Record<string, string> = { 'rap-us': '#2F6BDF', 'rap-fr': '#0E9F74', rnb: '#E8418C', pop: '#F2752B', electro: '#5B4BE0', rock: '#C8323C' };
+const ERA_COLORS: Record<string, string> = { '90s': '#8C52FF', '2000s': '#D9A300', '2010s': '#2F6BDF', '2020s': '#E8418C' };
+const FALLBACK = ['#A238FF', '#2F6BDF', '#0E9F74', '#E8418C', '#F2752B'];
+
+/** One cover per genre / era: the most energetic catalog track of it, each cover used once. */
+export function pickerArt(catalog: Track[], genres: Option[], eras: Option[]) {
+  const used = new Set<string>();
+  const pick = (ok: (t: Track) => boolean) => {
+    const t = catalog
+      .filter((x) => x.cover && ok(x) && !used.has(x.cover))
+      .sort((x, y) => (y.energy ?? 0) - (x.energy ?? 0))[0];
+    if (t?.cover) used.add(t.cover);
+    return t;
+  };
+  const out = { genres: {} as Record<string, Track | undefined>, eras: {} as Record<string, Track | undefined> };
+  for (const g of genres) out.genres[g.id] = pick((t) => t.genre === g.id);
+  for (const e of eras) out.eras[e.id] = pick((t) => t.era === e.id);
+  return out;
+}
+
+/** A single horizontal row of Deezer covers; tap to tick, several at once (they get mixed). */
+function CoverRow({
+  title,
+  opts,
+  colors,
+  art,
+  value,
+  onChange,
+}: {
+  title: string;
+  opts: Option[];
+  colors: Record<string, string>;
+  art: Record<string, Track | undefined>;
+  value: string[];
+  onChange: (v: string[]) => void;
+}) {
   if (opts.length === 0) return null;
+  const n = opts.filter((o) => value.includes(o.id)).length;
   return (
-    <div className="en-chipset">
-      <span className="en-chip-lbl">{title}</span>
-      <div className="en-chips">
-        {opts.map((o) => (
-          <button key={o.id} className="en-chip" aria-pressed={value.includes(o.id)} onClick={() => onChange(toggle(value, o.id))}>
-            {o.label}
-          </button>
-        ))}
+    <section className="en-covers" aria-label={title}>
+      <div className="en-covers-h">
+        <h2>{title}</h2>
+        {n > 0 && (
+          <span>
+            {n} choisi{n > 1 ? 's' : ''}
+          </span>
+        )}
       </div>
-    </div>
+      <div className="en-covers-row">
+        {opts.map((o, i) => {
+          const on = value.includes(o.id);
+          const t = art[o.id];
+          return (
+            <button key={o.id} className={`en-cover${on ? ' on' : ''}`} aria-pressed={on} onClick={() => onChange(toggle(value, o.id))}>
+              <MixCover title={o.label} color={colors[o.id] ?? FALLBACK[i % FALLBACK.length]} img={t?.cover}>
+                {on && (
+                  <span className="en-cover-tick">
+                    <IconCheck />
+                  </span>
+                )}
+              </MixCover>
+              <small>{t?.artist ?? ' '}</small>
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -214,6 +269,9 @@ export function Entry({
   useEffect(() => {
     loadCatalog().then(setCatalog, () => setCatalog([]));
   }, []);
+  const art = useMemo(() => pickerArt(catalog ?? [], options.genres, options.eras), [catalog, options]);
+  const picked = [...prefs.genres, ...prefs.eras, ...prefs.moods];
+  const pickedArt = [...prefs.genres.map((g) => art.genres[g]), ...prefs.eras.map((e) => art.eras[e])].filter((t): t is Track => !!t?.cover);
 
   const ask = async (text: string) => {
     const q = text.trim();
@@ -255,10 +313,6 @@ export function Entry({
     { id: NO_COACH, name: 'Sans coach', tagline: 'Musique et bips de décompte', lang: undefined },
     ...coachCards(coaches, coachPrefs, voiceCoach),
   ];
-  const selIdx = Math.max(
-    0,
-    cards.findIndex((c) => c.id === coachPrefs.coachId),
-  );
   const offlineNote =
     edited && llmReady === false && voiceCoach
       ? custom
@@ -275,33 +329,7 @@ export function Entry({
     onCoachPrefs({ ...prefsRef.current, coachId: id });
   };
 
-  // carousel: snapped card = selected coach
-  const rail = useRef<HTMLDivElement>(null);
-  const settle = useRef<number | undefined>(undefined);
-  const step = () => {
-    const el = rail.current?.firstElementChild as HTMLElement | null;
-    return el ? el.offsetWidth + 12 : 242;
-  };
-  const scrolledFor = useRef(0);
-  useEffect(() => {
-    // Initial position (and when the card list arrives): show the selected coach without animation.
-    if (!rail.current || cards.length === 0 || scrolledFor.current === cards.length) return;
-    scrolledFor.current = cards.length;
-    rail.current.scrollTo({ left: selIdx * step(), behavior: 'auto' });
-  });
-  const onRailScroll = () => {
-    window.clearTimeout(settle.current);
-    settle.current = window.setTimeout(() => {
-      if (!rail.current) return;
-      const i = snapIndex(rail.current.scrollLeft, step(), cards.length);
-      if (cards[i]) select(cards[i].id);
-    }, 140);
-  };
-  useEffect(() => () => window.clearTimeout(settle.current), []);
-  const tapCard = (i: number) => {
-    select(cards[i].id);
-    rail.current?.scrollTo({ left: i * step(), behavior: 'smooth' });
-  };
+  const selected = cards.find((c) => c.id === coachPrefs.coachId) ?? cards[0];
 
   const preview = async () => {
     if (!voiceCoach) return;
@@ -429,9 +457,22 @@ export function Entry({
               </div>
             )}
           </div>
-          <Chips title="Genres" opts={options.genres} value={prefs.genres} onChange={(genres) => set({ prefs: { ...prefs, genres } })} />
-          <Chips title="Époques" opts={options.eras} value={prefs.eras} onChange={(eras) => set({ prefs: { ...prefs, eras } })} />
-          <Chips title="Ambiance" opts={options.moods} value={prefs.moods} onChange={(moods) => set({ prefs: { ...prefs, moods } })} />
+          <CoverRow
+            title="Genres"
+            opts={options.genres}
+            colors={GENRE_COLORS}
+            art={art.genres}
+            value={prefs.genres}
+            onChange={(genres) => set({ prefs: { ...prefs, genres } })}
+          />
+          <CoverRow
+            title="Époques"
+            opts={options.eras}
+            colors={ERA_COLORS}
+            art={art.eras}
+            value={prefs.eras}
+            onChange={(eras) => set({ prefs: { ...prefs, eras } })}
+          />
           <details className="en-music-details">
             <summary>Importer des titres ou voir la playlist · {catalog === null ? '…' : `${pool.length} titres`}</summary>
             <DeezerImport
@@ -481,66 +522,61 @@ export function Entry({
         </section>
       )}
 
-      <h2 className="en-title en-coach-title">Qui te coache aujourd'hui ?</h2>
-
-      <div className="en-rail" ref={rail} onScroll={onRailScroll} role="listbox" aria-label="Coachs">
-        {cards.map((c, i) => {
-          const on = c.id === coachPrefs.coachId;
-          const color = coachColor(c.id);
-          return (
-            <button
-              key={c.id}
-              role="option"
-              aria-selected={on}
-              className={`en-card${on ? ' on' : ''}`}
-              style={{ background: color }}
-              onClick={() => tapCard(i)}
-            >
-              <span className="en-card-top">
-                <span className="en-badge">{c.lang?.toUpperCase() ?? 'BIPS'}</span>
-                {on && (
-                  <span className="en-tick">
-                    <IconCheck />
-                  </span>
-                )}
-              </span>
-              <span className="en-avatar" aria-hidden="true">
-                {coachInitials(c.id, c.name)}
-              </span>
-              <span className="en-card-b">
-                <span className="en-card-n">{c.name}</span>
-                <span className="en-card-t">{c.tagline}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="en-voice">
-        {coachPrefs.coachId !== NO_COACH && (
-          <button className="en-listen" onClick={() => void preview()} disabled={!voiceCoach}>
-            <span className="en-listen-i">
-              <IconPlay size={12} />
-            </span>
-            Écouter sa voix
-          </button>
-        )}
-        {cards.length > 0 && (
-          <div className="en-dots" aria-label={`Coach ${selIdx + 1} sur ${cards.length}`}>
-            {cards.map((c, i) => (
-              <i key={c.id} className={i === selIdx ? 'on' : undefined} />
+      {!mix && (
+        <div className="en-mixbar" role="status">
+          <span className="en-mixbar-c" aria-hidden="true">
+            {pickedArt.slice(0, 4).map((t) => (
+              <img key={t.id} src={t.cover} alt="" />
             ))}
-            <span>
-              {selIdx + 1}/{cards.length}
-            </span>
-          </div>
-        )}
-      </div>
-      {(previewing || offlineNote) && (
-        <p className="en-quote" role="status">
-          {previewing ? `« ${previewing} »` : offlineNote}
-        </p>
+            {pickedArt.length === 0 && <CadenceMark size={30} tile={false} />}
+          </span>
+          <span className="en-mixbar-m">
+            <b>{picked.length ? `Ton mix : ${picked.map((id) => labels[id] ?? id).join(' + ')}` : 'Ton mix : le mix du moment'}</b>
+            <small>{catalog === null ? 'Chargement…' : `${pool.length} titres, se cale sur ta foulée`}</small>
+          </span>
+          {picked.length > 0 && (
+            <button className="en-mixbar-x" onClick={() => set({ prefs: { ...prefs, genres: [], eras: [], moods: [] }, reply: null })}>
+              Effacer
+            </button>
+          )}
+        </div>
       )}
+
+      <section className="en-coach" aria-label="Coach">
+        <div className="en-covers-h">
+          <h2>Ton coach</h2>
+          <span>{selected?.name}</span>
+        </div>
+        <div className="en-coach-row" role="radiogroup" aria-label="Coachs">
+          {cards.map((c) => {
+            const on = c.id === coachPrefs.coachId;
+            return (
+              <button key={c.id} role="radio" aria-checked={on} className={`en-coach-i${on ? ' on' : ''}`} onClick={() => select(c.id)}>
+                <span className="en-coach-av" style={{ background: coachColor(c.id) }} aria-hidden="true">
+                  {coachInitials(c.id, c.name)}
+                </span>
+                <span>{c.name.replace(/^(Le|La) /, '')}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="en-voice">
+          {coachPrefs.coachId !== NO_COACH && (
+            <button className="en-listen" onClick={() => void preview()} disabled={!voiceCoach}>
+              <span className="en-listen-i">
+                <IconPlay size={12} />
+              </span>
+              Écouter sa voix
+            </button>
+          )}
+          <span className="en-coach-t">{selected?.tagline}</span>
+        </div>
+        {(previewing || offlineNote) && (
+          <p className="en-quote" role="status">
+            {previewing ? `« ${previewing} »` : offlineNote}
+          </p>
+        )}
+      </section>
 
       <div className="en-cta">
         {err && <p className="en-err" role="status">{err}</p>}
