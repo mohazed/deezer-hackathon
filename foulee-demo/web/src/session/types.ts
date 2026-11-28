@@ -3,7 +3,7 @@
 export type MusicPrefs = {
   /** Free text from the chatbot, e.g. "R&B hip-hop années 2000". */
   prompt?: string;
-  genres: string[]; // e.g. 'rap-us', 'rnb', 'pop', 'electro', 'rock'
+  genres: string[]; // e.g. 'rap-us', 'rap-fr', 'rnb', 'pop', 'electro', 'rock'
   eras: string[]; // e.g. '90s', '2000s', '2010s', '2020s'
   moods: string[]; // 'motivation' | 'energie' | 'detente' | 'focus' | 'fun'
 };

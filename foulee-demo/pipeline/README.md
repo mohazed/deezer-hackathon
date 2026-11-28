@@ -107,3 +107,11 @@ Two paths, same track schema:
   `calm` = half-time ≤ 82 BPM, energy < 0.3, rap-us or `detente`.
 - **`select_tracks.py` rewrites the catalog and deletes unselected mp3s**: run `deezer_import.py --reapply`
   afterwards to append the imported tracks again (they are kept in `cache/imported.json`).
+
+## Revision 4: big catalog (editorial playlists) + rap FR
+`./import_editorial.sh` imports 14 Deezer editorial playlists (Rap Workout, '10s Rap, Rap Training FR, Actu Rap,
+2000s R&B, Pop Workout, Running Hits, 10s/00s Pop, Electronic Hits, La playlist pour courir, House Workout,
+Rock Workout, Rock Essentials) with `deezer_import.py --genre … --limit 45`. New genre `rap-fr`.
+Titles with swearing (also censored ones like `F**k`) are skipped (`PROFANE`), since the coach/DJ reads titles aloud.
+The web app turns each 30 s preview into an "extended mix" (see `web/src/engine/extend.ts`): an 8- or 4-bar phrase
+around the hook is replayed on the downbeats, so tracks last 40 s to 1 min 30 instead of 30 s.

@@ -7,7 +7,7 @@ export const TEMPO_TOLERANCE = 0.04;
 /** Récup accepts a wider window so calm tracks qualify. */
 export const RECUP_TOLERANCE = 0.1;
 /** Number of most recently played tracks to avoid. */
-export const RECENT_COUNT = 4;
+export const RECENT_COUNT = 10;
 
 /** stepsPerBeat of a track (default 2 = half-time hip-hop). */
 export function stepsOf(t: Pick<Track, 'stepsPerBeat'> | null | undefined): 1 | 2 {
@@ -51,6 +51,8 @@ export interface PickOptions {
   /** Never pick this id unless it is the only track. */
   excludeId?: number | null;
   tolerance?: number;
+  /** Random source: small score jitter so equally good tracks rotate instead of always the same one. */
+  rand?: () => number;
 }
 
 /** Lower is better. Exposed for tests/debugging. */
@@ -58,6 +60,7 @@ export function scoreTrack(t: Track, o: PickOptions, recent: Set<number>): numbe
   const cad = trackCadence(t);
   let s = tempoError(cad, o.targetPace) * 10; // 4 % off → +0.4
   if (recent.has(t.id)) s += 1;
+  if (o.rand) s += o.rand() * 0.25;
   switch (o.mode) {
     case 'recup':
       s += t.calm ? 0 : 0.8;

@@ -1,7 +1,7 @@
 // Local French/English keyword parser for the music chatbot (offline fallback of POST /api/music).
 import type { MusicPrefs } from '../session/types';
 
-export const GENRES = ['rap-us', 'rnb', 'pop', 'electro', 'rock'] as const;
+export const GENRES = ['rap-us', 'rap-fr', 'rnb', 'pop', 'electro', 'rock'] as const;
 export const ERAS = ['90s', '2000s', '2010s', '2020s'] as const;
 export const MOODS = ['motivation', 'energie', 'detente', 'focus', 'fun'] as const;
 
@@ -9,6 +9,7 @@ export const MOODS = ['motivation', 'energie', 'detente', 'focus', 'fun'] as con
 export const MUSIC_OPTIONS = {
   genres: [
     { id: 'rap-us', label: 'Rap US' },
+    { id: 'rap-fr', label: 'Rap FR' },
     { id: 'rnb', label: 'R&B' },
     { id: 'pop', label: 'Pop' },
     { id: 'electro', label: 'Électro' },
@@ -44,7 +45,9 @@ export function normalizeText(s: string): string {
 // Each pattern is matched on normalizeText() output (padded with spaces, so \b works on words).
 const GENRE_RULES: [string, RegExp][] = [
   ['rnb', /\b(r ?& ?b|rnb|r n b|rhythm and blues|soul|rihanna|beyonce|usher|mariah|alicia keys|sza|weeknd|tlc|destiny)\b/],
-  ['rap-us', /\b(rap|raps|rappeur|rappeurs|hip ?hop|hiphop|trap|gangsta|west coast|east coast|eminem|drake|kendrick|2pac|tupac|biggie|dre|snoop|50 cent|jay z|kanye|travis scott)\b/],
+  // French rap first: "rap français" must not fall into rap US only
+  ['rap-fr', /\b(rap (fr|francais|french)|rap fr|francais|french rap|drill fr|ninho|jul|pnl|sch|booba|nekfeu|damso|aya|tiakola|gazo|niska|orelsan|soolking|sdm|werenoi|vacra|hamza|laylow|bigflo|lomepal)\b/],
+  ['rap-us', /\b(rap us|us rap|americain|rap|raps|rappeur|rappeurs|hip ?hop|hiphop|trap|gangsta|west coast|east coast|eminem|drake|kendrick|2pac|tupac|biggie|dre|snoop|50 cent|jay z|kanye|travis scott)\b/],
   ['pop', /\b(pop|tubes?|hits?|variete|top 50|britney|taylor swift|dua lipa|harry styles|ed sheeran|kesha|mainstream|chart)\b/],
   ['electro', /\b(electro|electronique|edm|house|techno|dance|club|daft punk|avicii|guetta|dj)\b/],
   ['rock', /\b(rock|guitares?|queen|metal|punk|indie|killers|white stripes|imagine dragons|coldplay)\b/],

@@ -2,12 +2,12 @@
 // Only when ANTHROPIC_API_KEY is set; otherwise 501 and the web app uses its local keyword parser.
 // Raw fetch on purpose: no extra dependency for an optional, key-gated path of a local demo.
 
-const GENRES = ['rap-us', 'rnb', 'pop', 'electro', 'rock'];
+const GENRES = ['rap-us', 'rap-fr', 'rnb', 'pop', 'electro', 'rock'];
 const ERAS = ['90s', '2000s', '2010s', '2020s'];
 const MOODS = ['motivation', 'energie', 'detente', 'focus', 'fun'];
 
 const SYSTEM = `You map a runner's music request (French or English) to tags for a running playlist.
-Allowed genres: ${GENRES.join(', ')} ("hip-hop"/"rap" = rap-us, "R&B"/"soul" = rnb).
+Allowed genres: ${GENRES.join(', ')} ("hip-hop"/"rap"/"rap US" = rap-us, "rap français"/"rap FR"/French rappers = rap-fr, "R&B"/"soul" = rnb).
 Allowed eras: ${ERAS.join(', ')} ("années 2000" = 2000s, "récent" = 2020s, "old school" = 90s).
 Allowed moods: ${MOODS.join(', ')} (calme/chill/récup = detente, qui motive = motivation, qui envoie = energie, danser/fête = fun, concentration = focus).
 Only include tags the request implies; leave a list empty when it says nothing about it.`;

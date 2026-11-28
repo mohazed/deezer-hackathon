@@ -14,6 +14,13 @@ Mis à jour le 28 nov. 2026 (passe v3, lane D). Court et actionnable. Les comman
 - [ ] Téléphone : luminosité au max, mode Ne pas déranger, volume vérifié, écouteurs Bluetooth appairés (Play/Pause sur l'écouteur = GO en muscu).
 - [ ] `cd web && npx tsc -b && npx vitest run` passe avant la prise.
 
+## Musique : catalogue et durée
+
+- Catalogue élargi depuis 14 playlists éditoriales Deezer (`pipeline/import_editorial.sh`), nouveau genre **Rap FR** (bouton, tuile d'accueil, chatbot). Les titres grossiers sont filtrés : le DJ lit les titres à voix haute.
+- **Plus de « TikTok »** : chaque extrait de 30 s devient une version longue (40 s à 1 min 30 selon le morceau) en rejouant 8 ou 4 mesures autour du refrain, calées sur les temps forts (`web/src/engine/extend.ts`, Run et muscu). Les vrais titres complets demandent le SDK Deezer (Premium + connexion), voir le kit dans `deezer-kit/`.
+- Playlists de séance plus longues (jusqu'à 36 titres) et tirées au hasard parmi les bons matchs, et le moteur fait tourner les morceaux équivalents : deux séances ne se ressemblent plus.
+- Après un `git pull` : `python3 pipeline/get_previews.py` pour télécharger les extraits (pas dans git).
+
 ## Coach + DJ (script de séance)
 
 - Au lancement d'une séance, `web/src/script/content.ts` écrit le script à partir de la séance : le **DJ** nomme chaque morceau quand il arrive (artiste, titre, cadence, époque) et le **coach** coache (exercice, série X sur Y, reps, charge, consigne technique, ce qui suit pendant le repos, kilomètres et objectif). Run : intro DJ à chaque nouveau morceau, sinon une consigne technique ; fin de sprint et récup citent le morceau. Muscu : chaque série annoncée, puis le DJ nomme le morceau de la série.

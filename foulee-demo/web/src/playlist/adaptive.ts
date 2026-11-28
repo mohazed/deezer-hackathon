@@ -68,6 +68,7 @@ const RECUP_CADENCE = 140;
 
 const GENRE_QUERY: Record<string, string> = {
   'rap-us': 'hip hop',
+  'rap-fr': 'rap francais',
   rnb: 'rnb',
   pop: 'pop hits',
   electro: 'electro',

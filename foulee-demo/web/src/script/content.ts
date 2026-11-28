@@ -85,8 +85,8 @@ const ERA: Record<Lang, Record<string, string>> = {
   en: { '90s': 'a 90s classic', '2000s': 'a 2000s anthem', '2010s': 'a 2010s banger', '2020s': 'fresh off the press' },
 };
 const GENRE: Record<Lang, Record<string, string>> = {
-  fr: { 'rap-us': 'du rap US', rnb: 'du R&B', pop: 'de la pop', electro: "de l'électro", rock: 'du rock' },
-  en: { 'rap-us': 'hip-hop', rnb: 'R&B', pop: 'pop', electro: 'electro', rock: 'rock' },
+  fr: { 'rap-us': 'du rap US', 'rap-fr': 'du rap français', rnb: 'du R&B', pop: 'de la pop', electro: "de l'électro", rock: 'du rock' },
+  en: { 'rap-us': 'hip-hop', 'rap-fr': 'French rap', rnb: 'R&B', pop: 'pop', electro: 'electro', rock: 'rock' },
 };
 function flavor(t: Track, lang: Lang): string {
   const era = t.era ? ERA[lang][t.era] : '';

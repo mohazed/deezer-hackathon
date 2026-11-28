@@ -32,13 +32,15 @@ WEB = HERE.parent / "web" / "public"
 TRACKS_DIR = WEB / "audio" / "tracks"
 CATALOG = WEB / "catalog.json"
 IMPORTED = CACHE / "imported.json"
-GENRES = {"rap-us", "rnb", "pop", "electro", "rock"}
+GENRES = {"rap-us", "rap-fr", "rnb", "pop", "electro", "rock"}
 MOODS = {"motivation", "energie", "detente", "focus", "fun"}
 # Deezer genre ids -> Foulée genre
 DEEZER_GENRE = {116: "rap-us", 165: "rnb", 132: "pop", 106: "electro", 113: "electro", 152: "rock", 85: "rock", 464: "rock"}
 # energy normalisation of the existing catalog (select_tracks.py: min-max of mean_rms); fallback if unknown
 RMS_LO, RMS_HI = 0.11006, 0.37938
 CALM_MAX_BPM = 82.0
+# titles we do not want read aloud by the coach/DJ on stage
+PROFANE = re.compile(r"fuck|f\*+k|\w\*+\w|n\*gg|nigg|bitch|pussy|\bsex|shit|motherf", re.I)
 
 
 def parse_ref(s):
@@ -136,7 +138,7 @@ def tags_for(t, res, energy, args):
 def to_entry(t, res, lo, hi, args):
     energy = round(min(1.0, max(0.0, (res["mean_rms"] - lo) / (hi - lo + 1e-9))), 3)
     genre, era, moods = tags_for(t, res, energy, args)
-    calm = res["stepsPerBeat"] == 2 and res["bpm"] <= CALM_MAX_BPM and energy < 0.3 and (genre == "rap-us" or "detente" in moods)
+    calm = res["stepsPerBeat"] == 2 and res["bpm"] <= CALM_MAX_BPM and energy < 0.3 and (genre in ("rap-us", "rap-fr") or "detente" in moods)
     return {
         "id": t["id"],
         "title": t.get("title_short") or t["title"],
@@ -214,7 +216,7 @@ def main():
     for t in data:
         if not t or t["id"] in seen or not t.get("readable", True) or not t.get("preview"):
             continue
-        if BAD_VERSION.search(t.get("title", "")):
+        if BAD_VERSION.search(t.get("title", "")) or PROFANE.search(t.get("title", "")):
             continue
         seen.add(t["id"])
         todo.append(t)

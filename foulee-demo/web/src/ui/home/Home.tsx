@@ -8,6 +8,7 @@ import { IconExplore, IconHeart, IconHome, IconPlay, IconSearch } from './icons'
 /** Flow genre tiles: tapping one opens the entry screen with these music prefs. */
 const FLOW_TILES: { label: string; color: string; prefs: Pick<MusicPrefs, 'genres' | 'eras'> }[] = [
   { label: 'Rap US', color: '#2B4C7E', prefs: { genres: ['rap-us'], eras: [] } },
+  { label: 'Rap FR', color: '#1F6F8B', prefs: { genres: ['rap-fr'], eras: [] } },
   { label: 'R&B', color: '#B5446E', prefs: { genres: ['rnb'], eras: [] } },
   { label: 'Pop', color: '#C2452D', prefs: { genres: ['pop'], eras: [] } },
   { label: 'Électro', color: '#2F7D5B', prefs: { genres: ['electro'], eras: [] } },

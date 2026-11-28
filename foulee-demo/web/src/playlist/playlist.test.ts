@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Track } from '../engine/types';
-import { buildPlaylistSync, buildPlaylist, cadenceOf, CADENCE_BINS, MIN_TRACKS } from './build';
+import { buildPlaylistSync, buildPlaylist, cadenceOf, CADENCE_BINS, MAX_TRACKS, MIN_TRACKS } from './build';
 import { localParseMusicPrompt } from './parse';
 import catalogJson from '../../public/catalog.json';
 
@@ -50,7 +50,7 @@ describe('buildPlaylist', () => {
   it('empty prefs → rap US', () => {
     const list = buildPlaylistSync({ genres: [], eras: [], moods: [] }, catalog);
     expect(list[0].genre).toBe('rap-us');
-    expect(list.length).toBeLessThanOrEqual(20);
+    expect(list.length).toBeLessThanOrEqual(MAX_TRACKS);
   });
   it('small catalog → whole catalog, never empty', async () => {
     const small = catalog.slice(0, 3);

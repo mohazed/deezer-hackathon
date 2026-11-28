@@ -18,7 +18,7 @@ export interface Track {
   /** 2 = half-time (pace = bpm × 2), 1 = full-time (pace = bpm). Default 2 if missing. */
   stepsPerBeat?: 1 | 2;
   // --- Revision 3 (style tags, optional)
-  genre?: string; // 'rap-us' | 'rnb' | 'pop' | 'electro' | 'rock'
+  genre?: string; // 'rap-us' | 'rap-fr' | 'rnb' | 'pop' | 'electro' | 'rock'
   era?: string; // '90s' | '2000s' | '2010s' | '2020s'
   moods?: string[]; // subset of 'motivation' | 'energie' | 'detente' | 'focus' | 'fun'
 }

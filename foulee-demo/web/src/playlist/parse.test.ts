@@ -47,7 +47,7 @@ describe('sanitizePrefs', () => {
     expect(sanitizePrefs({})).toBeNull();
   });
   it('MUSIC_OPTIONS have French labels', () => {
-    expect(MUSIC_OPTIONS.genres.map((g) => g.id)).toEqual(['rap-us', 'rnb', 'pop', 'electro', 'rock']);
+    expect(MUSIC_OPTIONS.genres.map((g) => g.id)).toEqual(['rap-us', 'rap-fr', 'rnb', 'pop', 'electro', 'rock']);
     expect(MUSIC_OPTIONS.moods.find((m) => m.id === 'detente')?.label).toBe('Détente');
   });
 });

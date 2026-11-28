@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isMatched, matchRatio, pickTrack, stepsOf, targetBpmForPace, tempoError, trackCadence, trackMatches } from './selection';
+import { RECENT_COUNT, isMatched, matchRatio, pickTrack, stepsOf, targetBpmForPace, tempoError, trackCadence, trackMatches } from './selection';
 import type { Track } from './types';
 
 let nextId = 1;
@@ -64,10 +64,11 @@ describe('pickTrack', () => {
     expect([85, 87]).toContain(t.bpm);
   });
 
-  it('only remembers the last 4', () => {
-    const recent = [byBpm(86).id, byBpm(98).id, byBpm(93).id, byBpm(78).id, byBpm(72).id];
+  it('only remembers the last RECENT_COUNT', () => {
+    const filler = Array.from({ length: RECENT_COUNT }, (_, i) => -1 - i); // ids not in the catalog
+    const recent = [byBpm(86).id, ...filler];
     const t = pickTrack(catalog, { targetPace: 172, mode: 'run', recent })!;
-    expect(t.bpm).toBe(86); // 86 is 5th most recent → allowed again
+    expect(t.bpm).toBe(86); // 86 fell out of the recent window → allowed again
   });
 
   it('honours excludeId', () => {

@@ -5,11 +5,11 @@ import type { MusicPrefs } from '../session/types';
 import { isEmptyPrefs } from './parse';
 
 /** At least this many tracks (contract: ≥ 8). */
-export const MIN_TRACKS = 8;
+export const MIN_TRACKS = 12;
 /** Matched tracks kept before coverage fill (each decoded track costs ~10 MB of RAM). */
-export const MAX_MATCHED = 14;
+export const MAX_MATCHED = 30;
 /** Hard cap on the whole playlist. */
-export const MAX_TRACKS = 20;
+export const MAX_TRACKS = 36;
 
 /** Cadence bins (steps/min) the run engine needs at least one track in (walk → sprint). */
 export const CADENCE_BINS: [number, number][] = [
@@ -42,9 +42,13 @@ export function scoreTrack(t: Track, prefs: MusicPrefs): number {
 }
 
 /** Synchronous core of buildPlaylist. */
-export function buildPlaylistSync(prefs: MusicPrefs, catalog: Track[]): Track[] {
+export function buildPlaylistSync(prefs: MusicPrefs, catalog: Track[], rand?: () => number): Track[] {
   if (!catalog.length) return [];
-  const scored = catalog.map((t, i) => ({ t, s: scoreTrack(t, prefs), i }));
+  // rand: shuffle among good matches so two sessions with the same prefs don't get the same playlist
+  const scored = catalog.map((t, i) => {
+    const s = scoreTrack(t, prefs);
+    return { t, s: rand && s > 0 ? s * (0.7 + 0.6 * rand()) : s, i };
+  });
   const byScore = [...scored].sort((a, b) => b.s - a.s || a.i - b.i);
   const chosen: typeof scored = byScore.filter((x) => x.s > 0).slice(0, MAX_MATCHED);
   const has = (x: (typeof scored)[number]) => chosen.includes(x);
@@ -73,6 +77,6 @@ export function buildPlaylistSync(prefs: MusicPrefs, catalog: Track[]): Track[] 
 
 /** Session playlist (≥ 8 tracks, never empty while the catalog is not). */
 export async function buildPlaylist(prefs: MusicPrefs, catalog: Track[]): Promise<Track[]> {
-  const out = buildPlaylistSync(prefs, catalog);
+  const out = buildPlaylistSync(prefs, catalog, Math.random);
   return out.length ? out : catalog.slice();
 }

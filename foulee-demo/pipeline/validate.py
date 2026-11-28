@@ -21,7 +21,7 @@ CHECKS = HERE / "checks"
 RANGES = [(70, 75), (76, 80), (81, 85), (86, 90), (91, 95), (96, 100)]
 KEYS = {"id", "title", "artist", "cover", "file", "duration", "bpm", "stepsPerBeat", "beats", "downbeats", "hookStart", "energy", "calm",
         "genre", "era", "moods"}
-GENRES = {"rap-us", "rnb", "pop", "electro", "rock"}
+GENRES = {"rap-us", "rap-fr", "rnb", "pop", "electro", "rock"}
 ERAS = {"90s", "2000s", "2010s", "2020s"}
 MOODS = {"motivation", "energie", "detente", "focus", "fun"}
 

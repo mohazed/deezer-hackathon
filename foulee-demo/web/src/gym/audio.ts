@@ -1,6 +1,7 @@
 // Gym audio: two <audio> music decks through Web Audio (crossfade + ducking), coach voice, Garmin-style beeps.
 // Music goes through real HTMLAudioElements so iOS Safari routes the earbud buttons (Media Session) to the page.
 import type { Track } from '../engine/types';
+import { chooseLoop, targetLength, type TrackLoop } from '../engine/extend';
 import { pickNext, restTracks, setTracks, startOffset } from './music';
 import { primeGymAudio, releaseGymAudio } from './unlock';
 import type { GymVoice } from './voice';
@@ -17,6 +18,9 @@ interface Deck {
   el: HTMLAudioElement;
   gain: GainNode;
   track: Track | null;
+  /** extended mix: phrase replayed by jumping back one loop length (keeps the beat phase) */
+  loop?: TrackLoop | null;
+  loopsLeft?: number;
 }
 
 function url(file: string): string {
@@ -193,6 +197,8 @@ export class GymAudio {
     this.active = 1 - this.active;
     const inc = this.decks[this.active];
     inc.track = track;
+    inc.loop = chooseLoop(track, track.duration, targetLength(track));
+    inc.loopsLeft = inc.loop?.repeats ?? 0;
     this.deckMode = mode;
     const start = startOffset(track, mode);
     const src = url(track.file);
@@ -221,11 +227,19 @@ export class GymAudio {
     this.onTrack?.(track);
   }
 
-  /** 30 s previews are shorter than a rest: chain the next track of the same mode before the end. */
+  /** Previews are 30 s: replay the track's phrase (extended mix), then chain the next track of the same mode. */
   private watch(): void {
     if (this.mode !== 'set' && this.mode !== 'rest') return;
     const d = this.decks[this.active];
     if (!d.track) return;
+    const lp = d.loop;
+    const t = d.el.currentTime;
+    if (lp && (d.loopsLeft ?? 0) > 0 && t >= lp.end - 0.3 && t < lp.end + 0.3) {
+      // jump back exactly one phrase: same position in the bar, so the music keeps its groove
+      d.el.currentTime = t - (lp.end - lp.start);
+      d.loopsLeft = (d.loopsLeft ?? 1) - 1;
+      return;
+    }
     const dur = Number.isFinite(d.el.duration) ? d.el.duration : d.track.duration;
     if (d.el.ended || (dur > 0 && d.el.currentTime > dur - FADE_SEC - 0.2)) {
       const next = this.pick(this.mode, d.track.id);

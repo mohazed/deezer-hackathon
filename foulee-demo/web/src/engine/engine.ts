@@ -29,6 +29,7 @@ import {
   type GridBeat,
 } from './timing';
 import type { Engine, EngineEvent, EngineState, Mode, Track, TransitionKind, VoiceLine } from './types';
+import { extendTrack, toBufferTime, type TrackLoop } from './extend';
 import { planWalkman, scheduleWalkman, type WalkmanConfig, type WalkmanDir } from './walkman';
 
 // ---------------------------------------------------------------- constants to tune
@@ -123,8 +124,11 @@ const MAX_EVENTS = 50;
 
 // ---------------------------------------------------------------- internals
 interface LoadedTrack {
+  /** the track in "virtual" time (extended mix: beats/downbeats/duration include the loop repeats) */
   track: Track;
   buffer: AudioBuffer;
+  /** phrase repeated to make the track longer than its 30 s preview (null = played as is) */
+  loop: TrackLoop | null;
   isDown: boolean[];
   /** last playable track time (s) */
   playEnd: number;
@@ -174,11 +178,14 @@ interface PlannedTx {
 const wall = () => performance.now() / 1000;
 
 function prepTrack(d: DecodedTrack): LoadedTrack {
+  const { track, loop } = extendTrack(d.track, d.buffer.duration);
+  const realEnd = Math.min(d.track.duration || d.buffer.duration, d.buffer.duration);
   return {
-    track: d.track,
+    track,
     buffer: d.buffer,
-    isDown: markDownbeats(d.track),
-    playEnd: Math.min(d.track.duration || d.buffer.duration, d.buffer.duration) - 0.02,
+    loop,
+    isDown: markDownbeats(track),
+    playEnd: realEnd + (loop ? loop.repeats * (loop.end - loop.start) : 0) - 0.02,
   };
 }
 
@@ -714,7 +721,19 @@ export class FouleeEngine implements Engine {
       src.disconnect();
       g.disconnect();
     };
-    src.start(when, Math.max(0, offset));
+    const lp = inst.lt.loop;
+    if (lp) {
+      // extended mix: loop the phrase until the final repeat has started, then let it run into the tail
+      const L = lp.end - lp.start;
+      const lastRepeat = lp.end + (lp.repeats - 1) * L; // virtual time the final repeat starts
+      if (offset < lastRepeat) {
+        src.loop = true;
+        src.loopStart = lp.start;
+        src.loopEnd = lp.end;
+        this.actions.push({ at: inst.t0 + lastRepeat + L / 2, audio: false, fn: () => (src.loop = false) });
+      }
+    }
+    src.start(when, Math.max(0, toBufferTime(offset, lp)));
     inst.source = src;
     inst.gain = g;
   }
@@ -787,7 +806,7 @@ export class FouleeEngine implements Engine {
   private pick(targetPace: number, mode: Mode, excludeId: number | null): LoadedTrack {
     const t = pickTrack(
       this.catalog.map((l) => l.track),
-      { targetPace, mode, recent: this.recent, excludeId },
+      { targetPace, mode, recent: this.recent, excludeId, rand: Math.random },
     );
     return this.catalog.find((l) => l.track === t) ?? this.catalog[0];
   }
@@ -899,7 +918,7 @@ export class FouleeEngine implements Engine {
         }
       }
       const cfg = walkmanConfig();
-      const plan = planWalkman(s, tx.D, s - out.t0, tx.walkman.dir, cfg, out.lt.buffer.duration);
+      const plan = planWalkman(s, tx.D, toBufferTime(s - out.t0, out.lt.loop), tx.walkman.dir, cfg, out.lt.buffer.duration);
       try {
         scheduleWalkman(ctx, this.fxBus, out.lt.buffer, plan, tx.walkman.dir, cfg);
       } catch (e) {
@@ -939,7 +958,7 @@ export class FouleeEngine implements Engine {
     this.currentInst = inst;
     const t = inst.lt.track;
     this.recent.push(t.id);
-    if (this.recent.length > 8) this.recent.shift();
+    if (this.recent.length > 16) this.recent.shift();
     const now = this.ctx?.currentTime ?? 0;
     this.timeline = this.timeline.filter((s) => s.to > now - 1);
     if (this.rhythm.kind === 'transition' || tx?.kind === 'walkman') this.rhythm = resetRhythm();
