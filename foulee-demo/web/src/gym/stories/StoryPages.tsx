@@ -6,7 +6,8 @@ import { Cover } from '../../ui/parts';
 import { type GymState, elapsedSec, exerciseAt, remainingSec, sessionSec, setsOf } from '../machine';
 import { exerciseSummary, setLabel, totalPlanSets } from '../plan';
 import { STORY_PAGES, type StoryPage } from './pages';
-import { exAlbum, exColor } from '../colors';
+import { exColor } from '../colors';
+import { ExerciseIcon } from '../ExerciseIcon';
 import { CadenceMark } from '../../ui/brand';
 
 export function mmss(sec: number): string {
@@ -77,11 +78,11 @@ const CheckIcon = () => (
 
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 
-/** The exercise's album cover (one famous album per exercise). */
-function ExTag({ i }: { i: number }) {
+/** The exercise's pictogram (Couloirs style). */
+function ExTag({ name }: { name: string }) {
   return (
-    <span className="gst-tag" style={{ background: exColor(i) }} aria-hidden="true">
-      <img src={exAlbum(i).cover} alt="" loading="lazy" />
+    <span className="gst-tag" aria-hidden="true">
+      <ExerciseIcon name={name} size={44} />
     </span>
   );
 }
@@ -95,7 +96,7 @@ function ExCard({ m, i, line }: { m: StoryModel; i: number; line: string }) {
   return (
     <div className="gst-card" style={{ ['--ex' as string]: exColor(i) }}>
       <div className="gst-card-r">
-        <ExTag i={i} />
+        <ExTag name={e.name} />
         <span className="gst-card-m">
           <b>{e.name}</b>
           <small>{line}</small>
@@ -203,7 +204,7 @@ export function PageExercise({ m }: { m: StoryModel }) {
         ) : (
           <>
             <span className="gst-kicker">
-              <ExTag i={cur} />
+              <ExTag name={e.name} />
               {e.kind === 'run' ? 'Course' : m.hyrox ? 'Station' : 'Exercice'} {cur + 1} sur {s.plan.length}
               {program.name ? ` · ${program.name}` : ''}
             </span>
@@ -224,7 +225,7 @@ export function PageExercise({ m }: { m: StoryModel }) {
           const state = done || doneSets >= it.sets || i < cur ? 'done' : i === cur ? 'current' : 'next';
           return (
             <div key={it.id} className={`gst-item ${state}`}>
-              <span className="gst-dot" style={{ ['--ex' as string]: exColor(i) }}>{state === 'done' ? <CheckIcon /> : <img src={exAlbum(i).cover} alt="" loading="lazy" />}</span>
+              <span className="gst-dot" style={{ ['--ex' as string]: exColor(i) }}>{state === 'done' ? <CheckIcon /> : <ExerciseIcon name={it.name} size={28} />}</span>
               <span className="gst-item-name">{it.name}</span>
               <span className="gst-item-meta">
                 {state === 'current' && it.sets > 1 ? `${doneSets}/${it.sets} · ` : ''}

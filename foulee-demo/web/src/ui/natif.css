@@ -458,7 +458,7 @@ body { font-family: var(--n-ui); background: var(--n-bg); }
 .sum-target { display: flex; align-items: baseline; gap: 10px; background: var(--n-s1); border-radius: 10px; padding: 12px 14px; }
 .sum-target b { font-size: 22px; font-weight: 800; }
 .sum-target span { font-size: 13px; color: var(--n-mu); font-weight: 600; }
-.gst-p4 .gst-card .gst-tag { background: #fff !important; }
+.gst-p4 .gst-card .gst-tag { background: transparent !important; }
 .gst-p5-avatar { background: rgba(15, 13, 19, .35); }
 /* the recap card is the one colour moment of the summary */
 .sum-artist { background: var(--n-s1); }
@@ -587,9 +587,9 @@ body { font-family: var(--n-ui); background: var(--n-bg); }
 .en-listen-i { width: 20px; height: 20px; }
 /* exercise album covers (setup rows, session tag and list) */
 .gst-tag, .gst-dot { overflow: hidden; }
-.gst-tag img, .gst-dot img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.gst-item .gst-dot:has(img) { border: 0; }
-.gst-item.current .gst-dot:has(img) { box-shadow: 0 0 0 2px var(--ex); }
+.gst-tag svg, .gst-dot svg:not([width="14"]) { width: 100%; height: 100%; display: block; }
+.gst-item .gst-dot:has(svg[viewBox="0 0 100 100"]) { border: 0; }
+.gst-item.current .gst-dot:has(svg[viewBox="0 0 100 100"]) { box-shadow: 0 0 0 2px var(--ex); }
 .gst-p4 .gst-card .gst-tag:has(img) { background: transparent !important; }
 /* Deezer Premium connection row (home, only at localhost:3000) */
 .dz-connect { display: flex; align-items: center; gap: 12px; margin: 4px 16px 14px; padding: 12px 14px; border-radius: 10px; background: var(--n-s1); }

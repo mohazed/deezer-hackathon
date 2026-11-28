@@ -96,4 +96,5 @@
 .gs .gs-chip.add { font-size: 13.5px; padding: 7px 12px; min-height: 32px; }
 .gs .gym-save-wrap { margin-top: 18px; }
 .gs .gs-cov { padding: 0; overflow: hidden; }
-.gs .gs-cov img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gs .gs-cov svg { width: 100%; height: 100%; display: block; }
+.gs .gs-cov { background: transparent; }
