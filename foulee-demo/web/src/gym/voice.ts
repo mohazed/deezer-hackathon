@@ -84,6 +84,18 @@ async function fetchAudio(candidates: string[], dec: BaseAudioContext): Promise<
   return null;
 }
 
+/** Text-only voice (speechSynthesis) used until the coach clips are loaded. */
+export function fallbackGymVoice(): GymVoice {
+  return {
+    lang: 'fr',
+    source: 'speech',
+    get(id) {
+      const text = GYM_FALLBACK_TEXT[id];
+      return text ? { id, text, buffer: null, lang: 'fr' } : null;
+    },
+  };
+}
+
 export async function loadGymVoice(voiceUrl: string): Promise<GymVoice> {
   const jsonUrl = abs(voiceUrl);
   const data = await fetchJson(jsonUrl);

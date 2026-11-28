@@ -80,3 +80,30 @@ removed, like browsers do), so they line up with `decodeAudioData` in the web ap
   Christmas Is You" (62710442, gym gag) and "We Belong Together" (2511970, calm).
 - `calm`: 6 lowest-energy half-time tracks ≤ 82 BPM that are US rap or tagged `detente`.
 - `select_tracks.py --no-styles` rebuilds the Revision 2 rap-only catalog. Rev 2 catalog backup: `cache/catalog.rev2.json`.
+
+## Real Deezer playlists (lane B)
+Two paths, same track schema:
+- **Live, in the app** (`web/src/playlist/importDeezer.ts`): paste a playlist / album / artist link, the dev
+  server proxies `api.deezer.com` (`web/server/deezer.ts`, routes `/api/deezer/*`), the browser decodes each
+  30 s preview and estimates tempo / beats / downbeats / hook / energy (`web/src/deezer/beats.ts`,
+  `analysed: 'browser'`). ~0.2 s per track. Measured on the 50 catalog previews against beat_this:
+  tempo right on 49/50, beat phase within 40 ms on 42, downbeat ("one") right on ~30 (often off by 2 beats).
+- **Offline, accurate** (this script, `analysed` = beat_this like the rest of the catalog): use it before filming.
+```sh
+.venv/bin/python deezer_import.py https://www.deezer.com/fr/playlist/1677006641 --limit 30 --dry-run   # look first
+.venv/bin/python deezer_import.py https://www.deezer.com/fr/playlist/1677006641 --limit 30             # append
+.venv/bin/python validate.py --no-clicks
+```
+- Accepts a bare playlist id, playlist / album / artist / track URLs (any locale) and `link.deezer.com` short links.
+- Each track: fresh `/track/<id>` (signed preview URLs expire after ~15 min) → preview in `cache/previews/` →
+  beat_this (cached in `cache/raw_beats.json`) → `analyse.analyse_one` (same checks: 70–100 half-time or
+  120–200 full-time, steady grid, ≥ 8 downbeats, hook window) → appended to `catalog.json` + mp3 copied to
+  `web/public/audio/tracks/`. Tracks already in the catalog are skipped; the old catalog is saved to
+  `cache/catalog.before_import.json`.
+- Tags: `tags.seed_tags` when the track is a known seed, else Deezer album genre (116 → rap-us, 165 → rnb,
+  132 → pop, 106/113 → electro, 152/85/464 → rock), era from the release date, moods from energy / cadence.
+  Force them with `--genre rap-us --era 2020s --moods energie,fun`.
+- `energy` uses the current catalog's mean-RMS min/max (from `cache/analysis.json`), so values are comparable;
+  `calm` = half-time ≤ 82 BPM, energy < 0.3, rap-us or `detente`.
+- **`select_tracks.py` rewrites the catalog and deletes unselected mp3s**: run `deezer_import.py --reapply`
+  afterwards to append the imported tracks again (they are kept in `cache/imported.json`).

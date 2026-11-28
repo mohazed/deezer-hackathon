@@ -71,20 +71,101 @@ export interface CountdownPlan {
   counts: [number, number, number];
   /** time of "go" = the downbeat where the hook starts */
   go: number;
+  /** beats between two counts (1 = consecutive beats, 2 = every other beat…) */
+  stride: number;
+}
+
+export interface CountdownOptions {
+  /** first count at least this far after `now` (s) */
+  minLead?: number;
+  /** spoken length of "3", "2", "1" (s): each must end before the next count */
+  durs?: [number, number, number];
+  /** silence kept between the end of a count and the next one (s) */
+  gap?: number;
+  /** strides to try, in order of preference */
+  strides?: number[];
+  /** never place the first count before this time (e.g. a transition still landing) */
+  earliest?: number;
 }
 
 /**
- * Sprint countdown: the next downbeat D that has 3 beats before it, the first
- * of which is at least `minLead` after `now`. `beats` must be sorted and contiguous.
+ * Sprint countdown: "3, 2, 1" on beats `stride` apart and "go" on the downbeat
+ * after them. The first count is ≥ minLead after `now`. With `durs`, a stride
+ * is only accepted when each count finishes (plus `gap`) before the next one is
+ * due, so long clips on short beats never overlap: the smallest stride that
+ * fits wins. `beats` must be sorted. Returns null when nothing fits.
  */
-export function planCountdown(beats: GridBeat[], now: number, minLead = 0.3): CountdownPlan | null {
-  for (let i = 3; i < beats.length; i++) {
-    if (!beats[i].isDownbeat) continue;
-    if (beats[i - 3].time >= now + minLead) {
-      return { counts: [beats[i - 3].time, beats[i - 2].time, beats[i - 1].time], go: beats[i].time };
+export function planCountdown(
+  beats: GridBeat[],
+  now: number,
+  minLeadOrOpts: number | CountdownOptions = 0.3,
+): CountdownPlan | null {
+  const o: CountdownOptions = typeof minLeadOrOpts === 'number' ? { minLead: minLeadOrOpts } : minLeadOrOpts;
+  const minLead = o.minLead ?? 0.3;
+  const gap = o.gap ?? 0.04;
+  const strides = o.strides ?? [1];
+  const from = Math.max(now + minLead, o.earliest ?? -Infinity);
+  for (const k of strides) {
+    for (let i = 3 * k; i < beats.length; i++) {
+      if (!beats[i].isDownbeat) continue;
+      const t = [beats[i - 3 * k].time, beats[i - 2 * k].time, beats[i - k].time, beats[i].time];
+      if (t[0] < from - 1e-9) continue;
+      if (o.durs && !o.durs.every((d, j) => t[j] + d + gap <= t[j + 1] + 1e-9)) continue;
+      return { counts: [t[0], t[1], t[2]], go: t[3], stride: k };
     }
   }
   return null;
+}
+
+export interface CountdownClips<K extends string = string> {
+  key: K;
+  /** spoken length of "3", "2", "1" */
+  durs: [number, number, number];
+  /** strides to try with these clips (default [1, 2]) */
+  strides?: number[];
+}
+
+/**
+ * Pick the first clip set (in preference order) that fits the beat grid, and
+ * its plan: e.g. the coach's own clips on consecutive beats, then the coach's
+ * clips every 2 beats, then the shared short clips, then beeps.
+ */
+export function chooseCountdown<K extends string>(
+  beats: GridBeat[],
+  now: number,
+  sets: CountdownClips<K>[],
+  base: Omit<CountdownOptions, 'durs' | 'strides'> = {},
+): { plan: CountdownPlan; key: K } | null {
+  for (const set of sets) {
+    const plan = planCountdown(beats, now, { ...base, durs: set.durs, strides: set.strides ?? [1, 2] });
+    if (plan) return { plan, key: set.key };
+  }
+  return null;
+}
+
+/**
+ * Where the speech is inside a clip: first/last sample above `threshold`
+ * (absolute amplitude), in seconds. Lets the engine skip leading/trailing
+ * silence so the consonant lands on the beat and the real length is known.
+ */
+export function speechBounds(
+  samples: ArrayLike<number>,
+  sampleRate: number,
+  threshold = 0.02,
+): { start: number; end: number } {
+  let a = -1;
+  let b = -1;
+  for (let i = 0; i < samples.length; i++) {
+    if (Math.abs(samples[i]) >= threshold) {
+      if (a < 0) a = i;
+      b = i;
+    }
+  }
+  if (a < 0) return { start: 0, end: samples.length / sampleRate };
+  // keep ~10 ms before the onset and ~40 ms of tail
+  const start = Math.max(0, a / sampleRate - 0.01);
+  const end = Math.min(samples.length / sampleRate, (b + 1) / sampleRate + 0.04);
+  return { start, end };
 }
 
 /**

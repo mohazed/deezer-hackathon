@@ -154,3 +154,31 @@ No Gradium key and no LLM key on this machine: everything must work **offline** 
 - **Lane 3 → lane 1** (`web/src/gym/index.ts`): `export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): void })` and `export function GymSession(props: { config: SessionConfig; tracks: Track[]; voiceUrl: string; onExit(): void })`. Own Web Audio player (do not import the run engine), beeps synthesised with OscillatorNode, earbud Play/Pause via the Media Session API.
 - **Lane 1** owns navigation (plain React state, no router lib): Home (static fake Deezer) → Foulée tile → Entry (music chatbot + toggles, coach picker with editable prompt, mode Run/Gym, run goal or gym setup) → Run (`Lecteur`, engine created with `loadEngine({ trackIds, voiceUrl, targetCadence })`, calibration in the first 3 min simulated) or Gym (`GymSession`) → Summary.
 - Coaches language: hype-us, rappeur-egotrip, sergent, commentateur, speaker-salle speak **English**; grande-soeur, pote-quartier, zen, mamie, prof-philo speak **French**.
+
+---
+## Revision 4 (integration, 28 Nov) — APIs added by the v3 lanes. Additive; overrides nothing above.
+
+### Engine (`web/src/engine`, all optional on the interface so mocks keep compiling)
+- `engine.pause?()` suspends the AudioContext; `start()` resumes the same track at the same position (scheduled actions kept); `stop()` works from paused. `EngineState.paused?: boolean`.
+- `EngineState.countdown?: '3'|'2'|'1'|'GO'|null`: sprint glyph, set when each count is **heard** (`outputLatency` compensated), held until the next one. Countdown clips never overlap: coach clips on consecutive beats → every 2 beats → shared clips → every 4 beats → beeps (`chooseCountdown`, `planCountdown` in `timing.ts`). Sprint is disabled while counting.
+- `await engine.setTracks?.(tracks)` replaces the pool `pick()` draws from; `await engine.addTracks?.(tracks)` adds to it (ids already loaded are skipped). Both decode first, keep the playing track, and stop the catalog.json poller from overwriting the pool. Tracks go through `sanitizeTrack` (beats synthesised from bpm if missing, `file` may be an absolute URL or `api/deezer/preview/<id>`).
+- With a run goal, the walkman aims at `targetCadence`; when the playing track already matches, the music holds and the warning repeats after `TUNING.TARGET_REWARN` (20 s).
+
+### Deezer + playlists (`web/src/playlist/index.ts`, `web/src/deezer/**`, `web/server/deezer.ts`)
+- Dev proxy (Vite only, no key): `GET /api/deezer/search?q=&limit=`, `/track/:id`, `/playlist/:id?limit=`, `/album/:id`, `/artist/:id/top`, `/artist/:id/related`, `/chart`, `/resolve?url=`, `/preview/:id` (mp3, CORS `*`, Range, fresh signed URL, falls back to `public/audio/tracks/<id>.mp3`).
+- `importDeezerPlaylist(ref, { limit?, concurrency?, onProgress?(p: ImportProgress), onTrack?, signal?, engine? }) → { title, cover, tracks, failed, noPreview }`; `ref` = playlist/album/artist/track URL (any locale), short link, or bare playlist id. `startImport(ref, opts)` = same as a `useSyncExternalStore` job.
+- `searchDeezer(q, { limit?, analyse?: true })` → engine-ready tracks (without `analyse`, `beats: []` = not playable). `deezerChart(limit)`.
+- Beats for Deezer tracks are estimated in the browser (`deezer/beats.ts`, cached in localStorage `foulee.analysis.v2`); `FouleeTrack.analysed: 'beat_this' | 'browser'`, `beatConfidence`, `origin`.
+- `adaptiveNext({ mode: 'run'|'recup'|'sprint'|'gym_set'|'gym_rest', cadence?, targetCadence?, pool, currentId?, recentIds?, prefs?, elapsedSec? }, { maxAnalyse?, enough? }) → { label, candidates[{track, score, reasons}], gap, added, … }`: finds a cadence gap in the pool and fills it from Deezer. Push `added` with `engine.addTracks`.
+- Taste: `recordLike(t)`, `recordSkip(t)`, `getTaste()`, `topArtists()`, … stored in localStorage **`foulee.taste.v1`** (lane B owns this key). The Summary's own vote list lives in **`foulee.votes.v1`** (`stats/adapters.ts`) and forwards each vote to `recordLike/recordSkip`.
+
+### Wiring done by the integrator
+- Entry music sheet → `DeezerImport` → `stats/adapters.ts` (`importDeezer`, `searchTracks`, `parsePlaylistRef`) → lane B. Imported tracks go first in `Session.tracks`; the session's playlist name is the imported playlist's title.
+- `RunScreen` calls `engine.addTracks(session.tracks)` once the engine is up (catalog.json-only engines would otherwise drop Deezer tracks), and `adaptiveNext` when the goal cadence is set and on every sprint / récup; the label shows as a "Playlist adaptative" pill under the calibration card, `added` tracks go to `engine.addTracks` and into the summary.
+- Run timer counts only once the real engine plays (`mockState.playing` is true while loading).
+
+### Gym (`web/src/gym`, `web/src/session/types.ts`)
+- `ExercisePlan { id, name, sets, reps?, loadKg?, durationSec?, distanceLabel?, restAfterSetSec, restAfterExerciseSec, notes?, kind?: 'lift'|'station'|'run', surprise? }`; `GymProgram` gains `plan?`, `name?`, `templateId?`. `resolvePlan(program)` builds a plan from the legacy fields when `plan` is missing; `estimateDurationSec(plan)`.
+- Templates (`TEMPLATES`): Push, Pull, Legs, Full body débutant, Hyrox standard (8 × 1 km + station, official order), Hyrox simulation courte, Ma séance. Saved programs in localStorage `foulee.gym.programs.v1`.
+- `GymSession.onExit(stats?: GymStats)` with `{ durationSec, setsDone, exercisesDone, tracksPlayed, perExercise[{name, sets, reps, loadKg}], completed }` → `GymScreen` → `normalizeGymStats` → Summary. `primeGymAudio()` is called inside the "Lancer la séance" tap in gym mode.
+- Entry gym row shows the program name and the estimated minutes.

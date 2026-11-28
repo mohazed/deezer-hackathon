@@ -1,5 +1,5 @@
 {
-  "voice": "say",
+  "voice": "kyutai",
   "variant": "coach-prof-philo",
   "coach": "prof-philo",
   "lang": "fr",
@@ -9,266 +9,266 @@
       "role": "coach",
       "text": "Courir, c'est penser avec ses jambes. La musique suit tes pas.",
       "file": "audio/coaches/prof-philo/welcome.mp3",
-      "duration": 3.623
+      "duration": 4.593
     },
     {
       "id": "countdown_3",
       "role": "countdown",
       "text": "Trois !",
       "file": "audio/coaches/prof-philo/countdown_3.mp3",
-      "duration": 0.354
+      "duration": 0.386
     },
     {
       "id": "countdown_2",
       "role": "countdown",
       "text": "Deux !",
       "file": "audio/coaches/prof-philo/countdown_2.mp3",
-      "duration": 0.268
+      "duration": 0.496
     },
     {
       "id": "countdown_1",
       "role": "countdown",
       "text": "Un !",
       "file": "audio/coaches/prof-philo/countdown_1.mp3",
-      "duration": 0.224
+      "duration": 0.589
     },
     {
       "id": "countdown_go",
       "role": "countdown",
       "text": "Go !",
       "file": "audio/coaches/prof-philo/countdown_go.mp3",
-      "duration": 0.268
+      "duration": 0.38
     },
     {
       "id": "sprint_end",
       "role": "coach",
       "text": "Ce qui ne te tue pas te rend plus fort. Nietzsche. Respire.",
       "file": "audio/coaches/prof-philo/sprint_end.mp3",
-      "duration": 3.669
+      "duration": 4.03
     },
     {
       "id": "recup_start",
       "role": "coach",
       "text": "Récupération. Sénèque disait : hâte-toi lentement.",
       "file": "audio/coaches/prof-philo/recup_start.mp3",
-      "duration": 3.45
+      "duration": 3.137
     },
     {
       "id": "recup_end",
       "role": "coach",
       "text": "Il faut imaginer le coureur heureux. On repart.",
       "file": "audio/coaches/prof-philo/recup_end.mp3",
-      "duration": 2.718
+      "duration": 3.525
     },
     {
       "id": "steady",
       "role": "coach",
       "text": "Ce rythme est ta vertu. Garde-le.",
       "file": "audio/coaches/prof-philo/steady.mp3",
-      "duration": 2.236
+      "duration": 2.744
     },
     {
       "id": "rhythm_warning",
       "role": "coach",
       "text": "Tu perds le rythme. Je ralentirai la musique, si tu ne le retrouves pas.",
       "file": "audio/coaches/prof-philo/rhythm_warning.mp3",
-      "duration": 3.843
+      "duration": 5.524
     },
     {
       "id": "back_on_beat",
       "role": "coach",
       "text": "L'éternel retour. Te revoilà sur le temps.",
       "file": "audio/coaches/prof-philo/back_on_beat.mp3",
-      "duration": 2.758
+      "duration": 3.45
     },
     {
       "id": "slowing_beat",
       "role": "coach",
       "text": "Je ralentis la musique. Accepte ce qui ne dépend pas de toi.",
       "file": "audio/coaches/prof-philo/slowing_beat.mp3",
-      "duration": 3.301
+      "duration": 3.847
     },
     {
       "id": "speeding_beat",
       "role": "coach",
       "text": "Deviens ce que tu es. J'accélère !",
       "file": "audio/coaches/prof-philo/speeding_beat.mp3",
-      "duration": 2.102
+      "duration": 2.937
     },
     {
       "id": "gym_countdown",
       "role": "coach",
       "text": "Dix secondes. Prépare ton corps et ton esprit.",
       "file": "audio/coaches/prof-philo/gym_countdown.mp3",
-      "duration": 2.909
+      "duration": 3.214
     },
     {
       "id": "gym_set_start",
       "role": "coach",
       "text": "La série commence. Agis, ne disserte pas.",
       "file": "audio/coaches/prof-philo/gym_set_start.mp3",
-      "duration": 2.919
+      "duration": 2.795
     },
     {
       "id": "gym_set_end",
       "role": "coach",
       "text": "Série terminée. L'effort est sa propre récompense.",
       "file": "audio/coaches/prof-philo/gym_set_end.mp3",
-      "duration": 3.108
+      "duration": 3.806
     },
     {
       "id": "gym_rest_start",
       "role": "coach",
       "text": "Repos. Même Socrate buvait de l'eau.",
       "file": "audio/coaches/prof-philo/gym_rest_start.mp3",
-      "duration": 2.277
+      "duration": 3.066
     },
     {
       "id": "gym_rest_nudge_1",
       "role": "coach",
       "text": "Il faut avoir un chaos en soi pour enfanter une étoile qui danse.",
       "file": "audio/coaches/prof-philo/gym_rest_nudge_1.mp3",
-      "duration": 3.198
+      "duration": 5.237
     },
     {
       "id": "gym_rest_nudge_2",
       "role": "coach",
       "text": "Nous sommes ce que nous faisons de manière répétée. Aristote.",
       "file": "audio/coaches/prof-philo/gym_rest_nudge_2.mp3",
-      "duration": 3.027
+      "duration": 3.57
     },
     {
       "id": "gym_rest_nudge_3",
       "role": "coach",
       "text": "La douleur est passagère, la fierté est éternelle. Ou presque.",
       "file": "audio/coaches/prof-philo/gym_rest_nudge_3.mp3",
-      "duration": 3.739
+      "duration": 3.854
     },
     {
       "id": "gym_rest_10s",
       "role": "coach",
       "text": "Plus que dix secondes. On se remotive, comme Sisyphe.",
       "file": "audio/coaches/prof-philo/gym_rest_10s.mp3",
-      "duration": 3.245
+      "duration": 4.144
     },
     {
       "id": "gym_exercise_done",
       "role": "coach",
       "text": "Exercice terminé. Le rocher est en haut. Le suivant attend.",
       "file": "audio/coaches/prof-philo/gym_exercise_done.mp3",
-      "duration": 3.793
+      "duration": 4.868
     },
     {
       "id": "gym_session_done",
       "role": "coach",
       "text": "Séance terminée. Tu as dit oui à la vie. Nietzsche serait fier.",
       "file": "audio/coaches/prof-philo/gym_session_done.mp3",
-      "duration": 4.09
+      "duration": 4.306
     },
     {
       "id": "gym_pause",
       "role": "coach",
       "text": "Pause. Une pause aussi est une pensée.",
       "file": "audio/coaches/prof-philo/gym_pause.mp3",
-      "duration": 2.271
+      "duration": 2.434
     },
     {
       "id": "gym_resume",
       "role": "coach",
       "text": "Reprenons. L'action est la meilleure réponse au doute.",
       "file": "audio/coaches/prof-philo/gym_resume.mp3",
-      "duration": 2.788
+      "duration": 3.284
     },
     {
       "id": "run_target_cadence",
       "role": "coach",
       "text": "Ton objectif est fixé. Le chemin compte autant que le but.",
       "file": "audio/coaches/prof-philo/run_target_cadence.mp3",
-      "duration": 3.193
+      "duration": 4.565
     },
     {
       "id": "run_target_cadence_150",
       "role": "coach",
       "text": "Ta cadence cible est de 150. Ne descends pas en dessous.",
       "file": "audio/coaches/prof-philo/run_target_cadence_150.mp3",
-      "duration": 3.425
+      "duration": 5.273
     },
     {
       "id": "run_target_cadence_155",
       "role": "coach",
       "text": "Ta cadence cible est de 155. Ne descends pas en dessous.",
       "file": "audio/coaches/prof-philo/run_target_cadence_155.mp3",
-      "duration": 3.601
+      "duration": 4.064
     },
     {
       "id": "run_target_cadence_160",
       "role": "coach",
       "text": "Ta cadence cible est de 160. Ne descends pas en dessous.",
       "file": "audio/coaches/prof-philo/run_target_cadence_160.mp3",
-      "duration": 3.443
+      "duration": 4.183
     },
     {
       "id": "run_target_cadence_165",
       "role": "coach",
       "text": "Ta cadence cible est de 165. Ne descends pas en dessous.",
       "file": "audio/coaches/prof-philo/run_target_cadence_165.mp3",
-      "duration": 3.66
+      "duration": 5.289
     },
     {
       "id": "run_target_cadence_170",
       "role": "coach",
       "text": "Ta cadence cible est de 170. Ne descends pas en dessous.",
       "file": "audio/coaches/prof-philo/run_target_cadence_170.mp3",
-      "duration": 3.617
+      "duration": 3.656
     },
     {
       "id": "run_target_cadence_175",
       "role": "coach",
       "text": "Ta cadence cible est de 175. Ne descends pas en dessous.",
       "file": "audio/coaches/prof-philo/run_target_cadence_175.mp3",
-      "duration": 3.685
+      "duration": 4.313
     },
     {
       "id": "run_target_cadence_180",
       "role": "coach",
       "text": "Ta cadence cible est de 180. Ne descends pas en dessous.",
       "file": "audio/coaches/prof-philo/run_target_cadence_180.mp3",
-      "duration": 3.393
+      "duration": 5.996
     },
     {
       "id": "run_target_cadence_185",
       "role": "coach",
       "text": "Ta cadence cible est de 185. Ne descends pas en dessous.",
       "file": "audio/coaches/prof-philo/run_target_cadence_185.mp3",
-      "duration": 3.703
+      "duration": 4.427
     },
     {
       "id": "run_target_cadence_190",
       "role": "coach",
       "text": "Ta cadence cible est de 190. Ne descends pas en dessous.",
       "file": "audio/coaches/prof-philo/run_target_cadence_190.mp3",
-      "duration": 3.64
+      "duration": 3.857
     },
     {
       "id": "run_target_cadence_195",
       "role": "coach",
       "text": "Ta cadence cible est de 195. Ne descends pas en dessous.",
       "file": "audio/coaches/prof-philo/run_target_cadence_195.mp3",
-      "duration": 3.728
+      "duration": 3.881
     },
     {
       "id": "pace_up",
       "role": "coach",
       "text": "Deviens ce que tu es. J'accélère !",
       "file": "audio/coaches/prof-philo/pace_up.mp3",
-      "duration": 2.102
+      "duration": 2.937
     },
     {
       "id": "pace_down",
       "role": "coach",
       "text": "Je ralentis la musique. Accepte ce qui ne dépend pas de toi.",
       "file": "audio/coaches/prof-philo/pace_down.mp3",
-      "duration": 3.301
+      "duration": 3.847
     },
     {
       "id": "artist_km5",

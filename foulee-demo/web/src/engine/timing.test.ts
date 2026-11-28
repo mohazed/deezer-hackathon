@@ -9,6 +9,8 @@ import {
   markDownbeats,
   nextDownbeat,
   planCountdown,
+  chooseCountdown,
+  speechBounds,
   type GridBeat,
 } from './timing';
 
@@ -108,6 +110,81 @@ describe('planCountdown (sprint scheduling)', () => {
     const plan = planCountdown(g, 1.5, 0.3)!;
     expect(plan.go).toBeCloseTo(4);
     expect(plan.counts).toEqual([2.5, 3, 3.5]);
+  });
+});
+
+describe('planCountdown with clip lengths (sprint countdown bug)', () => {
+  // Real case reproduced in the browser: NOKIA, 125.9 BPM full-time (beat 0.477 s),
+  // hype-us clips "Three!" 0.622 s, "Two!" 0.351 s, "One!" 0.55 s. On consecutive
+  // beats "Three" was still talking when "Two" started, and "One" ran into "Go".
+  const nokia = grid(125.9, 0.2, 30);
+  const durs: [number, number, number] = [0.622, 0.351, 0.55];
+
+  it('the old plan (no durations) overlaps the clips', () => {
+    const plan = planCountdown(nokia, 1, 0.3)!;
+    expect(plan.stride).toBe(1);
+    expect(plan.counts[0] + durs[0]).toBeGreaterThan(plan.counts[1]);
+  });
+
+  it('switches to every other beat when a clip is longer than a beat', () => {
+    const plan = planCountdown(nokia, 1, { minLead: 0.3, durs, strides: [1, 2] })!;
+    expect(plan.stride).toBe(2);
+    const t = [...plan.counts, plan.go];
+    for (let j = 0; j < 3; j++) expect(t[j] + durs[j]).toBeLessThan(t[j + 1]);
+    expect(nokia.find((b) => Math.abs(b.time - plan.go) < 1e-9)!.isDownbeat).toBe(true);
+    // counts stay on the grid, 2 beats apart
+    const p = 60 / 125.9;
+    expect(plan.counts[1] - plan.counts[0]).toBeCloseTo(2 * p);
+    expect(plan.go - plan.counts[2]).toBeCloseTo(2 * p);
+  });
+
+  it('keeps consecutive beats when the clips fit (half-time 86 BPM)', () => {
+    const g = grid(86, 0.41, 30);
+    const plan = planCountdown(g, 1, { minLead: 0.3, durs, strides: [1, 2] })!;
+    expect(plan.stride).toBe(1);
+  });
+
+  it('200 BPM full-time: every other beat is still too short for 0.62 s, 4 works', () => {
+    const g = grid(200, 0, 30); // beat 0.3 s
+    expect(planCountdown(g, 1, { durs, strides: [1, 2] })).toBeNull();
+    expect(planCountdown(g, 1, { durs, strides: [1, 2, 4] })!.stride).toBe(4);
+  });
+
+  it('respects `earliest` (a transition still landing)', () => {
+    const g = grid(120, 0, 32);
+    const plan = planCountdown(g, 0.1, { minLead: 0.3, earliest: 4.2 })!;
+    expect(plan.counts[0]).toBeGreaterThanOrEqual(4.2);
+    expect(plan.go).toBe(6);
+  });
+
+  it('chooseCountdown falls back to shorter clips, then beeps', () => {
+    const g = grid(200, 0, 30);
+    const pick = chooseCountdown(g, 1, [
+      { key: 'coach', durs },
+      { key: 'shared', durs: [0.6, 0.6, 0.6] },
+      { key: 'beep', durs: [0.15, 0.15, 0.15], strides: [1] },
+    ])!;
+    expect(pick.key).toBe('beep');
+    expect(pick.plan.stride).toBe(1);
+    const pick2 = chooseCountdown(g, 1, [
+      { key: 'coach', durs },
+      { key: 'shared', durs: [0.25, 0.2, 0.25] },
+    ])!;
+    expect(pick2.key).toBe('shared');
+  });
+});
+
+describe('speechBounds', () => {
+  it('finds the voiced part of a clip', () => {
+    const sr = 1000;
+    const x = new Float32Array(1000); // 1 s
+    for (let i = 200; i < 500; i++) x[i] = 0.5;
+    const b = speechBounds(x, sr);
+    expect(b.start).toBeCloseTo(0.19);
+    expect(b.end).toBeCloseTo(0.54);
+  });
+  it('silent clip → whole clip', () => {
+    expect(speechBounds(new Float32Array(500), 1000)).toEqual({ start: 0, end: 0.5 });
   });
 });
 

@@ -6,7 +6,7 @@ import type { Track } from '../../engine';
 import type { Coach, GymProgram, MusicPrefs, RunGoal, SessionConfig } from '../../session/types';
 import { MUSIC_OPTIONS, buildPlaylist, loadCatalog, parseMusicPrompt } from '../../playlist';
 import { DEFAULT_COACH_ID, closestCoach, coachLinesAvailable, loadCoaches, prepareCoach } from '../../coach';
-import { GymSetup } from '../../gym';
+import { GymSetup, estimateDurationSec, primeGymAudio, resolvePlan } from '../../gym';
 import {
   CUSTOM_COACH,
   coachColor,
@@ -22,6 +22,8 @@ import {
   type Option,
 } from './logic';
 import { playCoachLine, stopPreview } from './coachPreview';
+import { DeezerImport, mergePool, type ImportedInfo } from './DeezerImport';
+import { deList, likedArtists, loadTaste } from '../../stats';
 import { IconBack, IconCheck, IconChevron, IconClose, IconDumbbell, IconGear, IconMusic, IconPlay, IconTarget } from './icons';
 
 export interface Session {
@@ -40,6 +42,9 @@ export interface EntryDraft {
   withGoal: boolean;
   goal: RunGoal;
   gym: GymProgram;
+  /** Tracks added by hand (Deezer search) or from an imported Deezer playlist, put first in the pool. */
+  extra?: Track[];
+  imported?: ImportedInfo | null;
 }
 
 export const DEFAULT_DRAFT: EntryDraft = {
@@ -49,6 +54,8 @@ export const DEFAULT_DRAFT: EntryDraft = {
   withGoal: true,
   goal: { distanceKm: 10, targetMin: 50 },
   gym: { style: 'muscu', exercises: 4, setsPerExercise: 4, restBetweenSetsSec: 90, restBetweenExercisesSec: 180 },
+  extra: [],
+  imported: null,
 };
 
 const EXAMPLES = ['R&B hip-hop années 2000', 'Rap US qui motive', 'Classiques 90s pour me détendre'];
@@ -131,12 +138,6 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
   );
 }
 
-function fmtRest(sec: number): string {
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  return m ? `${m}:${String(s).padStart(2, '0')}` : `${s} s`;
-}
-
 export function Entry({
   draft,
   onDraft,
@@ -155,6 +156,7 @@ export function Entry({
   onStart: (s: Session) => void;
 }) {
   const { prefs, reply, mode, withGoal, goal, gym } = draft;
+  const extra = useMemo(() => draft.extra ?? [], [draft.extra]);
   const set = (patch: Partial<EntryDraft>) => onDraft({ ...draft, ...patch });
   const draftRef = useRef(draft);
   draftRef.current = draft;
@@ -175,6 +177,10 @@ export function Entry({
   const [playlist, setPlaylist] = useState<Track[]>([]);
   const [sheet, setSheet] = useState<'music' | 'gym' | null>(null);
   const seq = useRef(0);
+  const pool = useMemo(() => mergePool(extra, playlist), [extra, playlist]);
+  const [taste] = useState(loadTaste);
+  const tasteN = Object.keys(taste.likes).length + Object.keys(taste.skips).length;
+  const favArtists = likedArtists(taste);
 
   useEffect(() => {
     loadCatalog().then(setCatalog, () => setCatalog([]));
@@ -301,7 +307,7 @@ export function Entry({
     } catch {
       // offline: keep the preset voice
     }
-    const tracks = playlist.length ? playlist : (catalog ?? []);
+    const tracks = pool.length ? pool : (catalog ?? []);
     if (tracks.length === 0) {
       setErr('Aucun morceau chargé.');
       setGoing(false);
@@ -321,7 +327,7 @@ export function Entry({
       tracks,
       voiceUrl,
       coachName: custom && generated ? 'Mon coach' : (voiceCoach?.name ?? 'Coach'),
-      playlistName: playlistName(prefs, labels),
+      playlistName: draft.imported?.name ?? playlistName(prefs, labels),
     });
   };
 
@@ -402,7 +408,7 @@ export function Entry({
           <span className="en-row-m">
             <b>Musique</b>
             <span>
-              {musicSummary(prefs, labels)} · {catalog === null ? '…' : `${playlist.length} titres`}
+              {musicSummary(prefs, labels)} · {catalog === null ? '…' : `${pool.length} titres`}
             </span>
           </span>
           <span className="en-row-c">
@@ -478,9 +484,9 @@ export function Entry({
               <IconTarget />
             </span>
             <span className="en-row-m">
-              <b>Programme {gym.style === 'hyrox' ? 'Hyrox' : 'muscu'}</b>
+              <b>{gym.name || `Programme ${gym.style === 'hyrox' ? 'Hyrox' : 'muscu'}`}</b>
               <span>
-                {gym.exercises} exos × {gym.setsPerExercise} séries · repos {fmtRest(gym.restBetweenSetsSec)}
+                {gym.exercises} exos × {gym.setsPerExercise} séries · ≈ {Math.max(1, Math.round(estimateDurationSec(resolvePlan(gym)) / 60))} min
               </span>
             </span>
             <span className="en-row-c">
@@ -492,7 +498,10 @@ export function Entry({
 
       <div className="en-cta">
         {err && <p className="en-err">{err}</p>}
-        <button className="en-go" onClick={() => void go()} disabled={going || !catalog}>
+        <button className="en-go" onClick={() => {
+            if (mode === 'gym') primeGymAudio(); // unlock audio inside the tap, before the async coach prep
+            void go();
+          }} disabled={going || !catalog}>
           {going ? 'Ton coach se prépare…' : 'Lancer la séance'}
         </button>
       </div>
@@ -532,23 +541,48 @@ export function Entry({
           <Chips title="Genres" opts={options.genres} value={prefs.genres} onChange={(genres) => set({ prefs: { ...prefs, genres } })} />
           <Chips title="Époques" opts={options.eras} value={prefs.eras} onChange={(eras) => set({ prefs: { ...prefs, eras } })} />
           <Chips title="Ambiance" opts={options.moods} value={prefs.moods} onChange={(moods) => set({ prefs: { ...prefs, moods } })} />
+          <DeezerImport
+            extra={extra}
+            imported={draft.imported ?? null}
+            onAdd={(ts) => onDraft({ ...draftRef.current, extra: mergePool(draftRef.current.extra ?? [], ts) })}
+            onImported={(info, ts) =>
+              onDraft({ ...draftRef.current, imported: info, extra: mergePool(ts, draftRef.current.extra ?? []) })
+            }
+          />
           <div className="en-pl">
             <div className="en-pl-h">
-              <b>{playlistName(prefs, labels)}</b>
-              <span>{playlist.length} morceaux</span>
+              <b>{draft.imported ? draft.imported.name : playlistName(prefs, labels)}</b>
+              <span>{pool.length} morceaux</span>
             </div>
+            <p className="en-adapt">
+              <span className="en-adapt-b">Adaptative</span>
+              <span>
+                Générée pour toi : elle se cale sur ton allure en direct
+                {mode === 'run' && withGoal && pace !== null ? ` et sur ta cadence cible (${fmtMinPerKm(pace)} /km)` : ''}
+                {tasteN ? `, et apprend de tes ${tasteN} vote${tasteN > 1 ? 's' : ''}${favArtists.length ? ` (plus ${deList(favArtists, ', ')})` : ''}` : ', et apprend de tes J\'aime / Moins de ça'}.
+              </span>
+            </p>
             <ul>
-              {playlist.slice(0, 8).map((t) => (
+              {pool.slice(0, 8).map((t) => (
                 <li key={t.id}>
                   {t.cover ? <img src={t.cover} alt="" /> : <i />}
                   <span className="en-pl-m">
                     <b>{t.title}</b>
                     <span>{t.artist}</span>
                   </span>
-                  <span className="en-pl-b">{Math.round(t.bpm)} BPM</span>
+                  {extra.some((x) => x.id === t.id) ? (
+                    <span className="en-pl-x">Deezer</span>
+                  ) : (
+                    <span className="en-pl-b">{Math.round(t.bpm)} BPM</span>
+                  )}
                 </li>
               ))}
             </ul>
+            {extra.length > 0 && (
+              <button className="en-mini" onClick={() => onDraft({ ...draftRef.current, extra: [], imported: null })}>
+                Retirer les titres ajoutés
+              </button>
+            )}
             {catalog === null && <p className="en-muted">Chargement du catalogue…</p>}
           </div>
         </Sheet>

@@ -112,7 +112,7 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (t: T) => Promise<R
   return out;
 }
 
-function sanitizeTrack(t: Track): Track | null {
+export function sanitizeTrack(t: Track): Track | null {
   if (!t || typeof t.bpm !== 'number' || !t.file) return null;
   let beats = Array.isArray(t.beats) ? t.beats.filter((x) => Number.isFinite(x)) : [];
   if (beats.length < 8) {
@@ -168,6 +168,16 @@ export async function loadRealCatalog(
     return buffer ? { track, buffer } : null;
   });
   return { tracks: decoded.filter((d): d is DecodedTrack => !!d), listed: listed.length };
+}
+
+/** Decode arbitrary tracks (e.g. a Deezer playlist imported at runtime). Skips ids in `have` and failed files. */
+export async function decodeTracks(tracks: Track[], have = new Set<number>()): Promise<DecodedTrack[]> {
+  const todo = tracks.map(sanitizeTrack).filter((t): t is Track => !!t && !have.has(t.id));
+  const decoded = await mapLimit(todo, 4, async (track) => {
+    const buffer = await decodeUrl(track.file);
+    return buffer ? { track, buffer } : null;
+  });
+  return decoded.filter((d): d is DecodedTrack => !!d);
 }
 
 /** `?dev` in the URL forces the synthesized dev catalog (for testing). */
@@ -273,4 +283,23 @@ export async function loadVoice(voiceUrl = 'voice.json'): Promise<VoiceResult> {
   const source = real === 0 ? 'fallback' : missing === 0 ? 'voice' : 'partial';
   if (source !== 'voice') console.info(`[foulee] voice: ${real} real lines, rest = fallback`);
   return { lines, source, lang: json?.lang };
+}
+
+export const COUNTDOWN_IDS = ['countdown_3', 'countdown_2', 'countdown_1', 'countdown_go'] as const;
+
+/**
+ * The shared countdown clips of the default public/voice.json (short English "Three! Two! One! Go!"),
+ * used when a coach's own clips are missing or too long for the beat. Empty map if unavailable.
+ */
+export async function loadSharedCountdown(): Promise<Map<string, DecodedVoice>> {
+  const out = new Map<string, DecodedVoice>();
+  const json = await fetchJson<{ lines?: VoiceLine[] }>('voice.json');
+  const lines = (json?.lines ?? []).filter((l) => (COUNTDOWN_IDS as readonly string[]).includes(l.id) && l.file);
+  await Promise.all(
+    lines.map(async (line) => {
+      const buffer = await decodeUrl(line.file);
+      if (buffer) out.set(line.id, { line: { ...line, role: 'countdown', duration: buffer.duration }, buffer });
+    }),
+  );
+  return out.size === COUNTDOWN_IDS.length ? out : new Map();
 }

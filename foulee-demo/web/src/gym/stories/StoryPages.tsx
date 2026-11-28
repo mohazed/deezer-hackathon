@@ -2,7 +2,8 @@
 import { type ReactNode, useRef } from 'react';
 import type { Track } from '../../engine/types';
 import type { GymProgram } from '../../session/types';
-import { type GymState, elapsedSec, remainingSec, sessionSec, totalSets } from '../machine';
+import { type GymState, elapsedSec, exerciseAt, remainingSec, sessionSec, setsOf } from '../machine';
+import { exerciseSummary, setLabel, totalPlanSets } from '../plan';
 import { STORY_PAGES, type StoryPage } from './pages';
 
 export function mmss(sec: number): string {
@@ -35,11 +36,19 @@ const setWord = (m: StoryModel) => (m.hyrox ? 'round' : 'série');
 const setsWord = (m: StoryModel) => (m.hyrox ? 'rounds' : 'séries');
 
 function restDuration(m: StoryModel): number {
-  const { s, program } = m;
+  const { s } = m;
   if (s.durationSec != null && (s.phase === 'rest' || s.phase === 'countdown')) return s.durationSec;
-  if (s.restKind === 'exercise') return program.restBetweenExercisesSec;
-  if (s.restKind === 'set') return program.restBetweenSetsSec;
-  return s.set >= program.setsPerExercise - 1 ? program.restBetweenExercisesSec : program.restBetweenSetsSec;
+  if (s.restKind === 'exercise') return exerciseAt(s, s.exercise - 1).restAfterExerciseSec;
+  if (s.restKind === 'set') return exerciseAt(s).restAfterSetSec;
+  const cur = exerciseAt(s);
+  return s.set >= cur.sets - 1 ? cur.restAfterExerciseSec : cur.restAfterSetSec;
+}
+
+/** "Squat · 5 × 80 kg" for the exercise at i, or null past the end. */
+function preview(s: GymState, i: number): string | null {
+  if (i >= s.plan.length) return null;
+  const e = s.plan[i];
+  return `${e.name} · ${setLabel(e)}`;
 }
 
 /* ---------- Icons ---------- */
@@ -105,11 +114,12 @@ export function StoryHeader(props: {
 export function headerLabel(page: StoryPage, m: StoryModel): string {
   const { s, program, hyrox } = m;
   const name = m.names[ex(m)];
-  if (s.phase === 'done') return `${hyrox ? 'Hyrox' : 'Muscu'} · terminé`;
+  const title = program.name ?? (hyrox ? 'Hyrox' : 'Muscu');
+  if (s.phase === 'done') return `${title} · terminé`;
   if (s.phase === 'paused') return `${name} · en pause`;
   switch (page) {
     case 1:
-      return `${hyrox ? 'Hyrox · Station' : 'Muscu · Exercice'}`;
+      return `${title} · ${s.plan[ex(m)]?.kind === 'run' ? 'Course' : hyrox ? 'Station' : 'Exercice'} ${ex(m) + 1}/${s.plan.length}`;
     case 2:
       return s.phase === 'set' ? `${name} · ${hyrox ? 'Round' : 'Série'} en cours` : `${name} · ${hyrox ? 'Round' : 'Série'} à venir`;
     case 3:
@@ -120,7 +130,7 @@ export function headerLabel(page: StoryPage, m: StoryModel): string {
       }
       return `${name} · Prochain repos`;
     case 4:
-      return `${name} · ${hyrox ? 'Round' : 'Série'} ${s.set + 1}/${program.setsPerExercise} arrive`;
+      return `${name} · ${hyrox ? 'Round' : 'Série'} ${s.set + 1}/${setsOf(s)} arrive`;
     case 5:
       return 'Ton coach te parle';
   }
@@ -129,12 +139,14 @@ export function headerLabel(page: StoryPage, m: StoryModel): string {
 /* ---------- Pages ---------- */
 
 export function PageExercise({ m }: { m: StoryModel }) {
-  const { s, program, hyrox } = m;
+  const { s, program } = m;
   const cur = ex(m);
   const done = s.phase === 'done';
+  const e = exerciseAt(s, cur);
   // Long programs: show a window of 6 around the current exercise.
   const from = Math.max(0, Math.min(cur - 1, m.names.length - 6));
-  const list = m.names.slice(from, from + 6);
+  const list = s.plan.slice(from, from + 6);
+  const next = preview(s, cur + 1);
   return (
     <>
       <div className="gst-p1-intro">
@@ -143,29 +155,39 @@ export function PageExercise({ m }: { m: StoryModel }) {
             <span className="gst-kicker">Séance terminée</span>
             <span className="gst-p1-name">Bravo !</span>
             <span className="gst-p1-meta">
-              {s.completedSets} {setsWord(m)} sur {totalSets(program)} · {mmss(sessionSec(s, m.now))}
+              {s.completedSets} {setsWord(m)} sur {totalPlanSets(s.plan)} · {mmss(sessionSec(s, m.now))}
             </span>
           </>
         ) : (
           <>
             <span className="gst-kicker">
-              {hyrox ? 'Station' : 'Exercice'} {cur + 1} sur {program.exercises}
+              {e.kind === 'run' ? 'Course' : m.hyrox ? 'Station' : 'Exercice'} {cur + 1} sur {s.plan.length}
+              {program.name ? ` · ${program.name}` : ''}
             </span>
-            <span className="gst-p1-name">{m.names[cur]}</span>
+            <span className={`gst-p1-name${e.name.length > 16 ? ' long' : ''}`}>{e.name}</span>
             <span className="gst-p1-meta">
-              {program.setsPerExercise} {setsWord(m)} · repos {mmss(program.restBetweenSetsSec)}
+              {exerciseSummary(e)}
+              {e.sets > 1 ? ` · repos ${mmss(e.restAfterSetSec)}` : ''}
             </span>
+            {e.notes && <span className="gst-p1-note">{e.notes}</span>}
+            {next && <span className="gst-p1-next">Ensuite · {next}</span>}
           </>
         )}
       </div>
       <div className="gst-list">
-        {list.map((n, j) => {
+        {list.map((it, j) => {
           const i = from + j;
-          const state = done || i < cur ? 'done' : i === cur ? 'current' : 'next';
+          const doneSets = s.doneByExercise[i] ?? 0;
+          const state = done || doneSets >= it.sets || i < cur ? 'done' : i === cur ? 'current' : 'next';
           return (
-            <div key={i} className={`gst-item ${state}`}>
+            <div key={it.id} className={`gst-item ${state}`}>
               <span className="gst-dot">{state === 'done' && <CheckIcon />}</span>
-              <span>{n}</span>
+              <span className="gst-item-name">{it.name}</span>
+              <span className="gst-item-meta">
+                {state === 'current' && it.sets > 1 ? `${doneSets}/${it.sets} · ` : ''}
+                {it.sets > 1 && state !== 'current' ? `${it.sets} × ` : ''}
+                {setLabel(it)}
+              </span>
             </div>
           );
         })}
@@ -175,18 +197,31 @@ export function PageExercise({ m }: { m: StoryModel }) {
 }
 
 export function PageSet({ m }: { m: StoryModel }) {
-  const { s, program, track } = m;
+  const { s, track } = m;
   const live = s.phase === 'set';
+  const e = exerciseAt(s);
+  const rem = live ? remainingSec(s, m.now) : null;
+  const next = s.set + 1 < e.sets ? null : preview(s, s.exercise + 1);
   return (
     <>
+      <div className="gst-p2-head">
+        <span className="gst-kicker">{e.name}</span>
+        <span className="gst-p2-target">{setLabel(e)}</span>
+      </div>
       <div className="gst-p2-count">
-        <span className="gst-p2-n">{Math.min(s.set + 1, program.setsPerExercise)}</span>
+        <span className="gst-p2-n">{Math.min(s.set + 1, e.sets)}</span>
         <span className="gst-p2-of">
-          / {program.setsPerExercise} {setsWord(m)}
+          / {e.sets} {e.sets > 1 ? setsWord(m) : setWord(m)}
         </span>
       </div>
       <span className="gst-p2-time">
-        {live ? `En cours depuis ${mmss(elapsedSec(s, m.now))}` : s.phase === 'paused' ? 'En pause' : 'À venir'}
+        {live
+          ? rem != null
+            ? `Fin auto dans ${mmss(Math.ceil(rem))}`
+            : `En cours depuis ${mmss(elapsedSec(s, m.now))}`
+          : s.phase === 'paused'
+            ? 'En pause'
+            : 'À venir'}
       </span>
       <div className="gst-p2-card" style={track?.cover ? { backgroundImage: `url(${track.cover})` } : undefined}>
         <div className="gst-p2-card-text">
@@ -197,20 +232,22 @@ export function PageSet({ m }: { m: StoryModel }) {
           </span>
         </div>
       </div>
+      {next && <span className="gst-p2-next">Ensuite · {next}</span>}
     </>
   );
 }
 
 export function PageRest({ m }: { m: StoryModel }) {
-  const { s, program, track } = m;
+  const { s, track } = m;
   const dur = restDuration(m);
-  const nextSet = `${setWord(m)} ${Math.min(s.set + 1, program.setsPerExercise)}/${program.setsPerExercise}`;
+  const e = exerciseAt(s);
+  const nextSet = `${setWord(m)} ${Math.min(s.set + 1, e.sets)}/${e.sets} · ${setLabel(e)}`;
   let pill = 'Repos';
   let big: string;
   let sub: string;
   if (s.phase === 'rest') {
     big = mmss(Math.ceil(remainingSec(s, m.now) ?? 0));
-    sub = `sur ${mmss(dur)} · ensuite ${s.restKind === 'exercise' ? m.names[ex(m)] : nextSet}`;
+    sub = `sur ${mmss(dur)} · ensuite ${s.restKind === 'exercise' ? preview(s, s.exercise) : nextSet}`;
   } else if (s.phase === 'overtime') {
     pill = 'Pas prêt · on attend';
     big = mmss(elapsedSec(s, m.now));

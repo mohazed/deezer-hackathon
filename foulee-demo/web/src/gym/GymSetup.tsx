@@ -1,11 +1,24 @@
-import type { GymProgram } from '../session/types';
+// Gym program editor (entry screen sheet): templates, saved programs, exercises with sets / reps / load / rest,
+// timed and distance sets for Hyrox, drag or arrows to reorder, total estimated duration.
+import { type PointerEvent as RPointerEvent, useMemo, useRef, useState } from 'react';
+import type { ExercisePlan, GymProgram } from '../session/types';
+import {
+  EXERCISE_SUGGESTIONS,
+  estimateDurationSec,
+  exerciseSummary,
+  fmtDur,
+  fmtKg,
+  newExerciseId,
+  resolvePlan,
+  totalPlanSets,
+  withPlan,
+} from './plan';
+import { type SavedProgram, TEMPLATES, deleteSavedProgram, loadSavedPrograms, programFromTemplate, saveProgram } from './templates';
 import './gym.css';
 
 function fmtRest(sec: number): string {
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  if (m === 0) return `${s} s`;
-  return s === 0 ? `${m} min` : `${m} min ${String(s).padStart(2, '0')}`;
+  if (sec <= 0) return 'Enchaîné';
+  return fmtDur(sec);
 }
 
 interface StepperProps {
@@ -16,12 +29,13 @@ interface StepperProps {
   step: number;
   format?: (v: number) => string;
   onChange(v: number): void;
+  compact?: boolean;
 }
 
-function Stepper({ label, value, min, max, step, format, onChange }: StepperProps) {
-  const set = (v: number) => onChange(Math.min(max, Math.max(min, v)));
+function Stepper({ label, value, min, max, step, format, onChange, compact }: StepperProps) {
+  const set = (v: number) => onChange(Math.round(Math.min(max, Math.max(min, v)) * 100) / 100);
   return (
-    <div className="gym-stepper">
+    <div className={`gym-stepper${compact ? ' compact' : ''}`}>
       <div className="gym-stepper-label">{label}</div>
       <div className="gym-stepper-row">
         <button type="button" className="gym-step-btn" aria-label={`${label} moins`} disabled={value <= min} onClick={() => set(value - step)}>
@@ -36,53 +50,488 @@ function Stepper({ label, value, min, max, step, format, onChange }: StepperProp
   );
 }
 
-export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): void }) {
-  const p = props.value;
-  const up = (patch: Partial<GymProgram>) => props.onChange({ ...p, ...patch });
-  const hyrox = p.style === 'hyrox';
+type SetMode = 'reps' | 'chrono' | 'distance';
+const modeOf = (e: ExercisePlan): SetMode => (e.durationSec ? 'chrono' : e.distanceLabel ? 'distance' : 'reps');
+const REPS_CHIPS: (number | string)[] = [5, 8, 10, 12, 15, '8-10', 'AMRAP'];
+const DIST_CHIPS = ['1 km', '500 m', '1000 m', '200 m', '100 m', '80 m', '50 m'];
+
+function ExerciseEditor({
+  e,
+  hyrox,
+  onChange,
+  onRemove,
+  onDuplicate,
+  canRemove,
+}: {
+  e: ExercisePlan;
+  hyrox: boolean;
+  onChange(p: Partial<ExercisePlan>): void;
+  onRemove(): void;
+  onDuplicate(): void;
+  canRemove: boolean;
+}) {
+  const mode = modeOf(e);
+  const setMode = (m: SetMode) => {
+    if (m === mode) return;
+    if (m === 'reps') onChange({ durationSec: undefined, distanceLabel: undefined, reps: e.reps ?? 10 });
+    if (m === 'chrono') onChange({ durationSec: e.durationSec ?? 60 });
+    if (m === 'distance') onChange({ durationSec: undefined, distanceLabel: e.distanceLabel ?? (e.kind === 'run' ? '1 km' : '1000 m') });
+  };
+  const repsStr = e.reps == null ? '' : `${e.reps}`;
   return (
-    <div className="gym-root gym-setup">
-      <div className="gym-seg" role="radiogroup" aria-label="Style">
-        {(['muscu', 'hyrox'] as const).map((s) => (
-          <button
-            key={s}
-            type="button"
-            role="radio"
-            aria-checked={p.style === s}
-            className={`gym-seg-btn${p.style === s ? ' on' : ''}`}
-            onClick={() => up({ style: s })}
-          >
-            {s === 'muscu' ? 'Muscu' : 'Hyrox'}
+    <div className="gym-ex-edit">
+      <label className="gym-field">
+        <span>Nom</span>
+        <input
+          className="gym-input"
+          list="gym-ex-suggest"
+          value={e.name}
+          placeholder="Ex. Squat"
+          onChange={(ev) => onChange({ name: ev.target.value })}
+        />
+      </label>
+
+      <div className="gym-seg three" role="radiogroup" aria-label="Type de série">
+        {(['reps', 'chrono', 'distance'] as const).map((m) => (
+          <button key={m} type="button" role="radio" aria-checked={mode === m} className={`gym-seg-btn${mode === m ? ' on' : ''}`} onClick={() => setMode(m)}>
+            {m === 'reps' ? 'Répétitions' : m === 'chrono' ? 'Chrono' : 'Distance'}
           </button>
         ))}
       </div>
-      <Stepper label={hyrox ? 'Stations' : 'Exercices'} value={p.exercises} min={1} max={12} step={1} onChange={(v) => up({ exercises: v })} />
-      <Stepper
-        label={hyrox ? 'Rounds par station' : 'Séries par exercice'}
-        value={p.setsPerExercise}
-        min={1}
-        max={10}
-        step={1}
-        onChange={(v) => up({ setsPerExercise: v })}
-      />
-      <Stepper
-        label={hyrox ? 'Repos entre rounds' : 'Repos entre séries'}
-        value={p.restBetweenSetsSec}
-        min={15}
-        max={300}
-        step={15}
-        format={fmtRest}
-        onChange={(v) => up({ restBetweenSetsSec: v })}
-      />
-      <Stepper
-        label={hyrox ? 'Repos entre stations' : 'Repos entre exercices'}
-        value={p.restBetweenExercisesSec}
-        min={180}
-        max={420}
-        step={30}
-        format={fmtRest}
-        onChange={(v) => up({ restBetweenExercisesSec: v })}
-      />
+
+      <div className="gym-grid2">
+        <Stepper compact label={hyrox ? 'Rounds' : 'Séries'} value={e.sets} min={1} max={10} step={1} onChange={(v) => onChange({ sets: v })} />
+        <Stepper
+          compact
+          label="Charge"
+          value={e.loadKg ?? 0}
+          min={0}
+          max={300}
+          step={2.5}
+          format={(v) => (v > 0 ? `${fmtKg(v)} kg` : 'PDC')}
+          onChange={(v) => onChange({ loadKg: v > 0 ? v : undefined })}
+        />
+      </div>
+
+      {mode === 'reps' && (
+        <div className="gym-field">
+          <span>Répétitions par série</span>
+          <div className="gym-chips">
+            {REPS_CHIPS.map((r) => (
+              <button key={r} type="button" className={`gym-chip${repsStr === `${r}` ? ' on' : ''}`} onClick={() => onChange({ reps: r })}>
+                {r}
+              </button>
+            ))}
+            <input
+              className="gym-input small"
+              inputMode="text"
+              aria-label="Répétitions (libre)"
+              value={repsStr}
+              placeholder="libre"
+              onChange={(ev) => {
+                const v = ev.target.value;
+                onChange({ reps: /^\d+$/.test(v) ? Number(v) : v || undefined });
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {mode === 'chrono' && (
+        <div className="gym-grid2">
+          <Stepper
+            compact
+            label="Durée"
+            value={e.durationSec ?? 60}
+            min={10}
+            max={900}
+            step={e.durationSec != null && e.durationSec >= 120 ? 30 : 5}
+            format={fmtDur}
+            onChange={(v) => onChange({ durationSec: v })}
+          />
+          <label className="gym-field tight">
+            <span>Objectif (option)</span>
+            <input
+              className="gym-input"
+              value={e.distanceLabel ?? ''}
+              placeholder="500 m, 20 reps…"
+              onChange={(ev) => onChange({ distanceLabel: ev.target.value || undefined })}
+            />
+          </label>
+        </div>
+      )}
+
+      {mode === 'distance' && (
+        <div className="gym-field">
+          <span>Distance</span>
+          <div className="gym-chips">
+            {DIST_CHIPS.map((d) => (
+              <button key={d} type="button" className={`gym-chip${e.distanceLabel === d ? ' on' : ''}`} onClick={() => onChange({ distanceLabel: d })}>
+                {d}
+              </button>
+            ))}
+            <input
+              className="gym-input small"
+              aria-label="Distance (libre)"
+              value={e.distanceLabel ?? ''}
+              placeholder="libre"
+              onChange={(ev) => onChange({ distanceLabel: ev.target.value || undefined })}
+            />
+          </div>
+          <span className="gym-help">Tu appuies sur « Station finie » en arrivant.</span>
+        </div>
+      )}
+
+      <div className="gym-grid2">
+        {e.sets > 1 && (
+          <Stepper
+            compact
+            label="Repos entre séries"
+            value={e.restAfterSetSec}
+            min={0}
+            max={600}
+            step={15}
+            format={fmtRest}
+            onChange={(v) => onChange({ restAfterSetSec: v })}
+          />
+        )}
+        <Stepper
+          compact
+          label="Repos après l'exercice"
+          value={e.restAfterExerciseSec}
+          min={0}
+          max={900}
+          step={15}
+          format={fmtRest}
+          onChange={(v) => onChange({ restAfterExerciseSec: v })}
+        />
+      </div>
+
+      <label className="gym-field">
+        <span>Notes</span>
+        <input className="gym-input" value={e.notes ?? ''} placeholder="Tempo, prise, réglage machine…" onChange={(ev) => onChange({ notes: ev.target.value || undefined })} />
+      </label>
+
+      <label className="gym-switch">
+        <input type="checkbox" checked={!!e.surprise} onChange={(ev) => onChange({ surprise: ev.target.checked || undefined })} />
+        <span className="gym-switch-ui" aria-hidden="true" />
+        <span>Chanson surprise sur cet exercice</span>
+      </label>
+
+      <div className="gym-row end">
+        <button type="button" className="gym-btn gym-soft small" onClick={onDuplicate}>
+          Dupliquer
+        </button>
+        <button type="button" className="gym-btn gym-danger small" disabled={!canRemove} onClick={onRemove}>
+          Supprimer
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const DragIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    {[6, 12, 18].map((y) => (
+      <g key={y}>
+        <circle cx="9" cy={y} r="1.7" />
+        <circle cx="15" cy={y} r="1.7" />
+      </g>
+    ))}
+  </svg>
+);
+
+export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): void }) {
+  const p = props.value;
+  const plan = useMemo(() => resolvePlan(p), [p]);
+  const hyrox = p.style === 'hyrox';
+  const [open, setOpen] = useState<string | null>(null);
+  const [saved, setSaved] = useState<SavedProgram[]>(() => loadSavedPrograms());
+  const [saveName, setSaveName] = useState('');
+  const [undo, setUndo] = useState<GymProgram | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<number | undefined>(undefined);
+
+  const flash = (msg: string) => {
+    setToast(msg);
+    window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => {
+      setToast(null);
+      setUndo(null);
+    }, 5000);
+  };
+
+  const commit = (next: ExercisePlan[], extra?: Partial<GymProgram>) => props.onChange(withPlan(p, next, extra));
+  const patch = (id: string, change: Partial<ExercisePlan>) => commit(plan.map((e) => (e.id === id ? { ...e, ...change } : e)));
+  const move = (from: number, to: number) => {
+    if (to < 0 || to >= plan.length || from === to) return;
+    const next = [...plan];
+    const [it] = next.splice(from, 1);
+    next.splice(to, 0, it);
+    commit(next);
+  };
+  const add = (kind: 'lift' | 'run' | 'station') => {
+    const last = plan[plan.length - 1];
+    const e: ExercisePlan =
+      kind === 'run'
+        ? { id: newExerciseId(), name: 'Run', sets: 1, distanceLabel: '1 km', restAfterSetSec: 0, restAfterExerciseSec: 0, kind: 'run' }
+        : kind === 'station'
+          ? { id: newExerciseId(), name: 'Wall balls', sets: 1, reps: 50, loadKg: 6, restAfterSetSec: 0, restAfterExerciseSec: 0, kind: 'station' }
+          : {
+              id: newExerciseId(),
+              name: '',
+              sets: last?.kind === 'lift' ? last.sets : 3,
+              reps: 10,
+              restAfterSetSec: last?.kind === 'lift' ? last.restAfterSetSec : 90,
+              restAfterExerciseSec: last?.kind === 'lift' ? last.restAfterExerciseSec : 150,
+              kind: 'lift',
+            };
+    commit([...plan, e]);
+    setOpen(e.id);
+  };
+  const applyProgram = (next: GymProgram, label: string) => {
+    setUndo(p);
+    props.onChange(next);
+    setOpen(null);
+    flash(`Programme « ${label} » chargé`);
+  };
+
+  // Drag to reorder (handle only).
+  const listRef = useRef<HTMLDivElement>(null);
+  const [drag, setDrag] = useState<{ from: number; to: number; dy: number; startY: number; mids: number[]; h: number } | null>(null);
+  const onHandleDown = (ev: RPointerEvent<HTMLButtonElement>, i: number) => {
+    const rows = [...(listRef.current?.querySelectorAll<HTMLElement>('.gym-ex') ?? [])];
+    if (!rows[i]) return;
+    ev.currentTarget.setPointerCapture(ev.pointerId);
+    const mids = rows.map((r) => {
+      const b = r.getBoundingClientRect();
+      return b.top + b.height / 2;
+    });
+    setDrag({ from: i, to: i, dy: 0, startY: ev.clientY, mids, h: rows[i].getBoundingClientRect().height + 8 });
+  };
+  const onHandleMove = (ev: RPointerEvent<HTMLButtonElement>) => {
+    if (!drag) return;
+    const dy = ev.clientY - drag.startY;
+    const y = drag.mids[drag.from] + dy;
+    // Target index = how many other rows have their middle above the dragged row's middle.
+    const to = Math.max(0, Math.min(plan.length - 1, drag.mids.filter((m, j) => j !== drag.from && m < y).length));
+    setDrag({ ...drag, dy, to });
+  };
+  const onHandleUp = () => {
+    if (drag) move(drag.from, drag.to);
+    setDrag(null);
+  };
+  const shiftFor = (i: number): number => {
+    if (!drag || i === drag.from) return 0;
+    if (drag.from < drag.to && i > drag.from && i <= drag.to) return -drag.h;
+    if (drag.from > drag.to && i >= drag.to && i < drag.from) return drag.h;
+    return 0;
+  };
+
+  const duration = estimateDurationSec(plan);
+  const sets = totalPlanSets(plan);
+  const activeTpl = p.templateId;
+
+  return (
+    <div className="gym-root gym-setup">
+      <datalist id="gym-ex-suggest">
+        {EXERCISE_SUGGESTIONS.map((n) => (
+          <option key={n} value={n} />
+        ))}
+      </datalist>
+
+      <div className="gym-sec-title">Modèles</div>
+      <div className="gym-tpls" role="list">
+        {TEMPLATES.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="listitem"
+            className={`gym-tpl${activeTpl === t.id ? ' on' : ''}${t.style === 'hyrox' ? ' hyrox' : ''}`}
+            onClick={() => applyProgram(programFromTemplate(t.id), t.name)}
+          >
+            <b>{t.name}</b>
+            <span>{t.blurb}</span>
+          </button>
+        ))}
+      </div>
+
+      {saved.length > 0 && (
+        <>
+          <div className="gym-sec-title">Mes programmes</div>
+          <div className="gym-chips">
+            {saved.map((sp) => (
+              <span key={sp.id} className={`gym-chip saved${p.name === sp.name && !activeTpl ? ' on' : ''}`}>
+                <button type="button" onClick={() => applyProgram({ ...sp.program }, sp.name)}>
+                  {sp.name}
+                </button>
+                <button type="button" className="gym-chip-x" aria-label={`Supprimer ${sp.name}`} onClick={() => setSaved(deleteSavedProgram(sp.id))}>
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+        </>
+      )}
+
+      <div className="gym-summary">
+        <div className="gym-summary-top">
+          <input
+            className="gym-input title"
+            aria-label="Nom du programme"
+            value={p.name ?? ''}
+            placeholder={hyrox ? 'Ma séance Hyrox' : 'Ma séance'}
+            onChange={(ev) => commit(plan, { name: ev.target.value || undefined, templateId: undefined })}
+          />
+          <div className="gym-seg mini" role="radiogroup" aria-label="Style">
+            {(['muscu', 'hyrox'] as const).map((s) => (
+              <button key={s} type="button" role="radio" aria-checked={p.style === s} className={`gym-seg-btn${p.style === s ? ' on' : ''}`} onClick={() => commit(plan, { style: s })}>
+                {s === 'muscu' ? 'Muscu' : 'Hyrox'}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="gym-summary-stats">
+          <span>
+            <b>{plan.length}</b> {hyrox ? 'blocs' : 'exos'}
+          </span>
+          <span>
+            <b>{sets}</b> {hyrox ? 'rounds' : 'séries'}
+          </span>
+          <span>
+            <b>≈ {Math.max(1, Math.round(duration / 60))}</b> min
+          </span>
+        </div>
+      </div>
+
+      <div className="gym-ex-list" ref={listRef}>
+        {plan.map((e, i) => {
+          const isOpen = open === e.id;
+          const dragging = drag?.from === i;
+          return (
+            <div
+              key={e.id}
+              className={`gym-ex${isOpen ? ' open' : ''}${dragging ? ' dragging' : ''}${e.kind === 'run' ? ' run' : ''}`}
+              style={drag ? { transform: `translateY(${dragging ? drag.dy : shiftFor(i)}px)` } : undefined}
+            >
+              <div className="gym-ex-head">
+                <button
+                  type="button"
+                  className="gym-ex-handle"
+                  aria-label={`Déplacer ${e.name || 'exercice'}`}
+                  onPointerDown={(ev) => onHandleDown(ev, i)}
+                  onPointerMove={onHandleMove}
+                  onPointerUp={onHandleUp}
+                  onPointerCancel={() => setDrag(null)}
+                >
+                  <DragIcon />
+                </button>
+                <button type="button" className="gym-ex-main" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : e.id)}>
+                  <span className="gym-ex-n">{i + 1}</span>
+                  <span className="gym-ex-text">
+                    <b>
+                      {e.name || 'Nouvel exercice'}
+                      {e.surprise && <i className="gym-ex-flag">surprise</i>}
+                    </b>
+                    <span>
+                      {exerciseSummary(e)}
+                      {e.sets > 1 ? ` · repos ${fmtRest(e.restAfterSetSec)}` : ''}
+                    </span>
+                  </span>
+                </button>
+                <div className="gym-ex-arrows">
+                  <button type="button" aria-label="Monter" disabled={i === 0} onClick={() => move(i, i - 1)}>
+                    ▲
+                  </button>
+                  <button type="button" aria-label="Descendre" disabled={i === plan.length - 1} onClick={() => move(i, i + 1)}>
+                    ▼
+                  </button>
+                </div>
+              </div>
+              {isOpen && (
+                <ExerciseEditor
+                  e={e}
+                  hyrox={hyrox}
+                  canRemove={plan.length > 1}
+                  onChange={(c) => patch(e.id, c)}
+                  onRemove={() => {
+                    commit(plan.filter((x) => x.id !== e.id));
+                    setOpen(null);
+                  }}
+                  onDuplicate={() => {
+                    const copy = { ...e, id: newExerciseId() };
+                    const next = [...plan];
+                    next.splice(i + 1, 0, copy);
+                    commit(next);
+                    setOpen(copy.id);
+                  }}
+                />
+              )}
+              {!isOpen && i < plan.length - 1 && e.restAfterExerciseSec > 0 && (
+                <div className="gym-ex-rest">Repos {fmtRest(e.restAfterExerciseSec)}</div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="gym-row">
+        <button type="button" className="gym-btn gym-add" onClick={() => add('lift')}>
+          + Exercice
+        </button>
+        {hyrox && (
+          <>
+            <button type="button" className="gym-btn gym-add" onClick={() => add('run')}>
+              + Run
+            </button>
+            <button type="button" className="gym-btn gym-add" onClick={() => add('station')}>
+              + Station
+            </button>
+          </>
+        )}
+      </div>
+
+      <div className="gym-save">
+        <input
+          className="gym-input"
+          aria-label="Nom pour enregistrer"
+          value={saveName}
+          placeholder={p.name ?? 'Nom du programme'}
+          onChange={(ev) => setSaveName(ev.target.value)}
+        />
+        <button
+          type="button"
+          className="gym-btn gym-primary small"
+          onClick={() => {
+            const name = saveName.trim() || p.name || 'Ma séance';
+            setSaved(saveProgram(name, withPlan(p, plan)));
+            props.onChange(withPlan(p, plan, { name, templateId: undefined }));
+            setSaveName('');
+            setUndo(null);
+            flash(`« ${name} » enregistré`);
+          }}
+        >
+          Enregistrer
+        </button>
+      </div>
+
+      {toast && (
+        <div className="gym-toast" role="status">
+          <span>{toast}</span>
+          {undo && (
+            <button
+              type="button"
+              onClick={() => {
+                props.onChange(undo);
+                setUndo(null);
+                setToast(null);
+              }}
+            >
+              Annuler
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

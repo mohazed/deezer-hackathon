@@ -66,6 +66,11 @@ export interface EngineState {
   transition: TransitionKind; // transition in progress
   // --- Revision 3
   targetCadence: number | null; // run-goal cadence (spm) the engine selects for, null = follow the pace
+  // --- Lane A (v3 fixes), optional so older mocks keep compiling
+  /** Sprint countdown glyph, set exactly when each count is HEARD (output latency compensated). */
+  countdown?: '3' | '2' | '1' | 'GO' | null;
+  /** true between pause() and start(): same track, same position, audio clock frozen. */
+  paused?: boolean;
 }
 
 export interface Engine {
@@ -85,4 +90,11 @@ export interface Engine {
   setTargetCadence(spm: number | null): void;
   /** Stop and release audio + timers (engines made with loadEngine(opts)). */
   dispose?(): void;
+  // --- Lane A (v3 fixes)
+  /** Freeze the music where it is (AudioContext suspended). start() resumes the same track at the same spot. */
+  pause?(): void;
+  /** Replace the pool pick() draws from (decodes new files first). The playing track keeps playing. */
+  setTracks?(tracks: Track[]): Promise<void>;
+  /** Add tracks to the pool (already-loaded ids are skipped). */
+  addTracks?(tracks: Track[]): Promise<void>;
 }

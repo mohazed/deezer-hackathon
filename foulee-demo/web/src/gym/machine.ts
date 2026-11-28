@@ -1,11 +1,14 @@
 // Pure state machine for the Muscu / Hyrox session (plan v3, section 3).
 // No timers, no audio: the UI calls step(state, action, nowMs) and plays the returned effects.
 //
-//   waiting --go--> countdown(10 s) --> set --endSet--> rest --(10 s left: beeps)--> set
+//   waiting --go--> countdown(10 s) --> set --endSet | timed set ends--> rest --(10 s left: beeps)--> set
+//   rest of 0 s (Hyrox run -> station) chains straight into the next set.
+//   The program runs from its plan (ExercisePlan[], per-exercise sets / rest / timed sets), see plan.ts.
 //                                                       rest --notReady--> overtime --go--> countdown
 //   set | rest | countdown | overtime --pause--> paused --resume--> countdown
 //   last set of last exercise --endSet--> done
-import type { GymProgram } from '../session/types';
+import type { ExercisePlan, GymProgram } from '../session/types';
+import { resolvePlan, totalPlanSets } from './plan';
 
 export type GymPhase = 'waiting' | 'countdown' | 'set' | 'rest' | 'overtime' | 'paused' | 'done';
 export type RestKind = 'set' | 'exercise';
@@ -25,13 +28,17 @@ export const DEFAULT_GYM_PROGRAM: GymProgram = {
 export interface GymState {
   phase: GymPhase;
   program: GymProgram;
+  /** Resolved plan (program.plan, or one built from the legacy fields). */
+  plan: ExercisePlan[];
+  /** Sets done per exercise (same order as plan). */
+  doneByExercise: number[];
   /** 0-based index of the current set's exercise (during rest: the upcoming one). */
   exercise: number;
   /** 0-based index of the current set within its exercise (during rest: the upcoming one). */
   set: number;
   /** ms timestamp when the current phase started (for paused: when pause began). */
   phaseStart: number;
-  /** Length of the timed phase in seconds (countdown / rest), else null. */
+  /** Length of the timed phase in seconds (countdown / rest / timed set), else null. */
   durationSec: number | null;
   restKind: RestKind | null;
   /** Rest nudges already said in this rest. */
@@ -58,6 +65,8 @@ export type GymAction =
   | { type: 'notReady' }
   | { type: 'pause' }
   | { type: 'resume' }
+  /** Earbud press during the countdown: start the set now. */
+  | { type: 'skipCountdown' }
   | { type: 'tick' }
   | { type: 'setSurprise'; trackId: number | null }
   /** Debug for filming: jump the running rest/countdown to `remainingSec` left. */
@@ -66,7 +75,8 @@ export type GymAction =
 export type GymEffect =
   | { type: 'say'; id: string }
   | { type: 'beep'; long: boolean }
-  | { type: 'music'; mode: 'set' | 'rest' | 'pause' | 'stop'; trackId?: number };
+  /** `surprise`: this set should play the "chanson surprise" (the UI picks the track). */
+  | { type: 'music'; mode: 'set' | 'rest' | 'pause' | 'stop'; trackId?: number; surprise?: boolean };
 
 export interface StepResult {
   state: GymState;
@@ -74,13 +84,16 @@ export interface StepResult {
 }
 
 export function totalSets(p: GymProgram): number {
-  return Math.max(1, p.exercises) * Math.max(1, p.setsPerExercise);
+  return totalPlanSets(resolvePlan(p));
 }
 
 export function initGymState(program: GymProgram): GymState {
+  const plan = resolvePlan(program);
   return {
     phase: 'waiting',
     program,
+    plan,
+    doneByExercise: plan.map(() => 0),
     exercise: 0,
     set: 0,
     phaseStart: 0,
@@ -105,10 +118,10 @@ export function elapsedSec(s: GymState, now: number): number {
   return Math.max(0, (now - s.phaseStart) / 1000);
 }
 
-/** Seconds left in a timed phase (countdown / rest), else null. */
+/** Seconds left in a timed phase (countdown / rest / timed set), else null. */
 export function remainingSec(s: GymState, now: number): number | null {
   if (s.durationSec == null) return null;
-  if (s.phase !== 'countdown' && s.phase !== 'rest') return null;
+  if (s.phase !== 'countdown' && s.phase !== 'rest' && s.phase !== 'set') return null;
   return Math.max(0, s.durationSec - elapsedSec(s, now));
 }
 
@@ -119,8 +132,40 @@ export function sessionSec(s: GymState, now: number): number {
   return Math.max(0, (end - s.sessionStart - s.pausedMs) / 1000);
 }
 
+/** The exercise at index i (clamped). */
+export function exerciseAt(s: GymState, i = s.exercise): ExercisePlan {
+  return s.plan[Math.max(0, Math.min(i, s.plan.length - 1))];
+}
+
+export function setsOf(s: GymState, i = s.exercise): number {
+  return exerciseAt(s, i).sets;
+}
+
 export function isLastSet(s: GymState): boolean {
-  return s.exercise >= s.program.exercises - 1 && s.set >= s.program.setsPerExercise - 1;
+  return s.exercise >= s.plan.length - 1 && s.set >= setsOf(s) - 1;
+}
+
+/** Stats reported to the app when the session ends or is left. */
+export interface GymStats {
+  durationSec: number;
+  setsDone: number;
+  exercisesDone: number;
+  tracksPlayed: number[];
+  perExercise: { name: string; sets: number; reps?: number | string; loadKg?: number }[];
+  completed: boolean;
+}
+
+export function gymStats(s: GymState, now: number, tracksPlayed: number[] = []): GymStats {
+  return {
+    durationSec: Math.round(sessionSec(s, now)),
+    setsDone: s.completedSets,
+    exercisesDone: s.plan.filter((e, i) => (s.doneByExercise[i] ?? 0) >= e.sets).length,
+    tracksPlayed: [...new Set(tracksPlayed)],
+    perExercise: s.plan
+      .map((e, i) => ({ name: e.name, sets: s.doneByExercise[i] ?? 0, reps: e.reps, loadKg: e.loadKg }))
+      .filter((e) => e.sets > 0),
+    completed: s.phase === 'done',
+  };
 }
 
 /** Nudge times (seconds elapsed in the rest). Short rests get 2, long rests 3; never inside the last 20 s. */
@@ -147,11 +192,13 @@ function startCountdown(s: GymState, now: number, resumed: boolean): StepResult 
 
 function startSet(s: GymState, now: number): StepResult {
   const trackId = s.surpriseTrackId ?? undefined;
+  const cur = exerciseAt(s);
+  const surprise = trackId == null && !!cur.surprise && s.set === 0;
   const state: GymState = {
     ...s,
     phase: 'set',
     phaseStart: now,
-    durationSec: null,
+    durationSec: cur.durationSec && cur.durationSec > 0 ? cur.durationSec : null,
     restKind: null,
     lastBeepSec: Infinity,
     said10s: false,
@@ -160,40 +207,66 @@ function startSet(s: GymState, now: number): StepResult {
   };
   return {
     state,
-    effects: [{ type: 'beep', long: true }, { type: 'music', mode: 'set', trackId }, { type: 'say', id: 'gym_set_start' }],
+    effects: [
+      { type: 'beep', long: true },
+      surprise ? { type: 'music', mode: 'set', surprise: true } : { type: 'music', mode: 'set', trackId },
+      { type: 'say', id: 'gym_set_start' },
+    ],
   };
 }
 
-function endSet(s: GymState, now: number): StepResult {
+/** Ends the running set. `timed`: the set's own timer ran out (we say gym_set_end). */
+function endSet(s: GymState, now: number, timed = false): StepResult {
   const completedSets = s.completedSets + 1;
+  const doneByExercise = s.doneByExercise.map((n, i) => (i === s.exercise ? n + 1 : n));
   if (isLastSet(s)) {
     return {
-      state: { ...s, phase: 'done', completedSets, durationSec: null, phaseStart: now, sessionEnd: now },
-      effects: [{ type: 'music', mode: 'rest' }, { type: 'say', id: 'gym_session_done' }],
+      state: { ...s, phase: 'done', completedSets, doneByExercise, durationSec: null, phaseStart: now, sessionEnd: now },
+      effects: [{ type: 'beep', long: true }, { type: 'music', mode: 'rest' }, { type: 'say', id: 'gym_session_done' }],
     };
   }
-  const exerciseDone = s.set >= s.program.setsPerExercise - 1;
+  const cur = exerciseAt(s);
+  const exerciseDone = s.set >= cur.sets - 1;
   const kind: RestKind = exerciseDone ? 'exercise' : 'set';
-  const state: GymState = {
+  const restSec = exerciseDone ? cur.restAfterExerciseSec : cur.restAfterSetSec;
+  const advanced: GymState = {
     ...s,
-    phase: 'rest',
     completedSets,
+    doneByExercise,
     exercise: exerciseDone ? s.exercise + 1 : s.exercise,
     set: exerciseDone ? 0 : s.set + 1,
+  };
+  if (restSec <= 0) {
+    // No rest (Hyrox: run -> station -> run): chain straight into the next set.
+    return startSet(advanced, now);
+  }
+  const state: GymState = {
+    ...advanced,
+    phase: 'rest',
     phaseStart: now,
-    durationSec: kind === 'exercise' ? s.program.restBetweenExercisesSec : s.program.restBetweenSetsSec,
+    durationSec: restSec,
     restKind: kind,
     nudgesDone: 0,
     lastBeepSec: Infinity,
     said10s: false,
   };
-  return {
-    state,
-    effects: [{ type: 'music', mode: 'rest' }, { type: 'say', id: exerciseDone ? 'gym_exercise_done' : 'gym_rest_start' }],
-  };
+  // Voice: exercise done > timed set end > alternate "set end" / "rest start" so it doesn't repeat.
+  const line = exerciseDone ? 'gym_exercise_done' : timed || completedSets % 2 === 0 ? 'gym_set_end' : 'gym_rest_start';
+  const effects: GymEffect[] = [{ type: 'music', mode: 'rest' }, { type: 'say', id: line }];
+  if (timed) effects.unshift({ type: 'beep', long: true });
+  return { state, effects };
 }
 
 function tick(s: GymState, now: number): StepResult {
+  if (s.phase === 'set' && s.durationSec != null) {
+    const rem = remainingSec(s, now)!;
+    if (rem <= 0) return endSet(s, now, true);
+    const sec = Math.ceil(rem);
+    if (sec <= COUNTDOWN_BEEP_FROM_SEC && sec < s.lastBeepSec) {
+      return { state: { ...s, lastBeepSec: sec }, effects: [{ type: 'beep', long: false }] };
+    }
+    return { state: s, effects: [] };
+  }
   if (s.phase === 'countdown') {
     const rem = remainingSec(s, now)!;
     if (rem <= 0) return startSet(s, now);
@@ -259,6 +332,9 @@ export function step(s: GymState, action: GymAction, now: number): StepResult {
         };
       }
       return { state: s, effects: [] };
+    case 'skipCountdown':
+      if (s.phase === 'countdown') return startSet(s, now);
+      return { state: s, effects: [] };
     case 'resume':
       if (s.phase === 'paused') {
         const pausedMs = s.pausedMs + Math.max(0, now - s.phaseStart);
@@ -268,7 +344,7 @@ export function step(s: GymState, action: GymAction, now: number): StepResult {
     case 'setSurprise':
       return { state: { ...s, surpriseTrackId: action.trackId }, effects: [] };
     case 'skipTo': {
-      if ((s.phase === 'rest' || s.phase === 'countdown') && s.durationSec != null) {
+      if ((s.phase === 'rest' || s.phase === 'countdown' || s.phase === 'set') && s.durationSec != null) {
         const phaseStart = now - (s.durationSec - action.remainingSec) * 1000;
         return {
           state: { ...s, phaseStart, lastBeepSec: Infinity, said10s: action.remainingSec <= REST_BEEP_FROM_SEC ? s.said10s : false },
@@ -280,7 +356,7 @@ export function step(s: GymState, action: GymAction, now: number): StepResult {
   }
 }
 
-/** The single "earbud button" action: Go when waiting / resting, Fin de série during a set, Pause during the countdown, Reprendre when paused. */
+/** The single "earbud button" action: Go when waiting / resting, Fin de série during a set, start now during the countdown, Reprendre when paused. */
 export function primaryAction(s: GymState): GymAction | null {
   switch (s.phase) {
     case 'waiting':
@@ -292,7 +368,7 @@ export function primaryAction(s: GymState): GymAction | null {
     case 'paused':
       return { type: 'resume' };
     case 'countdown':
-      return { type: 'pause' };
+      return { type: 'skipCountdown' };
     default:
       return null;
   }

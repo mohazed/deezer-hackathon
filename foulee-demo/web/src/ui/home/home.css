@@ -230,3 +230,73 @@
 .calib-done b { font-weight: 900; font-size: 18px; color: var(--ok); }
 .calib-done small { font-size: 12px; color: var(--muted); }
 .band-target { color: var(--ok); font-weight: 700; }
+
+/* ---------- summary v2 (lane D): cadence sparkline, lifts, artist stat, votes, gym ---------- */
+.sum { padding-bottom: calc(170px + env(safe-area-inset-bottom, 0px)); }
+.sum-grid > div { min-width: 0; }
+.sum-grid span { overflow-wrap: anywhere; }
+.sum-card { background: var(--dz-s1); border-radius: 14px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+.sum-card-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.sum-card-h b { font-weight: 800; }
+.sum-card-h span { font-size: 12px; color: var(--dz-mute); flex: none; }
+.sum-card-f { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--dz-mute); }
+.sum-ref-k { color: #fff; opacity: .7; }
+.sum-spark { width: 100%; height: 72px; display: block; overflow: visible; }
+.sum-spark-l { fill: none; stroke: var(--dz-accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.sum-spark-ref { stroke: #fff; stroke-opacity: .45; stroke-dasharray: 4 4; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.sum-note { margin: 0; font-size: 13px; color: var(--dz-mute); }
+.sum-lifts, .sum-ex { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sum-lifts li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; line-height: 1.35; }
+.sum-lifts li span { min-width: 0; }
+.sum-lifts li b { flex: none; font-weight: 800; color: var(--dz-mute); }
+.sum-lifts li b.up { color: #3BDB86; }
+.sum-lifts li b.down { color: #FFB55A; }
+.sum-artist { border-radius: 14px; padding: 14px; display: grid; gap: 10px; background: linear-gradient(135deg, #A238FF 0%, #5B1FA8 100%); }
+.sum-artist-k { justify-self: start; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; background: rgba(18, 18, 22, .55); padding: 4px 10px; border-radius: 999px; }
+.sum-artist-m { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.sum-artist-m img, .sum-artist-m > i { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; flex: none; background: rgba(0, 0, 0, .3); display: block; }
+.sum-artist-m div { display: grid; min-width: 0; }
+.sum-artist-m b { font-size: 18px; font-weight: 800; }
+.sum-artist-m span { font-size: 12px; opacity: .85; }
+.sum-artist p { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.35; }
+.sum-artist-f { font-size: 11px; opacity: .75; }
+.sum-vote { display: flex; gap: 4px; flex: none; }
+.sum-vote button { font-size: 11px; font-weight: 700; padding: 6px 9px; border-radius: 999px; background: var(--dz-s2); color: var(--dz-mute); transition: background .15s, color .15s; white-space: nowrap; }
+.sum-vote button[aria-pressed=true] { background: var(--dz-accent); color: #fff; }
+.sum-vote button:last-child[aria-pressed=true] { background: #fff; color: #121216; }
+.sum-adapt { margin: 10px 0 0; font-size: 13px; color: var(--dz-mute); line-height: 1.4; display: flex; gap: 8px; align-items: flex-start; }
+.sum-badge, .en-adapt-b { flex: none; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: #fff; background: var(--dz-accent); border-radius: 999px; padding: 3px 8px; }
+.sum-ex li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; font-size: 14px; }
+.sum-ex li span:last-of-type { font-size: 12px; color: var(--dz-mute); }
+.sum-ex li i { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--dz-accent); display: block; min-width: 4px; }
+.sum-again { width: 100%; max-width: 448px; padding: 14px; font-size: 15px; }
+@media (max-width: 360px) { .sum-vote button { padding: 6px 7px; } }
+
+/* ---------- entry: Deezer import + search + adaptive badge (lane D) ---------- */
+.en-dz { background: var(--dz-s2); border-radius: 14px; padding: 12px; display: grid; gap: 10px; }
+.en-dz-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.en-dz-h b { font-weight: 800; }
+.en-dz-h span { font-size: 12px; color: var(--dz-mute); }
+.en-dz .en-ask { margin-top: 0; }
+.en-prog { display: grid; gap: 6px; }
+.en-prog span { font-size: 13px; color: var(--dz-mute); font-variant-numeric: tabular-nums; }
+.en-prog-bar { height: 6px; border-radius: 3px; background: var(--dz-bg); overflow: hidden; }
+.en-prog-bar i { display: block; height: 100%; background: var(--dz-accent); transition: width .25s linear; }
+.en-prog-bar.ind i { width: 35%; animation: en-ind 1.1s ease-in-out infinite; }
+@keyframes en-ind { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+.en-ok { margin: 0; font-size: 13px; color: #3BDB86; font-weight: 700; }
+.en-res { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.en-res li { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.en-res li img, .en-res li > i { width: 36px; height: 36px; border-radius: 4px; flex: none; object-fit: cover; background: var(--dz-line2); display: block; }
+.en-add { flex: none; font-size: 12px; font-weight: 800; border-radius: 999px; padding: 6px 12px; background: #fff; color: #121216; }
+.en-add:disabled { background: var(--dz-bg); color: var(--dz-mute); }
+.en-adapt { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: var(--dz-mute); line-height: 1.4; margin: 0 0 10px; }
+.en-pl-x { flex: none; font-size: 10px; font-weight: 800; color: var(--dz-accent); text-transform: uppercase; letter-spacing: .05em; }
+.en-pl .en-mini { margin-top: 10px; }
+.sum-cta { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); max-width: 480px; margin: 0 auto; }
+.sum-cta .en-go, .sum-cta .sum-again { padding: 14px 10px; font-size: 15px; }
+.sum-cta > :only-child { grid-column: 1 / -1; }
+.sum { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
+
+/* gym template scroller inside the sheet: the sheet body clips overflow, so no bleed margins */
+.en-sheet-body .gym-tpls { margin: 0; padding: 2px 0 6px; }

@@ -24,12 +24,39 @@ export interface RunGoal {
   targetMin: number; // e.g. 50  -> 5:00 /km
 }
 
+/** One programmed exercise of a gym session (lane 3). */
+export interface ExercisePlan {
+  id: string;
+  name: string; // e.g. 'Développé couché', 'SkiErg', 'Run'
+  sets: number;
+  /** Reps per set: a number, a range ('8-10') or 'AMRAP'. */
+  reps?: number | string;
+  loadKg?: number;
+  /** Timed set: auto-ends after this many seconds (planks, Hyrox stations, intervals). */
+  durationSec?: number;
+  /** Distance label for Hyrox stations / runs, e.g. '1000 m', '1 km'. */
+  distanceLabel?: string;
+  restAfterSetSec: number;
+  restAfterExerciseSec: number;
+  notes?: string;
+  /** 'run' = Hyrox 1 km run between stations; 'station' = Hyrox station; default 'lift'. */
+  kind?: 'lift' | 'station' | 'run';
+  /** "Chanson surprise" gag on the first set of this exercise. */
+  surprise?: boolean;
+}
+
 export interface GymProgram {
   style: 'muscu' | 'hyrox';
   exercises: number;
   setsPerExercise: number;
   restBetweenSetsSec: number; // e.g. 90
   restBetweenExercisesSec: number; // e.g. 180..420
+  /** When present and non-empty, overrides exercises / setsPerExercise / rest fields (those stay as a summary). */
+  plan?: ExercisePlan[];
+  /** Program name, e.g. 'Push', 'Hyrox standard', 'Ma séance'. */
+  name?: string;
+  /** Template id it came from (lane 3 templates), if any. */
+  templateId?: string;
 }
 
 export interface SessionConfig {

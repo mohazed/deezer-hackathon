@@ -8,6 +8,9 @@ import {
   type GymAction,
   type GymEffect,
   type GymState,
+  type GymStats,
+  exerciseAt,
+  gymStats,
   initGymState,
   primaryAction,
   remainingSec,
@@ -17,7 +20,9 @@ import {
 import { autoPage, coachColor, coachInitials, exerciseNames, tapTarget } from './stories/pages';
 import { PauseIcon, StoryBars, StoryBody, StoryHeader, type CoachLook, type StoryModel, headerLabel } from './stories/StoryPages';
 import { useStoryNav } from './stories/useStoryNav';
-import { loadGymVoice } from './voice';
+import { setLabel } from './plan';
+import { primeGymAudio } from './unlock';
+import { fallbackGymVoice, loadGymVoice } from './voice';
 import './gym.css';
 
 const BASE = import.meta.env.BASE_URL ?? '/';
@@ -45,7 +50,8 @@ export interface GymSessionProps {
   config: SessionConfig;
   tracks: Track[];
   voiceUrl: string;
-  onExit(): void;
+  /** Called with the session stats when the user leaves (X) or ends (Terminer). */
+  onExit(stats?: GymStats): void;
   /** "Chanson surprise" gag: the first set plays this track instead (also `?surprise=<id>`). */
   surpriseTrackId?: number;
 }
@@ -75,6 +81,10 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
   });
   const [lastLine, setLastLine] = useState<string | null>(null);
   const names = useMemo(() => exerciseNames(program), [program]);
+  const playedRef = useRef<number[]>([]);
+  const exit = useCallback(() => {
+    onExit(gymStats(stateRef.current, performance.now(), playedRef.current));
+  }, [onExit]);
   const [coachLook, setCoachLook] = useState<CoachLook>(() => ({
     name: 'Ton coach',
     color: coachColor(config.coachId),
@@ -112,6 +122,10 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
     // No Mariah in the catalog: the calmest track is the funniest contrast before a deadlift.
     return [...allTracks].sort((a, b) => a.energy - b.energy)[0]?.id ?? null;
   }, [allTracks, surpriseTrackId]);
+  const surpriseRef = useRef<number | null>(null);
+  useEffect(() => {
+    surpriseRef.current = defaultSurprise;
+  }, [defaultSurprise]);
 
   const runEffects = useCallback((effects: GymEffect[]) => {
     const a = audioRef.current;
@@ -119,7 +133,7 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
     for (const e of effects) {
       if (e.type === 'beep') a.beep(e.long);
       else if (e.type === 'say') a.say(e.id);
-      else if (e.type === 'music') a.setMusic(e.mode, e.trackId);
+      else if (e.type === 'music') a.setMusic(e.mode, e.surprise ? (surpriseRef.current ?? undefined) : e.trackId);
     }
     if ('mediaSession' in navigator) {
       navigator.mediaSession.playbackState = stateRef.current.phase === 'paused' ? 'paused' : 'playing';
@@ -148,20 +162,26 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
   const trackKey = tracks.map((t) => t.id).join(',');
   useEffect(() => {
     let alive = true;
-    let audio: GymAudio | null = null;
+    // The player exists from mount (text voice first) so the very first tap can unlock audio.
+    const audio = new GymAudio(tracksRef.current, fallbackGymVoice());
+    audio.onTrack = (t) => {
+      setTrack(t);
+      if (t) playedRef.current.push(t.id);
+    };
+    audio.onVoice = setSubtitle;
+    audioRef.current = audio;
+    // Opening the session usually follows a tap ("Lancer"): browsers with sticky activation allow this.
+    primeGymAudio();
     loadGymVoice(voiceUrl).then((voice) => {
       if (!alive) return;
-      audio = new GymAudio(tracksRef.current, voice);
-      audio.onTrack = setTrack;
-      audio.onVoice = setSubtitle;
-      audioRef.current = audio;
+      audio.setVoice(voice);
       setVoiceSource(voice.source);
       setReady(true);
     });
     return () => {
       alive = false;
-      audio?.dispose();
-      audioRef.current = null;
+      audio.dispose();
+      if (audioRef.current === audio) audioRef.current = null;
       void wakeRef.current?.release().catch(() => {});
     };
   }, [trackKey, voiceUrl]);
@@ -220,6 +240,9 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
   useEffect(() => {
     if (ready && stateRef.current.phase === 'waiting') prime();
   }, [ready, prime]);
+  useEffect(() => {
+    if (!ready) prime(); // try right away too (works where the launch tap still counts as a gesture)
+  }, [ready, prime]);
 
   /** In-app button: also unlocks audio (user gesture) and keeps the screen on. */
   const tap = useCallback(
@@ -231,12 +254,12 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
     [dispatch, keepAwake],
   );
 
-  /** Waiting screen, playback still blocked (iOS): one tap anywhere arms the earbuds without starting. */
+  /** Any tap on the session (capture phase, so it runs inside the gesture): unlocks audio + the silent keeper. */
   const arm = useCallback(() => {
-    if (primed || !ready || stateRef.current.phase !== 'waiting') return;
+    audioRef.current?.unlock();
     keepAwake();
-    prime();
-  }, [primed, ready, keepAwake, prime]);
+    if (!primed && stateRef.current.phase === 'waiting') prime();
+  }, [primed, keepAwake, prime]);
 
   // Earbuds: Play / Pause / Next all mean "the one button" (Go, Fin de série, Reprendre).
   useEffect(() => {
@@ -270,13 +293,15 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
   useEffect(() => {
     if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
     const s = stateRef.current;
+    const e = exerciseAt(s);
+    const where = s.phase === 'done' ? PHASE_LABEL.done : `${PHASE_LABEL[s.phase]} · ${e.name} ${setLabel(e)}`;
     navigator.mediaSession.metadata = new MediaMetadata({
       title: track ? track.title : 'Foulée Muscu',
-      artist: track ? `${track.artist} · ${PHASE_LABEL[s.phase]}` : PHASE_LABEL[s.phase],
+      artist: track ? `${track.artist} · ${where}` : where,
       album: 'Foulée · Deezer',
       artwork: track?.cover ? [{ src: track.cover, sizes: '250x250', type: 'image/jpeg' }] : [],
     });
-  }, [track, state.phase]);
+  }, [track, state.phase, state.exercise]);
 
   const s = state;
   const auto = autoPage(s, now, subtitle != null);
@@ -308,12 +333,16 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
 
   let hint: string | null = null;
   let actions: ReactNode = null;
-  if (!ready) {
-    hint = 'Chargement du coach…';
-  } else {
+  const curEx = exerciseAt(s);
+  const endLabel = curEx.kind === 'run' ? 'Fin du run' : hyrox ? 'Station finie' : 'Fin de série';
+  {
     switch (s.phase) {
       case 'waiting':
-        hint = primed ? 'Prêt ? Go ici ou Play sur tes écouteurs' : "Touche l'écran une fois pour activer tes écouteurs";
+        hint = !ready
+          ? 'Chargement du coach…'
+          : primed
+            ? 'Prêt ? Go ici ou Play sur tes écouteurs'
+            : "Touche l'écran une fois pour activer tes écouteurs";
         actions = (
           <button type="button" className="gst-btn purple" onClick={() => tap({ type: 'go' })}>
             GO
@@ -325,9 +354,9 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
         actions = (
           <>
             {pauseBtn}
-            <div className="gst-btn white static" aria-live="polite">
-              Départ dans {Math.ceil(rem ?? 0)}
-            </div>
+            <button type="button" className="gst-btn white" aria-live="polite" onClick={() => tap({ type: 'skipCountdown' })}>
+              Départ dans {Math.ceil(rem ?? 0)} · go
+            </button>
           </>
         );
         break;
@@ -336,7 +365,7 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
           <>
             {pauseBtn}
             <button type="button" className="gst-btn white" onClick={() => tap({ type: 'endSet' })}>
-              {hyrox ? 'Fin du round' : 'Fin de série'}
+              {endLabel}
             </button>
           </>
         );
@@ -378,7 +407,7 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
       case 'done':
         hint = `${s.completedSets} ${hyrox ? 'rounds' : 'séries'} sur ${totalSets(program)} · bravo`;
         actions = (
-          <button type="button" className="gst-btn purple" onClick={onExit}>
+          <button type="button" className="gst-btn purple" onClick={exit}>
             Terminer
           </button>
         );
@@ -391,14 +420,14 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
     <div
       className={`gym-root gym-session gst-root gst-p${page} phase-${s.phase}`}
       style={page === 5 ? { background: coachLook.color } : undefined}
-      onPointerDown={arm}
+      onPointerDownCapture={arm}
     >
       <div className="gst-frame">
         <StoryBars page={page} />
         <StoryHeader
           label={headerLabel(page, model)}
           coach={page === 5 ? null : coachLook}
-          onExit={onExit}
+          onExit={exit}
           onLongPress={() => setDebug((d) => !d)}
         />
         <div className="gst-body" key={page}>

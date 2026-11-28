@@ -1,25 +1,24 @@
-// Gym / Hyrox session: lane 3's GymSession, timed for the summary.
+// Gym / Hyrox session: lane C's GymSession, timed for the summary. onExit(stats?) is read tolerantly
+// (stats/gym.ts normalizeGymStats) so it works with or without lane C's stats payload.
 import { useState } from 'react';
-import { GymSession } from '../../gym';
-import type { Session } from './Entry';
-import type { SummaryData } from './RunScreen';
+import { DEFAULT_GYM_PROGRAM, GymSession, resolvePlan } from '../../gym';
 
-export function GymScreen({ session, onFinish }: { session: Session; onFinish: (d: SummaryData) => void }) {
+import { normalizeGymStats, type SessionSummary } from '../../stats';
+import type { Session } from './Entry';
+
+export function GymScreen({ session, onFinish }: { session: Session; onFinish: (d: SessionSummary) => void }) {
   const [startedAt] = useState(() => performance.now());
-  return (
-    <GymSession
-      config={session.config}
-      tracks={session.tracks}
-      voiceUrl={session.voiceUrl}
-      onExit={() =>
-        onFinish({
-          mode: 'gym',
-          durationSec: (performance.now() - startedAt) / 1000,
-          tracks: session.tracks,
-          coachName: session.coachName,
-          playlistName: session.playlistName,
-        })
-      }
-    />
-  );
+  const program = session.config.gym ?? DEFAULT_GYM_PROGRAM;
+  const onExit = (stats?: unknown) => {
+    const gym = normalizeGymStats(stats, resolvePlan(program), program.style, session.tracks);
+    onFinish({
+      mode: 'gym',
+      durationSec: gym.durationSec ?? (performance.now() - startedAt) / 1000,
+      tracks: gym.tracksPlayed.length ? gym.tracksPlayed : session.tracks,
+      coachName: session.coachName,
+      playlistName: session.playlistName,
+      gym,
+    });
+  };
+  return <GymSession config={session.config} tracks={session.tracks} voiceUrl={session.voiceUrl} onExit={onExit} />;
 }

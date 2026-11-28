@@ -236,7 +236,7 @@ describe('gym machine: extras', () => {
     expect(primaryAction(s)).toEqual({ type: 'go' });
     expect(primaryAction({ ...s, phase: 'set' })).toEqual({ type: 'endSet' });
     expect(primaryAction({ ...s, phase: 'paused' })).toEqual({ type: 'resume' });
-    expect(primaryAction({ ...s, phase: 'countdown' })).toEqual({ type: 'pause' });
+    expect(primaryAction({ ...s, phase: 'countdown' })).toEqual({ type: 'skipCountdown' });
     expect(primaryAction({ ...s, phase: 'done' })).toBeNull();
   });
 });

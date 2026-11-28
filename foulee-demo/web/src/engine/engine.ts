@@ -1,8 +1,11 @@
 // Foulée Web Audio engine: beat-aligned transitions, sprint countdown, récup,
 // rhythm-loss warning + walkman transitions, voice ducking.
 import {
+  COUNTDOWN_IDS,
+  decodeTracks,
   fallbackVoice,
   loadCatalog,
+  loadSharedCountdown,
   loadRealCatalog,
   loadVoice,
   VOICE_ALIASES,
@@ -15,13 +18,14 @@ import { matchRatio, pickTrack, stepsOf, tempoError, trackCadence, trackMatches 
 import {
   barDuration,
   beatPeriod,
+  chooseCountdown,
   equalPowerCurve,
   extendGrid,
   halfBeatTimes,
   incomingOffset,
   markDownbeats,
-  planCountdown,
   smoothstep,
+  speechBounds,
   type GridBeat,
 } from './timing';
 import type { Engine, EngineEvent, EngineState, Mode, Track, TransitionKind, VoiceLine } from './types';
@@ -57,6 +61,15 @@ export const TUNING = {
   RHYTHM_RETRY: 8,
   /** steady: when fewer than N bars remain in the preview, move on */
   STEADY_BARS_LEFT: 2,
+  /** silence kept between the end of one count and the next (s) */
+  COUNTDOWN_GAP: 0.04,
+  /** music level under "3, 2, 1" and under "GO" (the hook must hit) */
+  COUNTDOWN_DUCK: 0.3,
+  GO_DUCK: 0.6,
+  /** the GO overlay stays at least this long (s) */
+  GO_HOLD: 0.7,
+  /** run goal: after a warning with the music already on target, wait this long before warning again (s) */
+  TARGET_REWARN: 20,
   /** sprint lasts this many beats of the sprint track */
   SPRINT_BEATS: 16,
   RECUP_PACE: 140,
@@ -221,6 +234,9 @@ export class FouleeEngine implements Engine {
   private voiceUrl = 'voice.json';
   private voiceLang: string | undefined;
   private voiceBusyUntil = 0;
+  /** short shared English countdown (public/voice.json), fallback when the coach's clips don't fit the beat */
+  sharedCountdown = new Map<string, DecodedVoice>();
+  private bounds = new WeakMap<AudioBuffer, { start: number; end: number }>();
 
   constructor(
     tracks: DecodedTrack[],
@@ -284,6 +300,18 @@ export class FouleeEngine implements Engine {
   // ------------------------------------------------------------ public API
   async start(): Promise<void> {
     if (this.state.playing) return;
+    if (this.state.paused && this.ctx) {
+      // resume exactly where we paused: same track, same position, every scheduled action intact
+      await this.ctx.resume();
+      if (typeof speechSynthesis !== 'undefined') speechSynthesis.resume();
+      this.lastAud = null;
+      this.state = { ...this.state, playing: true, paused: false };
+      this.pushEvent('start', 'Resume');
+      this.emit();
+      cancelAnimationFrame(this.raf);
+      this.raf = requestAnimationFrame(this.frame);
+      return;
+    }
     // iPhone: play even when the ring/silent switch is on (Safari 17+).
     const nav = navigator as Navigator & { audioSession?: { type: string } };
     if (nav.audioSession) nav.audioSession.type = 'playback';
@@ -313,7 +341,7 @@ export class FouleeEngine implements Engine {
     this.lastAud = null;
     this.nextFreeStep = null;
 
-    this.state = { ...this.state, playing: true, positionSec: offset, rhythmWarning: false, transition: 'none' };
+    this.state = { ...this.state, playing: true, paused: false, countdown: null, positionSec: offset, rhythmWarning: false, transition: 'none' };
     if (this.state.mode === 'sprint') this.state.mode = 'run';
     this.pushEvent('start', `Start — ${this.state.pace} spm`);
     this.landTrack(inst);
@@ -330,9 +358,22 @@ export class FouleeEngine implements Engine {
     this.raf = requestAnimationFrame(this.frame);
   }
 
+  /** Freeze everything (AudioContext suspended). start() resumes the same track at the same position. */
+  pause(): void {
+    if (!this.state.playing || !this.ctx) return;
+    void this.ctx.suspend();
+    if (typeof speechSynthesis !== 'undefined') speechSynthesis.pause();
+    cancelAnimationFrame(this.raf);
+    this.ease = null;
+    this.pushEvent('stop', 'Pause');
+    this.state = { ...this.state, playing: false, paused: true };
+    this.emit();
+  }
+
   stop(): void {
-    if (!this.state.playing) return;
+    if (!this.state.playing && !this.state.paused) return;
     const ctx = this.ctx!;
+    if (this.state.paused) void ctx.resume(); // let the scheduled fade-outs run
     const now = ctx.currentTime;
     for (const seg of this.timeline) {
       const g = seg.inst.gain;
@@ -369,6 +410,8 @@ export class FouleeEngine implements Engine {
     this.state = {
       ...this.state,
       playing: false,
+      paused: false,
+      countdown: null,
       mode: this.state.mode === 'sprint' ? 'run' : this.state.mode,
       voice: null,
       ducking: false,
@@ -463,9 +506,8 @@ export class FouleeEngine implements Engine {
   }
 
   sprint(): void {
-    if (!this.state.playing || this.state.mode === 'sprint') return;
-    const ctx = this.ctx!;
-    const now = ctx.currentTime;
+    if (!this.state.playing || this.state.mode === 'sprint' || !this.ctx) return;
+    const now = this.ctx.currentTime;
     if (this.state.mode === 'recup') {
       // sprinting ends the recovery; keep the slider where it is
       this.ease = null;
@@ -475,27 +517,52 @@ export class FouleeEngine implements Engine {
     this.cancelPending();
     this.clearRhythm();
 
+    // A transition whose audio is already committed (walkman FX, crossfade) is still landing:
+    // count on the new track only, never across two tempos.
+    let landing = -Infinity;
+    for (const seg of this.timeline) if (seg.from > now) landing = Math.max(landing, seg.from);
+    const base = { minLead: TUNING.MIN_LEAD, gap: TUNING.COUNTDOWN_GAP, earliest: landing > now ? landing : undefined };
+    const sets = this.countdownSets();
+
     let beats = this.gridBeats(now, now + 20);
-    let plan = planCountdown(beats, now, TUNING.MIN_LEAD);
-    if (!plan) {
+    let pick = chooseCountdown(beats, now, sets, base);
+    if (!pick) {
       const ref = this.lastInst()?.lt.track;
       const period = ref ? beatPeriod(ref) : 60 / (this.state.pace / 2);
       if (!beats.length) beats = [{ time: now + TUNING.MIN_LEAD, isDownbeat: true }];
       beats = extendGrid(beats, period, now + 20);
-      plan = planCountdown(beats, now, TUNING.MIN_LEAD);
+      pick = chooseCountdown(beats, now, sets, base);
     }
-    if (!plan) return;
+    if (!pick) return;
+    const { plan } = pick;
+    const clips = sets[Number(pick.key)].clips;
 
     const lt = this.pick(this.state.pace, 'sprint', this.lastInst()?.lt.track.id ?? null);
     this.planTransition(lt, 'sprint', plan.go);
 
-    this.playVoice('countdown_3', plan.counts[0], 'sprint');
-    this.playVoice('countdown_2', plan.counts[1], 'sprint');
-    this.playVoice('countdown_1', plan.counts[2], 'sprint');
-    this.playVoice('countdown_go', plan.go, 'sprint');
+    const times = [...plan.counts, plan.go];
+    const glyphs = ['3', '2', '1', 'GO'] as const;
+    const lat = this.outLat();
+    let goDur = 0.4;
+    times.forEach((t, i) => {
+      const r = this.playVoice(COUNTDOWN_IDS[i], t, 'sprint', {
+        voice: clips[i],
+        duck: i === 3 ? TUNING.GO_DUCK : TUNING.COUNTDOWN_DUCK,
+      });
+      if (i === 3 && r) goDur = r.dur;
+      // overlay: each glyph appears when it is heard and stays until the next one (no flicker)
+      this.actions.push({ at: t + lat, audio: false, tag: 'sprint', fn: () => this.setCountdown(glyphs[i]) });
+    });
+    this.actions.push({
+      at: plan.go + lat + Math.max(TUNING.GO_HOLD, goDur),
+      audio: false,
+      tag: 'sprint',
+      fn: () => this.setCountdown(null),
+    });
 
     this.state = { ...this.state, mode: 'sprint' };
-    this.pushEvent('sprint', 'Sprint!');
+    const how = sets[Number(pick.key)].label;
+    this.pushEvent('sprint', `Sprint! countdown ${how}${plan.stride > 1 ? `, every ${plan.stride} beats` : ''}`);
     this.emit();
 
     const end = plan.go + TUNING.SPRINT_BEATS * beatPeriod(lt.track);
@@ -513,6 +580,57 @@ export class FouleeEngine implements Engine {
         this.emit();
       },
     });
+  }
+
+  private setCountdown(c: EngineState['countdown']) {
+    if (this.state.countdown === c) return;
+    this.state = { ...this.state, countdown: c };
+    this.emit();
+  }
+
+  /** Clip sets for the countdown, in preference order (see chooseCountdown). */
+  private countdownSets(): { clips: DecodedVoice[]; durs: [number, number, number]; strides: number[]; label: string; key: string }[] {
+    const mk = (clips: DecodedVoice[], strides: number[], label: string) => {
+      const d = clips.map((c) => this.clipSpan(c).dur);
+      return { clips, durs: [d[0], d[1], d[2]] as [number, number, number], strides, label, key: '' };
+    };
+    const coach = COUNTDOWN_IDS.map((id) => this.voices.get(id));
+    const coachReal = coach.every((v) => !!v?.buffer && !!v.line.file);
+    const shared = COUNTDOWN_IDS.map((id) => this.sharedCountdown.get(id));
+    const sharedReal = shared.every((v) => !!v?.buffer);
+    const beeps = COUNTDOWN_IDS.map((id) => fallbackVoice(id));
+    const out: ReturnType<typeof mk>[] = [];
+    if (coachReal) out.push(mk(coach as DecodedVoice[], [1, 2], 'coach'));
+    if (sharedReal) out.push(mk(shared as DecodedVoice[], [1, 2], 'shared'));
+    if (coachReal) out.push(mk(coach as DecodedVoice[], [4], 'coach'));
+    if (sharedReal) out.push(mk(shared as DecodedVoice[], [4], 'shared'));
+    out.push(mk(beeps, [1, 2], 'beeps'));
+    return out.map((x, i) => ({ ...x, key: String(i) }));
+  }
+
+  /** Voiced part of a clip: countdown clips skip their leading/trailing silence. */
+  private clipSpan(v: DecodedVoice): { start: number; dur: number } {
+    const b = v.buffer;
+    if (!b) return { start: 0, dur: v.line.duration };
+    if (v.line.role !== 'countdown') return { start: 0, dur: b.duration };
+    let span = this.bounds.get(b);
+    if (!span) {
+      const x = b.getChannelData(0);
+      let peak = 0;
+      for (let i = 0; i < x.length; i++) peak = Math.max(peak, Math.abs(x[i]));
+      span = speechBounds(x, b.sampleRate, Math.max(0.005, peak * 0.06));
+      span.start = Math.min(span.start, 0.15);
+      this.bounds.set(b, span);
+    }
+    return { start: span.start, dur: Math.max(0.05, span.end - span.start) };
+  }
+
+  /** Seconds between scheduling a sound at ctx time t and hearing it. */
+  private outLat(): number {
+    const ctx = this.ctx as (AudioContext & { outputLatency?: number }) | null;
+    if (!ctx) return 0;
+    const l = ctx.outputLatency || ctx.baseLatency || 0;
+    return Math.min(0.5, Math.max(0, l));
   }
 
   artistCheer(): void {
@@ -792,9 +910,10 @@ export class FouleeEngine implements Engine {
       }
     }
     this.pending = null;
-    this.actions.push({ at: tx.D, audio: false, fn: () => this.landTrack(tx.incoming, tx) });
+    const lat = this.outLat();
+    this.actions.push({ at: tx.D + lat, audio: false, fn: () => this.landTrack(tx.incoming, tx) });
     this.actions.push({
-      at: tx.D + Math.max(tx.fadeIn, tx.walkman ? 0 : tx.fadeOut),
+      at: tx.D + lat + Math.max(tx.fadeIn, tx.walkman ? 0 : tx.fadeOut),
       audio: false,
       fn: () => {
         if (this.txToken === tx.token && this.state.transition !== 'none') {
@@ -842,18 +961,30 @@ export class FouleeEngine implements Engine {
     return v.buffer ? v.buffer.duration : v.line.duration;
   }
 
-  /** Schedule a line at `at` (pushed later if another line is still talking). Returns the actual start. */
-  private playVoice(id: string, at: number, tag?: string): { line: VoiceLine; at: number; dur: number } | null {
+  /**
+   * Schedule a line at `at` (pushed later if another line is still talking). Returns the actual start.
+   * Countdown clips start at their first voiced sample, so the word lands on the beat.
+   * State (voice / ducking) flips when the line is HEARD (`at` + output latency), so captions match the audio.
+   */
+  private playVoice(
+    id: string,
+    at: number,
+    tag?: string,
+    opts: { voice?: DecodedVoice; duck?: number } = {},
+  ): { line: VoiceLine; at: number; dur: number } | null {
     if (!this.ctx) return null;
-    const v = this.lineFor(id);
+    const v = opts.voice ?? this.lineFor(id);
     const line = v.line;
-    const dur = v.buffer ? v.buffer.duration : line.duration;
+    const span = this.clipSpan(v);
+    const dur = span.dur;
+    const duckLevel = opts.duck ?? TUNING.DUCK_LEVEL;
     // don't talk over another line: push non-countdown lines to the next beat after it
     if (line.role !== 'countdown' && at < this.voiceBusyUntil) {
       const b = this.gridBeats(this.voiceBusyUntil + 0.1, this.voiceBusyUntil + 10)[0];
       at = b ? b.time : this.voiceBusyUntil + 0.1;
     }
     this.voiceBusyUntil = Math.max(this.voiceBusyUntil, at + dur);
+    const lat = this.outLat();
     if (v.buffer) {
       const buffer = v.buffer;
       this.actions.push({
@@ -866,13 +997,15 @@ export class FouleeEngine implements Engine {
           src.buffer = buffer;
           src.connect(this.voiceBus);
           const when = Math.max(at, ctx.currentTime);
-          src.start(when);
+          const late = when - at;
+          if (late >= dur) return;
+          src.start(when, span.start + late, dur - late + 0.03);
           this.voiceSources.add(src);
           src.onended = () => {
             this.voiceSources.delete(src);
             src.disconnect();
           };
-          this.duck(when, when + dur);
+          this.duck(when, when + dur - late, duckLevel);
         },
       });
     } else {
@@ -883,12 +1016,12 @@ export class FouleeEngine implements Engine {
         fn: () => {
           const now = this.ctx!.currentTime;
           this.speak(line.text);
-          this.duck(now, now + dur);
+          this.duck(now, now + dur, duckLevel);
         },
       });
     }
     this.actions.push({
-      at,
+      at: at + lat,
       audio: false,
       tag,
       fn: () => {
@@ -899,12 +1032,12 @@ export class FouleeEngine implements Engine {
       },
     });
     this.actions.push({
-      at: at + dur,
+      at: at + dur + lat,
       audio: false,
       tag,
       fn: () => {
         const now = this.ctx?.currentTime ?? 0;
-        const stillDucked = now < this.duckEnd - 0.02;
+        const stillDucked = now < this.duckEnd + lat - 0.02;
         this.state = {
           ...this.state,
           voice: this.state.voice === line ? null : this.state.voice,
@@ -929,11 +1062,11 @@ export class FouleeEngine implements Engine {
   }
 
   /** Duck the music bus between start and end (fast attack, DUCK_RELEASE release). */
-  private duck(start: number, end: number) {
+  private duck(start: number, end: number, DUCK_LEVEL = TUNING.DUCK_LEVEL) {
     const ctx = this.ctx!;
     const g = this.musicBus.gain;
     const now = ctx.currentTime;
-    const { DUCK_LEVEL, DUCK_ATTACK, DUCK_RELEASE } = TUNING;
+    const { DUCK_ATTACK, DUCK_RELEASE } = TUNING;
     if (this.duckEnd > now && start <= this.duckEnd + DUCK_RELEASE + 0.1) {
       // overlapping / back-to-back lines: just extend the current duck
       const s = Math.max(now, Math.min(start, this.duckEnd));
@@ -960,7 +1093,7 @@ export class FouleeEngine implements Engine {
   private cancelSprint() {
     if (this.state.mode !== 'sprint') return;
     this.actions = this.actions.filter((a) => a.tag !== 'sprint');
-    this.state = { ...this.state, mode: 'run' };
+    this.state = { ...this.state, mode: 'run', countdown: null };
   }
 
   // ------------------------------------------------------------ pace & rhythm
@@ -1047,8 +1180,16 @@ export class FouleeEngine implements Engine {
         this.state = { ...this.state, rhythmWarning: false };
         if (!this.startWalkman(dir)) {
           this.rhythm = resetRhythm();
-          this.rhythmHoldUntil = now + TUNING.RHYTHM_RETRY;
-          this.pushEvent('pace_change', dir === 'slow' ? 'No slower track available' : 'No faster track available');
+          const onTarget = this.state.targetCadence != null && trackMatches(this.state.targetCadence, cur.lt.track);
+          this.rhythmHoldUntil = now + (onTarget ? TUNING.TARGET_REWARN : TUNING.RHYTHM_RETRY);
+          this.pushEvent(
+            'pace_change',
+            onTarget
+              ? `Holding target ${this.state.targetCadence} spm`
+              : dir === 'slow'
+                ? 'No slower track available'
+                : 'No faster track available',
+          );
         }
         this.emit();
         break;
@@ -1058,22 +1199,73 @@ export class FouleeEngine implements Engine {
     }
   }
 
-  /** Walkman transition to a slower/faster track matching the current pace. */
+  /**
+   * Walkman transition to a slower/faster track matching the current pace.
+   * With a run goal (targetCadence) the music stays on the target: we only move
+   * when the playing track is off target, towards it; the warning keeps nudging the runner.
+   */
   private startWalkman(dir: WalkmanDir): boolean {
     const cur = this.currentInst?.lt.track;
     if (!cur) return false;
-    const pace = this.state.pace;
-    const lt = this.pick(pace, 'run', cur.id);
+    const target = this.state.targetCadence;
+    const want = target ?? this.state.pace;
     const curCad = trackCadence(cur);
+    if (target != null && trackMatches(target, cur)) return false; // already on target: hold the beat
+    const lt = this.pick(want, 'run', cur.id);
     const newCad = trackCadence(lt.track);
-    const better = tempoError(newCad, pace) < tempoError(curCad, pace) - 1e-9;
-    const rightWay = dir === 'slow' ? newCad < curCad : newCad > curCad;
+    const better = tempoError(newCad, want) < tempoError(curCad, want) - 1e-9;
+    const d: WalkmanDir = target != null ? (newCad < curCad ? 'slow' : 'fast') : dir;
+    const rightWay = d === 'slow' ? newCad < curCad : newCad > curCad;
     if (!better || !rightWay) return false;
-    const tx = this.planTransition(lt, 'walkman', undefined, dir);
+    const tx = this.planTransition(lt, 'walkman', undefined, d);
     if (!tx || !tx.walkman) return false;
-    this.playVoice(dir === 'slow' ? 'slowing_beat' : 'speeding_beat', tx.walkman.start);
-    this.pushEvent('pace_change', `Walkman ${dir === 'slow' ? '↓ slowing' : '↑ speeding'} to ${fmtBpm(lt.track.bpm)} BPM`);
+    this.playVoice(d === 'slow' ? 'slowing_beat' : 'speeding_beat', tx.walkman.start);
+    this.pushEvent(
+      'pace_change',
+      `Walkman ${d === 'slow' ? '↓ slowing' : '↑ speeding'} to ${fmtBpm(lt.track.bpm)} BPM${target != null ? ' (target)' : ''}`,
+    );
     return true;
+  }
+
+  // ------------------------------------------------------------ adaptive pool (Deezer import / adaptive playlist)
+  /**
+   * Replace the pool pick() draws from. New files are decoded first; the playing
+   * track and any planned transition keep going. Ignored if nothing decodes.
+   */
+  async setTracks(tracks: Track[]): Promise<void> {
+    const have = new Map(this.catalog.map((l) => [l.track.id, l]));
+    const fresh = await decodeTracks(tracks, new Set(have.keys()));
+    const byId = new Map(fresh.map((d) => [d.track.id, prepTrack(d)]));
+    const next: LoadedTrack[] = [];
+    for (const t of tracks) {
+      const l = have.get(t.id) ?? byId.get(t.id);
+      if (l) next.push(l);
+    }
+    if (!next.length) return;
+    this.catalog = next;
+    this.trackIds = next.map((l) => l.track.id);
+    this.lockPool();
+    this.pushEvent('start', `Playlist: ${next.length} tracks`);
+    this.state = { ...this.state, next: this.pending?.incoming.lt.track ?? this.predictNext()?.track ?? null };
+    this.emit();
+  }
+
+  /** Add tracks to the pool (ids already loaded are skipped). */
+  async addTracks(tracks: Track[]): Promise<void> {
+    const fresh = await decodeTracks(tracks, new Set(this.catalog.map((l) => l.track.id)));
+    if (!fresh.length) return;
+    this.catalog = [...this.catalog, ...fresh.map(prepTrack)];
+    if (this.trackIds) this.trackIds = this.catalog.map((l) => l.track.id);
+    this.lockPool();
+    this.pushEvent('start', `Playlist +${fresh.length} tracks (${this.catalog.length})`);
+    if (!this.pending) this.state = { ...this.state, next: this.predictNext()?.track ?? null };
+    this.emit();
+  }
+
+  /** After a manual pool change, stop the catalog.json poller from overwriting it. */
+  private lockPool() {
+    this.catalogSource = 'catalog';
+    this.catalogListed = this.catalog.length;
   }
 
   // ------------------------------------------------------------ scheduler
@@ -1130,7 +1322,7 @@ export class FouleeEngine implements Engine {
       if (end - now < TUNING.STEADY_BARS_LEFT * bar) {
         const mode: Mode = this.state.mode;
         const ref = last.inst.lt.track;
-        const target = mode === 'recup' ? TUNING.RECUP_TARGET_PACE : trackCadence(ref);
+        const target = mode === 'recup' ? TUNING.RECUP_TARGET_PACE : mode === 'run' && this.state.targetCadence != null ? this.state.targetCadence : trackCadence(ref);
         const lt = this.pick(target, mode, ref.id);
         this.planTransition(lt, 'steady');
       }
@@ -1279,11 +1471,16 @@ let current: FouleeEngine | null = null;
 let seq = 0;
 
 async function createEngine(opts: LoadEngineOptions): Promise<FouleeEngine> {
-  const [cat, voice] = await Promise.all([loadCatalog(opts.trackIds), loadVoice(opts.voiceUrl)]);
+  const [cat, voice, shared] = await Promise.all([
+    loadCatalog(opts.trackIds),
+    loadVoice(opts.voiceUrl),
+    loadSharedCountdown().catch(() => new Map<string, DecodedVoice>()),
+  ]);
   const engine = new FouleeEngine(cat.tracks, cat.source, cat.listed, voice.lines, voice.source, {
     ...opts,
     voiceLang: opts.voiceLang ?? voice.lang,
   });
+  engine.sharedCountdown = shared;
   (globalThis as unknown as { __foulee?: FouleeEngine }).__foulee = engine; // debug handle
   return engine;
 }

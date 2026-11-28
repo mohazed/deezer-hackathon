@@ -30,6 +30,9 @@ export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachN
   const target = targetCadence ?? s.targetCadence ?? null;
   const ready = !!engine;
   const live = ready && s.playing;
+  const paused = ready && !s.playing && s.paused === true;
+  /** a track is on screen: playing or paused on it */
+  const shown = live || paused;
   const own = useRunStats(live && !stats, s.pace);
   const run = stats ?? own;
   const [starting, setStarting] = useState(false);
@@ -37,10 +40,11 @@ export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachN
   const [liked, setLiked] = useState<Record<number, boolean>>({});
   const [drawer, setDrawer] = useState(false);
   const xfade = usePulseOnChange(s.current?.id, 1800);
-  const cd = countdownGlyph(s.voice);
+  // engine-driven glyph (in sync with what is heard, no flicker between counts); voice-based fallback for old engines
+  const cd = s.countdown !== undefined ? s.countdown : countdownGlyph(s.voice);
   const r = rev2(s);
   const walkman = live && r.transition === 'walkman';
-  const tint = useCoverTint(live ? s.current?.cover : null);
+  const tint = useCoverTint(shown ? s.current?.cover : null);
 
   // The engine enters sprint mode at the tap; the sprint track starts on "go".
   // Show "Décompte…" until the track changes (or 8 s pass, as a safety net).
@@ -75,7 +79,8 @@ export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachN
 
   // Status pill on the cover.
   let pill: { cls: string; text: string } | null = null;
-  if (live && !cd) {
+  if (paused) pill = { cls: 'off', text: 'En pause' };
+  else if (live && !cd) {
     if (s.mode === 'recup') pill = { cls: 'calm', text: 'Récupération' };
     else if (sprinting) pill = { cls: 'sprint', text: 'Sprint' };
     else if (warning) pill = { cls: 'warn', text: 'Tu perds le rythme' };
@@ -86,7 +91,7 @@ export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachN
   const voice = live && s.voice && s.voice.role !== 'countdown' ? s.voice : null;
   const musicCadence = bpm !== null && live ? bpm * r.stepsPerBeat : null;
   const goalPct = goal && goal.distanceKm > 0 ? Math.min(100, (run.km / goal.distanceKm) * 100) : null;
-  const trackPct = live && s.current ? Math.min(100, (s.positionSec / (s.current.duration || 30)) * 100) : 0;
+  const trackPct = shown && s.current ? Math.min(100, (s.positionSec / (s.current.duration || 30)) * 100) : 0;
   const isLiked = !!(s.current && liked[s.current.id]);
 
   return (
@@ -106,7 +111,7 @@ export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachN
         </header>
 
         <div className={`cover-box pl-cover${walkman ? ` walkman ${slowing ? 'slow' : 'fast'}` : ''}`}>
-          <Cover track={live ? s.current : null} className="cover" big />
+          <Cover track={shown ? s.current : null} className="cover" big />
           {walkman && (
             <>
               <div className="tracking" aria-hidden="true" />
@@ -128,16 +133,20 @@ export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachN
               <span>{voice.text}</span>
             </div>
           )}
-          {cd && <div className="cd">{cd}</div>}
+          {cd && live && (
+            <div className={`cd${cd === 'GO' ? ' go' : ''}`} key={cd} aria-live="assertive">
+              {cd}
+            </div>
+          )}
         </div>
 
         <div className="pl-np">
           <div className="pl-np-l">
             <div className="pl-np-t">
-              {live && s.current ? s.current.title : ready ? 'Prêt à courir' : 'Chargement de la musique…'}
+              {shown && s.current ? s.current.title : ready ? 'Prêt à courir' : 'Chargement de la musique…'}
             </div>
             <div className="pl-np-a">
-              {live && s.current
+              {shown && s.current
                 ? `${s.current.artist}${bpm !== null ? ` · ${bpm} BPM` : ''}`
                 : ready
                   ? 'La musique se cale sur ta foulée'
@@ -200,16 +209,16 @@ export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachN
           </button>
           <button
             className="pl-play"
-            aria-label={live ? 'Pause' : 'Lecture'}
+            aria-label={live ? 'Pause' : paused ? 'Reprendre la lecture' : 'Lecture'}
             disabled={!ready || starting}
-            onClick={() => (live ? engine?.stop() : void start())}
+            onClick={() => (live ? (engine?.pause ? engine.pause() : engine?.stop()) : void start())}
           >
             {live ? <Icon.pause /> : <Icon.play />}
           </button>
           <button
             className="pl-btn primary"
             aria-pressed={sprinting || sprintAsked || !!cd}
-            disabled={!live || sprinting}
+            disabled={!live || sprinting || !!cd}
             onClick={() => {
               setSprintFrom(s.current?.id ?? null);
               engine?.sprint();

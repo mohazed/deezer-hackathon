@@ -65,6 +65,8 @@ export const mockState: EngineState = {
   stepsPerBeat: 2,
   transition: 'none',
   targetCadence: 174,
+  countdown: null,
+  paused: false,
   events: [
     { t: 0.1, type: 'start', label: 'Start — 168 spm' },
     { t: 0.1, type: 'track_change', label: 'Track: Still D.R.E. — 84 BPM' },

@@ -1,5 +1,5 @@
 {
-  "voice": "say",
+  "voice": "kyutai",
   "variant": "coach-commentateur",
   "coach": "commentateur",
   "lang": "en",
@@ -9,266 +9,266 @@
       "role": "coach",
       "text": "And we are live! The music is locked to every single stride.",
       "file": "audio/coaches/commentateur/welcome.mp3",
-      "duration": 2.861
+      "duration": 5.435
     },
     {
       "id": "countdown_3",
       "role": "countdown",
       "text": "Three!",
       "file": "audio/coaches/commentateur/countdown_3.mp3",
-      "duration": 0.445
+      "duration": 0.495
     },
     {
       "id": "countdown_2",
       "role": "countdown",
       "text": "Two!",
       "file": "audio/coaches/commentateur/countdown_2.mp3",
-      "duration": 0.381
+      "duration": 0.641
     },
     {
       "id": "countdown_1",
       "role": "countdown",
       "text": "One!",
       "file": "audio/coaches/commentateur/countdown_1.mp3",
-      "duration": 0.365
+      "duration": 0.642
     },
     {
       "id": "countdown_go",
       "role": "countdown",
       "text": "Go!",
       "file": "audio/coaches/commentateur/countdown_go.mp3",
-      "duration": 0.38
+      "duration": 0.644
     },
     {
       "id": "sprint_end",
       "role": "coach",
       "text": "What a sprint! The crowd is on its feet! Now, a breather.",
       "file": "audio/coaches/commentateur/sprint_end.mp3",
-      "duration": 3.29
+      "duration": 5.356
     },
     {
       "id": "recup_start",
       "role": "coach",
       "text": "A tactical recovery here. Deep breaths, shoulders loose.",
       "file": "audio/coaches/commentateur/recup_start.mp3",
-      "duration": 3.437
+      "duration": 3.277
     },
     {
       "id": "recup_end",
       "role": "coach",
       "text": "And the athlete is back in the race!",
       "file": "audio/coaches/commentateur/recup_end.mp3",
-      "duration": 1.596
+      "duration": 2.566
     },
     {
       "id": "steady",
       "role": "coach",
       "text": "Beautifully consistent pace. Textbook running.",
       "file": "audio/coaches/commentateur/steady.mp3",
-      "duration": 2.584
+      "duration": 3.426
     },
     {
       "id": "rhythm_warning",
       "role": "coach",
       "text": "Oh, the rhythm is slipping! The DJ may have to slow things down.",
       "file": "audio/coaches/commentateur/rhythm_warning.mp3",
-      "duration": 3.512
+      "duration": 4.118
     },
     {
       "id": "back_on_beat",
       "role": "coach",
       "text": "And we're back on the beat! Superb recovery!",
       "file": "audio/coaches/commentateur/back_on_beat.mp3",
-      "duration": 2.329
+      "duration": 3.746
     },
     {
       "id": "slowing_beat",
       "role": "coach",
       "text": "The tempo drops. A cautious choice.",
       "file": "audio/coaches/commentateur/slowing_beat.mp3",
-      "duration": 2.186
+      "duration": 2.603
     },
     {
       "id": "speeding_beat",
       "role": "coach",
       "text": "Oh, they want more! The tempo goes up!",
       "file": "audio/coaches/commentateur/speeding_beat.mp3",
-      "duration": 2.281
+      "duration": 3.323
     },
     {
       "id": "gym_countdown",
       "role": "coach",
       "text": "Ten seconds to kick-off! The athlete takes position.",
       "file": "audio/coaches/commentateur/gym_countdown.mp3",
-      "duration": 2.851
+      "duration": 4.351
     },
     {
       "id": "gym_set_start",
       "role": "coach",
       "text": "And the set is underway!",
       "file": "audio/coaches/commentateur/gym_set_start.mp3",
-      "duration": 1.184
+      "duration": 1.589
     },
     {
       "id": "gym_set_end",
       "role": "coach",
       "text": "Set complete! A clean, controlled finish.",
       "file": "audio/coaches/commentateur/gym_set_end.mp3",
-      "duration": 2.659
+      "duration": 2.883
     },
     {
       "id": "gym_rest_start",
       "role": "coach",
       "text": "Half-time. Water, breathing, tactics.",
       "file": "audio/coaches/commentateur/gym_rest_start.mp3",
-      "duration": 2.833
+      "duration": 2.485
     },
     {
       "id": "gym_rest_nudge_1",
       "role": "coach",
       "text": "The crowd is waiting. Can our athlete go again?",
       "file": "audio/coaches/commentateur/gym_rest_nudge_1.mp3",
-      "duration": 2.575
+      "duration": 3.907
     },
     {
       "id": "gym_rest_nudge_2",
       "role": "coach",
       "text": "Replays show that last set was world class.",
       "file": "audio/coaches/commentateur/gym_rest_nudge_2.mp3",
-      "duration": 2.331
+      "duration": 2.596
     },
     {
       "id": "gym_rest_nudge_3",
       "role": "coach",
       "text": "Focus returning to the eyes. Something big is coming.",
       "file": "audio/coaches/commentateur/gym_rest_nudge_3.mp3",
-      "duration": 2.804
+      "duration": 3.133
     },
     {
       "id": "gym_rest_10s",
       "role": "coach",
       "text": "Ten seconds to the restart! Hold your breath, everyone.",
       "file": "audio/coaches/commentateur/gym_rest_10s.mp3",
-      "duration": 3.333
+      "duration": 3.163
     },
     {
       "id": "gym_exercise_done",
       "role": "coach",
       "text": "That exercise is in the books! On to the next round.",
       "file": "audio/coaches/commentateur/gym_exercise_done.mp3",
-      "duration": 2.775
+      "duration": 3.217
     },
     {
       "id": "gym_session_done",
       "role": "coach",
       "text": "Full time! What a performance! Standing ovation!",
       "file": "audio/coaches/commentateur/gym_session_done.mp3",
-      "duration": 3.032
+      "duration": 3.457
     },
     {
       "id": "gym_pause",
       "role": "coach",
       "text": "A short stoppage in play.",
       "file": "audio/coaches/commentateur/gym_pause.mp3",
-      "duration": 1.331
+      "duration": 1.814
     },
     {
       "id": "gym_resume",
       "role": "coach",
       "text": "And play resumes!",
       "file": "audio/coaches/commentateur/gym_resume.mp3",
-      "duration": 1.137
+      "duration": 1.608
     },
     {
       "id": "run_target_cadence",
       "role": "coach",
       "text": "The target is set. Can our runner hold it to the line?",
       "file": "audio/coaches/commentateur/run_target_cadence.mp3",
-      "duration": 2.708
+      "duration": 3.16
     },
     {
       "id": "run_target_cadence_150",
       "role": "coach",
       "text": "Target cadence, 150. Everything depends on holding it!",
       "file": "audio/coaches/commentateur/run_target_cadence_150.mp3",
-      "duration": 3.896
+      "duration": 3.128
     },
     {
       "id": "run_target_cadence_155",
       "role": "coach",
       "text": "Target cadence, 155. Everything depends on holding it!",
       "file": "audio/coaches/commentateur/run_target_cadence_155.mp3",
-      "duration": 4.114
+      "duration": 3.195
     },
     {
       "id": "run_target_cadence_160",
       "role": "coach",
       "text": "Target cadence, 160. Everything depends on holding it!",
       "file": "audio/coaches/commentateur/run_target_cadence_160.mp3",
-      "duration": 3.944
+      "duration": 3.253
     },
     {
       "id": "run_target_cadence_165",
       "role": "coach",
       "text": "Target cadence, 165. Everything depends on holding it!",
       "file": "audio/coaches/commentateur/run_target_cadence_165.mp3",
-      "duration": 4.22
+      "duration": 4.965
     },
     {
       "id": "run_target_cadence_170",
       "role": "coach",
       "text": "Target cadence, 170. Everything depends on holding it!",
       "file": "audio/coaches/commentateur/run_target_cadence_170.mp3",
-      "duration": 3.996
+      "duration": 3.234
     },
     {
       "id": "run_target_cadence_175",
       "role": "coach",
       "text": "Target cadence, 175. Everything depends on holding it!",
       "file": "audio/coaches/commentateur/run_target_cadence_175.mp3",
-      "duration": 4.238
+      "duration": 3.606
     },
     {
       "id": "run_target_cadence_180",
       "role": "coach",
       "text": "Target cadence, 180. Everything depends on holding it!",
       "file": "audio/coaches/commentateur/run_target_cadence_180.mp3",
-      "duration": 3.765
+      "duration": 3.134
     },
     {
       "id": "run_target_cadence_185",
       "role": "coach",
       "text": "Target cadence, 185. Everything depends on holding it!",
       "file": "audio/coaches/commentateur/run_target_cadence_185.mp3",
-      "duration": 4.018
+      "duration": 3.384
     },
     {
       "id": "run_target_cadence_190",
       "role": "coach",
       "text": "Target cadence, 190. Everything depends on holding it!",
       "file": "audio/coaches/commentateur/run_target_cadence_190.mp3",
-      "duration": 3.876
+      "duration": 3.292
     },
     {
       "id": "run_target_cadence_195",
       "role": "coach",
       "text": "Target cadence, 195. Everything depends on holding it!",
       "file": "audio/coaches/commentateur/run_target_cadence_195.mp3",
-      "duration": 4.145
+      "duration": 3.454
     },
     {
       "id": "pace_up",
       "role": "coach",
       "text": "Oh, they want more! The tempo goes up!",
       "file": "audio/coaches/commentateur/pace_up.mp3",
-      "duration": 2.281
+      "duration": 3.323
     },
     {
       "id": "pace_down",
       "role": "coach",
       "text": "The tempo drops. A cautious choice.",
       "file": "audio/coaches/commentateur/pace_down.mp3",
-      "duration": 2.186
+      "duration": 2.603
     },
     {
       "id": "artist_km5",

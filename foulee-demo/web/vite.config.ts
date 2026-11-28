@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { existsSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
 import { defineConfig, type Plugin, type ViteDevServer } from 'vite'
@@ -37,10 +38,46 @@ function send(res: ServerResponse, status: number, json: unknown) {
   res.end(JSON.stringify(json))
 }
 
+type DeezerHandler = (
+  req: { url: string; method?: string; headers?: Record<string, string | string[] | undefined> },
+  opts?: { readLocalPreview?: (id: number) => Promise<Uint8Array | null> },
+) => Promise<{ status: number; headers: Record<string, string>; body: Uint8Array | string } | null>
+
+// GET /api/deezer/* → web/server/deezer.ts (lane B): public Deezer API proxy + CORS-safe preview bytes.
+function deezerApi(server: ViteDevServer) {
+  const file = '/server/deezer.ts'
+  const publicDir = server.config.publicDir || join(server.config.root, 'public')
+  const readLocalPreview = async (id: number) => {
+    const p = join(publicDir, 'audio', 'tracks', `${id}.mp3`)
+    return existsSync(p) ? new Uint8Array(await readFile(p)) : null
+  }
+  return async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    const url = req.url ?? ''
+    if (!url.startsWith('/api/deezer')) return next()
+    let handle: DeezerHandler | undefined
+    try {
+      handle = (await server.ssrLoadModule(file)).default as DeezerHandler | undefined
+    } catch (e) {
+      server.config.logger.warn(`[foulee] ${file} not available: ${String(e).split('\n')[0]}`)
+    }
+    if (typeof handle !== 'function') return send(res, 501, { error: `${file} not available` })
+    try {
+      const out = await handle({ url, method: req.method, headers: req.headers }, { readLocalPreview })
+      if (!out) return next()
+      res.statusCode = out.status
+      for (const [k, v] of Object.entries(out.headers)) res.setHeader(k, v)
+      res.end(req.method === 'HEAD' ? undefined : out.body)
+    } catch (e) {
+      send(res, 500, { error: String(e) })
+    }
+  }
+}
+
 function devApi(): Plugin {
   return {
     name: 'foulee-dev-api',
     configureServer(server: ViteDevServer) {
+      server.middlewares.use(deezerApi(server))
       server.middlewares.use(async (req, res, next) => {
         const path = (req.url ?? '').split('?')[0]
         const file = ROUTES[path]

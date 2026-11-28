@@ -1,30 +1,17 @@
 // Pure helpers for the gym "stories" view: which page the session shows, exercise names, coach look.
 import type { GymProgram } from '../../session/types';
 import { type GymState, REST_BEEP_FROM_SEC, remainingSec } from '../machine';
+import { resolvePlan } from '../plan';
 
 /** 1 Exercice · 2 Série · 3 Repos · 4 Dix dernières secondes · 5 Le coach parle. */
 export type StoryPage = 1 | 2 | 3 | 4 | 5;
 export const STORY_PAGES = 5;
 
-export const DEFAULT_MUSCU_EXERCISES = ['Développé couché', 'Squat', 'Soulevé de terre', 'Tractions', 'Rowing', 'Fentes'];
-export const DEFAULT_HYROX_STATIONS = [
-  'SkiErg',
-  'Sled push',
-  'Sled pull',
-  'Burpee broad jumps',
-  'Rowing',
-  'Farmers carry',
-  'Sandbag lunges',
-  'Wall balls',
-];
+export { DEFAULT_HYROX_STATIONS, DEFAULT_MUSCU_EXERCISES } from '../plan';
 
-/** One name per exercise of the program: its own names if it has some, else the default list, then "Exercice N". */
+/** One name per exercise of the program (its plan, else the legacy count with default names). */
 export function exerciseNames(program: GymProgram): string[] {
-  const own = (program as GymProgram & { exerciseNames?: string[] }).exerciseNames;
-  const hyrox = program.style === 'hyrox';
-  const base = own?.length ? own : hyrox ? DEFAULT_HYROX_STATIONS : DEFAULT_MUSCU_EXERCISES;
-  const n = Math.max(1, program.exercises);
-  return Array.from({ length: n }, (_, i) => base[i] ?? `${hyrox ? 'Station' : 'Exercice'} ${i + 1}`);
+  return resolvePlan(program).map((e) => e.name);
 }
 
 /** Page for a (non paused) phase. */

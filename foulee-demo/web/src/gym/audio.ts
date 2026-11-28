@@ -2,6 +2,7 @@
 // Music goes through real HTMLAudioElements so iOS Safari routes the earbud buttons (Media Session) to the page.
 import type { Track } from '../engine/types';
 import { pickNext, restTracks, setTracks, startOffset } from './music';
+import { primeGymAudio, releaseGymAudio } from './unlock';
 import type { GymVoice } from './voice';
 
 const BASE = import.meta.env.BASE_URL ?? '/';
@@ -39,6 +40,7 @@ export class GymAudio {
   private timer: number | null = null;
   private speaking = 0;
   private unlocked = false;
+  private decksUnlocked = false;
   private deckMode: 'set' | 'rest' | null = null;
   onTrack: ((t: Track | null) => void) | null = null;
   onVoice: ((text: string | null) => void) | null = null;
@@ -75,6 +77,11 @@ export class GymAudio {
     this.restCursor = Math.floor(Math.random() * Math.max(1, this.restPool.length));
   }
 
+  /** Swap in the coach voice once it has loaded (the player exists from mount so the first tap can unlock it). */
+  setVoice(voice: GymVoice): void {
+    this.voice = voice;
+  }
+
   /** Extra tracks that can be forced by id (e.g. the surprise track) without joining the pools. */
   addTracks(extra: Track[]): void {
     extra.forEach((t) => this.byId.set(t.id, t));
@@ -82,19 +89,28 @@ export class GymAudio {
 
   /** Must run inside a user gesture (first Go tap). Unlocks the AudioContext and both <audio> decks. */
   unlock(): void {
+    primeGymAudio();
     void this.ctx.resume();
+    // Retried on every gesture until a deck really played (the first call may come from mount, outside a tap).
+    if (!this.decksUnlocked) {
+      const first = this.restPool[0] ?? this.setPool[0];
+      for (const d of this.decks) {
+        if (!d.el.src && first) d.el.src = url(first.file);
+        if (!d.el.paused) {
+          this.decksUnlocked = true;
+          continue;
+        }
+        d.el.play().then(
+          () => {
+            this.decksUnlocked = true;
+            if (d.track == null) d.el.pause();
+          },
+          () => {},
+        );
+      }
+    }
     if (this.unlocked) return;
     this.unlocked = true;
-    const first = this.restPool[0] ?? this.setPool[0];
-    for (const d of this.decks) {
-      if (!d.el.src && first) d.el.src = url(first.file);
-      d.el.play().then(
-        () => {
-          if (d.track == null) d.el.pause();
-        },
-        () => {},
-      );
-    }
     // A short silent buffer also unlocks Web Audio output on old iOS.
     const b = this.ctx.createBuffer(1, 1, 22050);
     const s = this.ctx.createBufferSource();
@@ -302,6 +318,7 @@ export class GymAudio {
       d.el.load();
     });
     if ('speechSynthesis' in window) speechSynthesis.cancel();
+    releaseGymAudio();
     void this.ctx.close().catch(() => {});
   }
 }

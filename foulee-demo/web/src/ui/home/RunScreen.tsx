@@ -1,7 +1,14 @@
 // Run session: the Lecteur on a per-session engine, plus stride calibration when a run goal is set.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Track } from '../../engine';
-import { calibrateStride, simulatedCalibration, targetCadenceFor } from '../../playlist';
+import {
+  adaptiveNext,
+  calibrateStride,
+  simulatedCalibration,
+  targetCadenceFor,
+  type AdaptiveMode,
+  type FouleeTrack,
+} from '../../playlist';
 import { Lecteur } from '../Lecteur';
 import { setTargetCadence, useEngine, useEngineState, useRunStats } from '../hooks';
 import { fmtTime } from '../format';
@@ -37,7 +44,8 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
   );
   const { engine, error } = useEngine(opts);
   const s = useEngineState(engine);
-  const stats = useRunStats(s.playing, s.pace);
+  // mockState reports playing: true while the engine loads: only count time once the real engine plays.
+  const stats = useRunStats(!!engine && s.playing, s.pace);
   const [played, setPlayed] = useState<number[]>([]);
   const [target, setTarget] = useState<{ cadence: number; strideM: number } | null>(null);
   const calibrating = !!goal && !target;
@@ -55,6 +63,59 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
     if (s.playing) setPlayed((p) => addOnce(p, s.current?.id));
   }, [s.playing, s.current?.id]);
 
+  // Imported / searched Deezer tracks are not in catalog.json: hand them to the engine once it is up.
+  const pool = useRef<Track[]>(session.tracks);
+  const [extraTracks, setExtraTracks] = useState<Track[]>([]);
+  useEffect(() => {
+    if (!engine) return;
+    void engine.addTracks?.(session.tracks);
+  }, [engine, session.tracks]);
+
+  // Adaptive playlist: when the wanted cadence changes (goal set, sprint, récup), look for a gap in the
+  // pool and fill it from Deezer (searched + analysed in the browser). The French label goes on screen.
+  const [adapt, setAdapt] = useState<string | null>(null);
+  const adaptSeq = useRef(0);
+  const runAdaptive = (mode: AdaptiveMode, targetCadence: number | null) => {
+    if (!engine) return;
+    const my = ++adaptSeq.current;
+    const st = engine.getState();
+    adaptiveNext(
+      {
+        mode,
+        cadence: st.pace,
+        targetCadence,
+        pool: pool.current as FouleeTrack[],
+        currentId: st.current?.id ?? null,
+        recentIds: played,
+        prefs: session.config.music,
+        elapsedSec: stats.elapsed,
+      },
+      { maxAnalyse: 6, enough: 2 },
+    ).then(
+      (r) => {
+        if (my !== adaptSeq.current) return;
+        if (r.added.length) {
+          pool.current = [...pool.current, ...r.added];
+          setExtraTracks((x) => [...x, ...r.added]);
+          void engine.addTracks?.(r.added);
+        }
+        setAdapt(r.label);
+      },
+      () => undefined, // offline: keep the current pool
+    );
+  };
+  useEffect(() => {
+    if (!adapt) return;
+    const id = setTimeout(() => setAdapt(null), 9000);
+    return () => clearTimeout(id);
+  }, [adapt]);
+  const lastMode = useRef(s.mode);
+  useEffect(() => {
+    if (s.mode === lastMode.current) return;
+    lastMode.current = s.mode;
+    if (s.mode === 'recup' || s.mode === 'sprint') runAdaptive(s.mode, target?.cadence ?? null);
+  });
+
   const done = useRef(false);
   const calibrate = () => {
     if (!goal || done.current) return;
@@ -65,6 +126,7 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
     // Simulated runner: settle on the target so the engine doesn't fire a mismatch warning straight away.
     engine?.setPace(cadence);
     setTarget({ cadence, strideM });
+    runAdaptive('run', cadence);
   };
   const lastTap = useRef(0);
   const secretTap = () => {
@@ -78,7 +140,7 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
 
   const finish = () => {
     engine?.stop();
-    const byId = new Map(session.tracks.map((t) => [t.id, t]));
+    const byId = new Map([...session.tracks, ...extraTracks].map((t) => [t.id, t]));
     onFinish({
       mode: 'run',
       durationSec: stats.elapsed,
@@ -102,7 +164,13 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
   }
 
   const pace = targetPaceMinPerKm(goal);
-  const top = goal ? (
+  const adaptPill = adapt ? (
+    <div className="radapt" role="status">
+      <span className="radapt-b">Playlist adaptative</span>
+      <span>{adapt}</span>
+    </div>
+  ) : null;
+  const goalTop = goal ? (
     calibrating ? (
       // Hidden shortcut kept: double-tap the card to finish calibration now (also in the demo drawer).
       <div className="rcal" onPointerUp={secretTap}>
@@ -129,6 +197,13 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
       </div>
     ) : null
   ) : null;
+  const top =
+    goalTop || adaptPill ? (
+      <>
+        {goalTop}
+        {adaptPill}
+      </>
+    ) : null;
 
   return (
     <Lecteur

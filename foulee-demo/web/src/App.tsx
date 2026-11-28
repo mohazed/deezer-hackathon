@@ -7,6 +7,7 @@ import { Home } from './ui/home/Home';
 import { DEFAULT_DRAFT, Entry, type EntryDraft, type Session } from './ui/home/Entry';
 import { CoachSettings } from './ui/home/CoachSettings';
 import { RunScreen, type SummaryData } from './ui/home/RunScreen';
+import { useRunRecorder, type RunSample, type SessionSummary } from './stats';
 import { GymScreen } from './ui/home/GymScreen';
 import { Summary } from './ui/home/Summary';
 import { DEFAULT_COACH_ID } from './coach';
@@ -20,7 +21,7 @@ type Screen =
   | { name: 'coaches' }
   | { name: 'run'; session: Session }
   | { name: 'gym'; session: Session }
-  | { name: 'summary'; data: SummaryData };
+  | { name: 'summary'; data: SessionSummary };
 
 function LegacyLecteur() {
   const { engine, error } = useEngine();
@@ -42,6 +43,12 @@ export default function App() {
   const [draft, setDraft] = useState<EntryDraft>(DEFAULT_DRAFT);
   const [coachPrefs, setCoachPrefs] = useState<CoachPrefs>(() => loadCoachPrefs(DEFAULT_COACH_ID));
   useEffect(() => saveCoachPrefs(coachPrefs), [coachPrefs]);
+  // Cadence samples for the run summary (RunScreen keeps its engine private; see stats/recorder.ts).
+  const recorded = useRunRecorder(screen.name === 'run');
+  const finishRun = (data: SummaryData) => {
+    const own = (data as SummaryData & { samples?: RunSample[] }).samples;
+    setScreen({ name: 'summary', data: { ...data, samples: own?.length ? own : [...recorded.current] } });
+  };
 
   const setScreen = (s: Screen) => {
     setScreenRaw(s);
@@ -75,10 +82,16 @@ export default function App() {
     case 'coaches':
       return <CoachSettings coachPrefs={coachPrefs} onCoachPrefs={setCoachPrefs} onBack={() => setScreen({ name: 'entry' })} />;
     case 'run':
-      return <RunScreen session={screen.session} onFinish={(data) => setScreen({ name: 'summary', data })} />;
+      return <RunScreen session={screen.session} onFinish={finishRun} />;
     case 'gym':
       return <GymScreen session={screen.session} onFinish={(data) => setScreen({ name: 'summary', data })} />;
     case 'summary':
-      return <Summary data={screen.data} onHome={() => setScreen({ name: 'home' })} />;
+      return (
+        <Summary
+          data={screen.data}
+          onHome={() => setScreen({ name: 'home' })}
+          onAgain={() => setScreen({ name: 'entry' })}
+        />
+      );
   }
 }
