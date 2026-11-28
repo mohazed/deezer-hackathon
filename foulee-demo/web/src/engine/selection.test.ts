@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+import { isMatched, matchRatio, pickTrack, stepsOf, targetBpmForPace, tempoError, trackCadence, trackMatches } from './selection';
+import type { Track } from './types';
+
+let nextId = 1;
+function tr(bpm: number, extra: Partial<Track> = {}): Track {
+  return {
+    id: nextId++,
+    title: `T${bpm}`,
+    artist: 'A',
+    cover: '',
+    file: '',
+    duration: 30,
+    bpm,
+    beats: [],
+    downbeats: [],
+    hookStart: 12,
+    energy: 0.5,
+    calm: false,
+    ...extra,
+  };
+}
+
+describe('tempo helpers', () => {
+  it('target bpm is half the pace', () => {
+    expect(targetBpmForPace(172)).toBe(86);
+  });
+  it('matchRatio and isMatched', () => {
+    expect(matchRatio(172, 86)).toBeCloseTo(1);
+    expect(isMatched(172, 86)).toBe(true);
+    expect(isMatched(172, 89)).toBe(true); // 178 vs 172 = 3.5 %
+    expect(isMatched(172, 90)).toBe(false); // 180 vs 172 = 4.65 %
+    expect(tempoError(90, 86)).toBeCloseTo(4 / 86);
+  });
+});
+
+describe('pickTrack', () => {
+  const catalog = [
+    tr(72, { calm: true, energy: 0.1 }),
+    tr(74, { energy: 0.6 }),
+    tr(78),
+    tr(84, { energy: 0.4 }),
+    tr(86, { energy: 0.5 }),
+    tr(87, { energy: 0.9 }),
+    tr(85, { energy: 0.3 }),
+    tr(93),
+    tr(98),
+  ];
+  const byBpm = (b: number) => catalog.find((t) => t.bpm === b)!;
+
+  it('returns null on empty catalog', () => {
+    expect(pickTrack([], { targetPace: 172, mode: 'run' })).toBeNull();
+  });
+
+  it('picks within ±4 % and closest tempo', () => {
+    const t = pickTrack(catalog, { targetPace: 172, mode: 'run' })!;
+    expect(Math.abs(t.bpm - 86) / 86).toBeLessThanOrEqual(0.04);
+    expect(t.bpm).toBe(86);
+  });
+
+  it('avoids recently played tracks', () => {
+    const t = pickTrack(catalog, { targetPace: 172, mode: 'run', recent: [byBpm(86).id] })!;
+    expect(t.id).not.toBe(byBpm(86).id);
+    expect([85, 87]).toContain(t.bpm);
+  });
+
+  it('only remembers the last 4', () => {
+    const recent = [byBpm(86).id, byBpm(98).id, byBpm(93).id, byBpm(78).id, byBpm(72).id];
+    const t = pickTrack(catalog, { targetPace: 172, mode: 'run', recent })!;
+    expect(t.bpm).toBe(86); // 86 is 5th most recent → allowed again
+  });
+
+  it('honours excludeId', () => {
+    const t = pickTrack(catalog, { targetPace: 172, mode: 'run', excludeId: byBpm(86).id })!;
+    expect(t.id).not.toBe(byBpm(86).id);
+  });
+
+  it('falls back to closest tempo when nothing is in range', () => {
+    const t = pickTrack(catalog, { targetPace: 220, mode: 'run' })!;
+    expect(t.bpm).toBe(98);
+  });
+
+  it('recup prefers calm tracks near 70–75', () => {
+    const t = pickTrack(catalog, { targetPace: 145, mode: 'recup' })!;
+    expect(t.calm).toBe(true);
+    expect(t.bpm).toBe(72);
+  });
+
+  it('sprint prefers highest energy at or slightly above target', () => {
+    const t = pickTrack(catalog, { targetPace: 172, mode: 'sprint' })!;
+    expect(t.bpm).toBe(87);
+    expect(t.energy).toBe(0.9);
+  });
+
+  it('sprint penalises tracks below target', () => {
+    const cat = [tr(84, { energy: 0.8 }), tr(87, { energy: 0.7 })];
+    expect(pickTrack(cat, { targetPace: 172, mode: 'sprint' })!.bpm).toBe(87);
+  });
+
+  it('single-track catalog still returns that track even if excluded', () => {
+    const only = [tr(80)];
+    expect(pickTrack(only, { targetPace: 160, mode: 'run', excludeId: only[0].id })).toBe(only[0]);
+  });
+
+  it('full-time tracks (stepsPerBeat 1) match pace = bpm', () => {
+    const cat = [tr(86, { energy: 0.5 }), tr(172, { stepsPerBeat: 1, energy: 0.6 }), tr(120, { stepsPerBeat: 1 })];
+    // both 86×2 and 172×1 are perfect for 172 spm; the half-time 86 has the lower id → tie-break, so exclude it
+    const t = pickTrack(cat, { targetPace: 172, mode: 'run', excludeId: cat[0].id })!;
+    expect(t.bpm).toBe(172);
+    // a 120 BPM full-time track is 120 spm, never treated as 240
+    expect(pickTrack(cat, { targetPace: 124, mode: 'run' })!.bpm).toBe(120);
+  });
+
+  it('half-time 120 BPM-ish track is not picked for 120 spm when stepsPerBeat = 2', () => {
+    const cat = [tr(120), tr(61)];
+    expect(pickTrack(cat, { targetPace: 122, mode: 'run' })!.bpm).toBe(61);
+  });
+});
+
+describe('stepsPerBeat helpers', () => {
+  it('defaults to 2', () => {
+    expect(stepsOf({})).toBe(2);
+    expect(stepsOf({ stepsPerBeat: 1 })).toBe(1);
+    expect(stepsOf(null)).toBe(2);
+  });
+  it('cadence and matching use stepsPerBeat', () => {
+    expect(trackCadence({ bpm: 86 })).toBe(172);
+    expect(trackCadence({ bpm: 172, stepsPerBeat: 1 })).toBe(172);
+    expect(trackMatches(172, { bpm: 170, stepsPerBeat: 1 })).toBe(true);
+    expect(trackMatches(172, { bpm: 170, stepsPerBeat: 2 })).toBe(false);
+    expect(matchRatio(172, 172, 1)).toBeCloseTo(1);
+    expect(targetBpmForPace(172, 1)).toBe(172);
+  });
+});

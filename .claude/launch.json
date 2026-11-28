@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "foulee-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "foulee-demo/web", "run", "dev", "--", "--port", "5173", "--strictPort"],
+      "port": 5173
+    },
+    {
+      "name": "foulee-phone",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "foulee-demo/web", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5174", "--strictPort"],
+      "port": 5174
+    }
+  ]
+}

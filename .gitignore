@@ -1,0 +1,19 @@
+.DS_Store
+__pycache__/
+*.pyc
+.claude/settings.local.json
+
+# dependencies and builds
+node_modules/
+dist/
+.venv/
+.venv-*/
+
+# large or regenerable pipeline / voice data
+foulee-demo/pipeline/cache/
+foulee-demo/pipeline/checks/
+foulee-demo/voice/raw/
+foulee-demo/voice/refs/
+
+# Deezer previews are copyrighted: fetch them with pipeline/get_previews.py
+foulee-demo/web/public/audio/tracks/
