@@ -13,7 +13,7 @@ import {
   totalPlanSets,
   withPlan,
 } from './plan';
-import { type SavedProgram, TEMPLATES, deleteSavedProgram, loadSavedPrograms, programFromTemplate, saveProgram } from './templates';
+import { type SavedProgram, deleteSavedProgram, loadSavedPrograms, saveProgram } from './templates';
 import { exColor } from './colors';
 import './gym.css';
 
@@ -455,21 +455,6 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
           <option key={n} value={n} />
         ))}
       </datalist>
-
-      <div className="gym-chips gym-tpl-row" role="radiogroup" aria-label="Programmes prêts">
-        {TEMPLATES.filter((t) => t.id !== 'custom').map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="radio"
-            aria-checked={activeTpl === t.id}
-            className={`gym-chip${activeTpl === t.id ? ' on' : ''}`}
-            onClick={() => applyProgram(programFromTemplate(t.id), t.name)}
-          >
-            {t.name}
-          </button>
-        ))}
-      </div>
 
       {saved.length > 0 && (
         <>
