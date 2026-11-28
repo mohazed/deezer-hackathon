@@ -1,10 +1,12 @@
-// Run programme as a sequencer track (DA Cadence): ready-made sessions on top, the session drawn as a row of
-// steps (width = time, height = pace), tap a step to tune it with big − / + controls. No typing needed.
-import { useState } from 'react';
+// Run setup, hybrid of the design board: "Séances prêtes" tiles from variant 2 (Natif + identité Cadence),
+// then variant 3's "Réglages" list (Natif immersif). The session is drawn as a thin track (width = time,
+// height = pace); tap a step or a row to open its − / + steppers. No typing needed.
+import { useState, type ReactNode } from 'react';
+import { IconChevron } from './icons';
+import '../run-setup.css';
 import { estimatedRunSeconds, RUN_PROGRAM_LIMITS, runPhases } from '../../session/runProgram';
 import type { RunIntervalGroup, RunProgram } from '../../session/types';
 
-type Sel = 'warmup' | 'cooldown' | number; // number = group id
 
 /** km/h for a pace in seconds per km (presets are written in runner paces: 300 = 5:00 /km). */
 const kmh = (secPerKm: number) => 3600 / secPerKm;
@@ -41,7 +43,6 @@ const fmtDur = (s: number) => {
   if (s >= 3600) return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
   return r ? `${m}:${String(r).padStart(2, '0')}` : `${m} min`;
 };
-const fmtShort = (s: number) => (s % 60 === 0 ? `${s / 60}′` : `${Math.floor(s / 60)}′${String(s % 60).padStart(2, '0')}`);
 const paceSec = (kmh?: number) => (kmh ? Math.round(3600 / kmh) : 0);
 const fmtPace = (kmh?: number) => {
   const p = paceSec(kmh);
@@ -51,15 +52,8 @@ const fmtKm = (km: number) => `${km.toLocaleString('fr-FR', { maximumFractionDig
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const snap = (v: number, step: number) => Math.round(v / step) * step;
 
-function groupSummary(gr: RunIntervalGroup): string {
-  const work = gr.effortUnit === 'distance' ? fmtKm(gr.effortKm ?? 0) : fmtShort(gr.effortSec);
-  const reps = gr.repeats > 1 ? `${gr.repeats} × ` : '';
-  const rec = gr.recoverySec > 0 ? ` · récup ${fmtShort(gr.recoverySec)}` : '';
-  return `${reps}${work} à ${fmtPace(gr.effortSpeedKmh)}${rec}`;
-}
-
 // ------------------------------------------------------------------ pieces
-/** Big − value + control. */
+/** One − value + row inside an opened setting. */
 function Stepper({ label, value, onDec, onInc, decDisabled, incDisabled }: {
   label: string;
   value: string;
@@ -69,14 +63,28 @@ function Stepper({ label, value, onDec, onInc, decDisabled, incDisabled }: {
   incDisabled?: boolean;
 }) {
   return (
-    <div className="rp-step" role="group" aria-label={label}>
-      <span className="rp-step-l">{label}</span>
-      <div className="rp-step-c">
-        <button type="button" aria-label={`${label} : moins`} onClick={onDec} disabled={decDisabled}>−</button>
-        <output className="rp-step-v tnum" aria-live="polite">{value}</output>
-        <button type="button" aria-label={`${label} : plus`} onClick={onInc} disabled={incDisabled}>+</button>
-      </div>
+    <div className="rs-step" role="group" aria-label={label}>
+      <span className="rs-step-l">{label}</span>
+      <Stp label={label} value={value} onDec={onDec} onInc={onInc} decDisabled={decDisabled} incDisabled={incDisabled} />
     </div>
+  );
+}
+
+/** Round − / + pair around a value (board `.stp`). */
+function Stp({ label, value, onDec, onInc, decDisabled, incDisabled }: {
+  label: string;
+  value: string;
+  onDec: () => void;
+  onInc: () => void;
+  decDisabled?: boolean;
+  incDisabled?: boolean;
+}) {
+  return (
+    <span className="rs-stp">
+      <button type="button" aria-label={`${label} : moins`} onClick={onDec} disabled={decDisabled}>−</button>
+      <output className="tnum" aria-live="polite">{value}</output>
+      <button type="button" aria-label={`${label} : plus`} onClick={onInc} disabled={incDisabled}>+</button>
+    </span>
   );
 }
 
@@ -101,6 +109,27 @@ function PaceStepper({ kmh, onChange }: { kmh?: number; onChange: (kmh: number) 
   );
 }
 
+/** A settings row (board `.list li`): label, optional sub-line, value + chevron; tap opens its steppers. */
+function Row({ id, label, sub, value, open, onToggle, children }: {
+  id: string;
+  label: string;
+  sub?: string;
+  value: string;
+  open: boolean;
+  onToggle: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <li className={`rs-li${open ? ' open' : ''}`}>
+      <button type="button" className="rs-row" aria-expanded={open} aria-controls={`rs-${id}`} onClick={onToggle}>
+        <span className="rs-l">{label}{sub && <small>{sub}</small>}</span>
+        <span className="rs-v tnum">{value}<IconChevron /></span>
+      </button>
+      {open && <div className="rs-panel" id={`rs-${id}`}>{children}</div>}
+    </li>
+  );
+}
+
 /** Same session (ignores ids and key order; warm-up / cool-down pace only counts when they are on). */
 function sameProgram(a: RunProgram, b: RunProgram): boolean {
   const gk = (x: RunIntervalGroup) =>
@@ -111,6 +140,9 @@ function sameProgram(a: RunProgram, b: RunProgram): boolean {
 }
 
 // ------------------------------------------------------------------ editor
+/** Which setting is open: warm-up, cool-down, a block's effort (`e<id>`) or its recovery (`r<id>`). */
+type Open = 'warmup' | 'cooldown' | `e${number}` | `r${number}` | null;
+
 export function RunProgramEditor({ value, onChange }: { value: RunProgram; onChange: (program: RunProgram) => void }) {
   const limits = RUN_PROGRAM_LIMITS;
   const { groups } = value;
@@ -118,26 +150,36 @@ export function RunProgramEditor({ value, onChange }: { value: RunProgram; onCha
   const total = estimatedRunSeconds(phases);
   const km = phases.reduce((s, ph) => s + (ph.unit === 'distance' ? ph.amount : ((ph.speedKmh ?? 0) * ph.amount) / 3600), 0);
   const estimated = phases.some((ph) => ph.unit === 'distance');
-  const [sel, setSel] = useState<Sel>(groups[0]?.id ?? 'warmup');
+  const [open, setOpen] = useState<Open>(null);
   const preset = RUN_PRESETS.find((p) => sameProgram(p.program, value))?.id ?? null;
   const update = (id: number, patch: Partial<RunIntervalGroup>) =>
     onChange({ ...value, groups: groups.map((gr) => (gr.id === id ? { ...gr, ...patch } : gr)) });
-  const selGroup = typeof sel === 'number' ? groups.find((gr) => gr.id === sel) : undefined;
-  const selIndex = selGroup ? groups.indexOf(selGroup) : -1;
-  const isSel = (s: Sel) => sel === s || (typeof s === 'number' && !selGroup && s === groups[0]?.id);
+  const toggle = (k: Exclude<Open, null>) => setOpen((o) => (o === k ? null : k));
+  // Opening an empty warm-up / cool-down switches it on with a sensible length (as the old "+" chips did).
+  const openEnd = (which: 'warmup' | 'cooldown') => {
+    const sec = which === 'warmup' ? value.warmupSec : value.cooldownSec;
+    if (open !== which && sec === 0) onChange(which === 'warmup' ? { ...value, warmupSec: 600 } : { ...value, cooldownSec: 300 });
+    toggle(which);
+  };
 
   const addGroup = () => {
     const id = Math.max(...groups.map((gr) => gr.id), 0) + 1;
     const last = groups[groups.length - 1];
     onChange({ ...value, groups: [...groups, g(id, { effortSec: last?.effortSec ?? 300, effortSpeedKmh: last?.effortSpeedKmh ?? 11, recoverySec: last?.recoverySec || 60 })] });
-    setSel(id);
+    setOpen(`e${id}`);
   };
 
-  return (
-    <section className="rp" aria-labelledby="rp-title">
-      <h2 id="rp-title" className="rp-h">Ta course</h2>
+  const summary = phases.length
+    ? `${estimated ? '≈ ' : ''}${fmtDur(Math.round(total))}${km > 0 ? `, ≈ ${fmtKm(Math.round(km * 10) / 10)}` : ''}`
+    : '';
 
-      <div className="rp-presets" role="radiogroup" aria-label="Séances prêtes">
+  return (
+    <section className="rp rs" aria-labelledby="rp-title">
+      <div className="rs-sh">
+        <h2 id="rp-title">Séances prêtes</h2>
+      </div>
+
+      <div className="rp-presets rs-presets" role="radiogroup" aria-label="Séances prêtes">
         {RUN_PRESETS.map((p) => (
           <button
             key={p.id}
@@ -147,7 +189,7 @@ export function RunProgramEditor({ value, onChange }: { value: RunProgram; onCha
             className="rp-preset"
             onClick={() => {
               onChange(structuredClone(p.program));
-              setSel(p.program.groups[0].id);
+              setOpen(null);
             }}
           >
             <span className="rp-preset-c" style={{ background: p.from }}>
@@ -159,129 +201,119 @@ export function RunProgramEditor({ value, onChange }: { value: RunProgram; onCha
         ))}
       </div>
 
-      {/* the session as a sequencer track */}
-      <div className="rp-track-card">
-        <div className="rp-total tnum">
-          <b>{phases.length ? `${estimated ? '≈ ' : ''}${fmtDur(Math.round(total))}` : '—'}</b>
-          <span>{km > 0 ? `≈ ${fmtKm(Math.round(km * 10) / 10)}` : ''}</span>
-        </div>
-        <div className="rp-track" role="listbox" aria-label="Étapes de la séance">
-          {phases.map((ph, i) => {
-            const sec = ph.unit === 'time' ? ph.amount : (3600 * ph.amount) / (ph.speedKmh || 10);
-            const owner: Sel = ph.kind === 'warmup' ? 'warmup' : ph.kind === 'cooldown' ? 'cooldown' : groups[(ph.round?.group ?? 1) - 1].id;
-            const h = ph.kind === 'recovery' ? 18 : clamp(((ph.speedKmh ?? 8) - 6) / 10, 0.22, 1) * 100;
-            // Deezer purple for the efforts (height = pace), greys for the easy parts
-            const color = ph.kind === 'effort' ? '#A238FF' : ph.kind === 'recovery' ? '#4A4458' : '#7A7289';
-            return (
-              <button
-                key={i}
-                type="button"
-                role="option"
-                aria-selected={isSel(owner)}
-                aria-label={`${ph.kind === 'effort' ? 'Course' : ph.kind === 'recovery' ? 'Récupération' : ph.kind === 'warmup' ? 'Échauffement' : 'Retour au calme'} ${fmtDur(Math.round(sec))}`}
-                className={`rp-pad k-${ph.kind}${isSel(owner) ? ' on' : ''}`}
-                style={{ flexGrow: Math.max(sec, 20), ['--pad' as string]: color }}
-                onClick={() => setSel(owner)}
-              >
-                <i style={{ height: `${h}%` }} />
-              </button>
-            );
-          })}
-        </div>
-        <div className="rp-legend">
-          <button type="button" className={`rp-chip${value.warmupSec > 0 ? ' set' : ''}${sel === 'warmup' ? ' on' : ''}`} onClick={() => {
-            if (value.warmupSec === 0) onChange({ ...value, warmupSec: 600 });
-            setSel('warmup');
-          }}>
-            {value.warmupSec > 0 ? `Échauffement ${fmtShort(value.warmupSec)}` : '+ Échauffement'}
-          </button>
-          {groups.map((gr, i) => (
-            <button key={gr.id} type="button" className={`rp-chip set k-effort${isSel(gr.id) ? ' on' : ''}`} onClick={() => setSel(gr.id)}>
-              {groups.length > 1 ? `Bloc ${i + 1}` : 'Course'}
-            </button>
-          ))}
-          {groups.length < limits.groups && (
-            <button type="button" className="rp-chip" onClick={addGroup}>+ Bloc</button>
-          )}
-          <button type="button" className={`rp-chip${value.cooldownSec > 0 ? ' set' : ''}${sel === 'cooldown' ? ' on' : ''}`} onClick={() => {
-            if (value.cooldownSec === 0) onChange({ ...value, cooldownSec: 300 });
-            setSel('cooldown');
-          }}>
-            {value.cooldownSec > 0 ? `Retour au calme ${fmtShort(value.cooldownSec)}` : '+ Retour au calme'}
-          </button>
-        </div>
+      <div className="rs-sh">
+        <h2>Réglages</h2>
+        <small className="tnum">{summary}</small>
       </div>
 
-      {/* tune the selected step */}
-      <div className="rp-panel" key={String(sel)}>
-        {sel === 'warmup' || sel === 'cooldown' ? (
-          <>
-            <div className="rp-panel-h">
-              <b>{sel === 'warmup' ? 'Échauffement' : 'Retour au calme'}</b>
-              {(sel === 'warmup' ? value.warmupSec : value.cooldownSec) > 0 && (
-                <button type="button" className="rp-link" onClick={() => {
-                  onChange(sel === 'warmup' ? { ...value, warmupSec: 0 } : { ...value, cooldownSec: 0 });
-                  setSel(groups[0].id);
-                }}>Retirer</button>
-              )}
-            </div>
-            <div className="rp-steps">
-              <DurationStepper label="Durée" sec={sel === 'warmup' ? value.warmupSec : value.cooldownSec} min={0}
-                max={sel === 'warmup' ? limits.warmupSec : limits.cooldownSec}
-                onChange={(s) => onChange(sel === 'warmup' ? { ...value, warmupSec: s } : { ...value, cooldownSec: s })} />
-              <PaceStepper kmh={sel === 'warmup' ? value.warmupSpeedKmh : value.cooldownSpeedKmh}
-                onChange={(k) => onChange(sel === 'warmup' ? { ...value, warmupSpeedKmh: k } : { ...value, cooldownSpeedKmh: k })} />
-            </div>
-          </>
-        ) : (
-          (() => {
-            const gr = selGroup ?? groups[0];
-            const i = selIndex >= 0 ? selIndex : 0;
-            const dist = gr.effortUnit === 'distance';
-            return (
-              <>
-                <div className="rp-panel-h">
-                  <b>{groups.length > 1 ? `Bloc ${i + 1}` : 'Course'}</b>
-                  <span className="rp-sum">{groupSummary(gr)}</span>
-                </div>
-                <div className="rp-seg" role="radiogroup" aria-label="Le bloc se termine">
-                  <button type="button" role="radio" aria-checked={!dist} onClick={() => update(gr.id, { effortUnit: 'time' })}>Au temps</button>
-                  <button type="button" role="radio" aria-checked={dist} onClick={() => update(gr.id, { effortUnit: 'distance', effortKm: gr.effortKm ?? 1 })}>À la distance</button>
-                </div>
-                <div className="rp-steps">
-                  {dist ? (
-                    <Stepper
-                      label="Distance"
-                      value={fmtKm(gr.effortKm ?? 1)}
-                      onDec={() => update(gr.id, { effortKm: clamp(Math.round(((gr.effortKm ?? 1) - ((gr.effortKm ?? 1) <= 2 ? 0.1 : 0.5)) * 10) / 10, 0.1, limits.effortKm) })}
-                      onInc={() => update(gr.id, { effortKm: clamp(Math.round(((gr.effortKm ?? 1) + ((gr.effortKm ?? 1) < 2 ? 0.1 : 0.5)) * 10) / 10, 0.1, limits.effortKm) })}
-                      decDisabled={(gr.effortKm ?? 1) <= 0.1}
-                    />
-                  ) : (
-                    <DurationStepper label="Effort" sec={gr.effortSec} min={15} max={limits.effortSec} onChange={(effortSec) => update(gr.id, { effortSec })} />
-                  )}
-                  <PaceStepper kmh={gr.effortSpeedKmh} onChange={(effortSpeedKmh) => update(gr.id, { effortSpeedKmh })} />
-                  <Stepper
-                    label="Répétitions"
-                    value={`× ${gr.repeats}`}
-                    onDec={() => update(gr.id, { repeats: clamp(gr.repeats - 1, 1, limits.repeats) })}
-                    onInc={() => update(gr.id, { repeats: clamp(gr.repeats + 1, 1, limits.repeats) })}
-                    decDisabled={gr.repeats <= 1}
-                    incDisabled={gr.repeats >= limits.repeats}
-                  />
-                  <DurationStepper label="Récup" sec={gr.recoverySec} min={0} max={limits.recoverySec} onChange={(recoverySec) => update(gr.id, { recoverySec })} />
-                </div>
-                {groups.length > 1 && (
-                  <button type="button" className="rp-link danger" onClick={() => {
-                    onChange({ ...value, groups: groups.filter(({ id }) => id !== gr.id) });
-                    setSel(groups.find(({ id }) => id !== gr.id)!.id);
-                  }}>Supprimer ce bloc</button>
-                )}
-              </>
-            );
-          })()
-        )}
+      {/* the session as a thin sequencer track: tap a step to open its setting */}
+      <div className="rs-track" role="listbox" aria-label="Étapes de la séance">
+        {phases.map((ph, i) => {
+          const sec = ph.unit === 'time' ? ph.amount : (3600 * ph.amount) / (ph.speedKmh || 10);
+          const gid = groups[(ph.round?.group ?? 1) - 1]?.id ?? 0;
+          const owner: Exclude<Open, null> =
+            ph.kind === 'warmup' ? 'warmup' : ph.kind === 'cooldown' ? 'cooldown' : ph.kind === 'recovery' ? `r${gid}` : `e${gid}`;
+          const h = ph.kind === 'recovery' ? 30 : clamp(((ph.speedKmh ?? 8) - 6) / 10, 0.3, 1) * 100;
+          return (
+            <button
+              key={i}
+              type="button"
+              role="option"
+              aria-selected={open === owner}
+              aria-label={`${ph.kind === 'effort' ? 'Course' : ph.kind === 'recovery' ? 'Récupération' : ph.kind === 'warmup' ? 'Échauffement' : 'Retour au calme'} ${fmtDur(Math.round(sec))}`}
+              className={`rs-pad k-${ph.kind}${open === owner ? ' on' : ''}`}
+              style={{ flexGrow: Math.max(sec, 20) }}
+              onClick={() => setOpen(owner)}
+            >
+              <i style={{ height: `${h}%` }} />
+            </button>
+          );
+        })}
       </div>
+
+      <ul className="rs-list">
+        <Row id="warmup" label="Échauffement" value={value.warmupSec > 0 ? fmtDur(value.warmupSec) : 'aucun'} open={open === 'warmup'} onToggle={() => openEnd('warmup')}>
+          <DurationStepper label="Durée" sec={value.warmupSec} min={0} max={limits.warmupSec} onChange={(s) => onChange({ ...value, warmupSec: s })} />
+          <PaceStepper kmh={value.warmupSpeedKmh} onChange={(k) => onChange({ ...value, warmupSpeedKmh: k })} />
+          {value.warmupSec > 0 && (
+            <button type="button" className="rs-link" onClick={() => { onChange({ ...value, warmupSec: 0 }); setOpen(null); }}>Retirer l'échauffement</button>
+          )}
+        </Row>
+
+        {groups.map((gr, i) => {
+          const dist = gr.effortUnit === 'distance';
+          const name = groups.length > 1 ? `Bloc ${i + 1}` : 'Effort';
+          const work = dist ? fmtKm(gr.effortKm ?? 1) : fmtDur(gr.effortSec);
+          const eOpen = open === `e${gr.id}`;
+          const rOpen = open === `r${gr.id}`;
+          return (
+            <li key={gr.id} className="rs-group">
+              <ul>
+                <li className={`rs-li${eOpen ? ' open' : ''}`}>
+                  <div className="rs-row rs-row-split">
+                    <button type="button" className="rs-l rs-l-btn" aria-expanded={eOpen} aria-controls={`rs-e${gr.id}`} onClick={() => toggle(`e${gr.id}`)}>
+                      {name}
+                      <small className="tnum">{work} à {fmtPace(gr.effortSpeedKmh)} /km</small>
+                    </button>
+                    <Stp
+                      label={`${name}, répétitions`}
+                      value={`×${gr.repeats}`}
+                      onDec={() => update(gr.id, { repeats: clamp(gr.repeats - 1, 1, limits.repeats) })}
+                      onInc={() => update(gr.id, { repeats: clamp(gr.repeats + 1, 1, limits.repeats) })}
+                      decDisabled={gr.repeats <= 1}
+                      incDisabled={gr.repeats >= limits.repeats}
+                    />
+                  </div>
+                  {eOpen && (
+                    <div className="rs-panel" id={`rs-e${gr.id}`}>
+                      <div className="rs-seg" role="radiogroup" aria-label="Le bloc se termine">
+                        <button type="button" role="radio" aria-checked={!dist} onClick={() => update(gr.id, { effortUnit: 'time' })}>Au temps</button>
+                        <button type="button" role="radio" aria-checked={dist} onClick={() => update(gr.id, { effortUnit: 'distance', effortKm: gr.effortKm ?? 1 })}>À la distance</button>
+                      </div>
+                      {dist ? (
+                        <Stepper
+                          label="Distance"
+                          value={fmtKm(gr.effortKm ?? 1)}
+                          onDec={() => update(gr.id, { effortKm: clamp(Math.round(((gr.effortKm ?? 1) - ((gr.effortKm ?? 1) <= 2 ? 0.1 : 0.5)) * 10) / 10, 0.1, limits.effortKm) })}
+                          onInc={() => update(gr.id, { effortKm: clamp(Math.round(((gr.effortKm ?? 1) + ((gr.effortKm ?? 1) < 2 ? 0.1 : 0.5)) * 10) / 10, 0.1, limits.effortKm) })}
+                          decDisabled={(gr.effortKm ?? 1) <= 0.1}
+                        />
+                      ) : (
+                        <DurationStepper label="Durée" sec={gr.effortSec} min={15} max={limits.effortSec} onChange={(effortSec) => update(gr.id, { effortSec })} />
+                      )}
+                      <PaceStepper kmh={gr.effortSpeedKmh} onChange={(effortSpeedKmh) => update(gr.id, { effortSpeedKmh })} />
+                      {groups.length > 1 && (
+                        <button type="button" className="rs-link danger" onClick={() => {
+                          onChange({ ...value, groups: groups.filter(({ id }) => id !== gr.id) });
+                          setOpen(null);
+                        }}>Supprimer ce bloc</button>
+                      )}
+                    </div>
+                  )}
+                </li>
+                <Row id={`r${gr.id}`} label="Récupération" sub={groups.length > 1 ? `Bloc ${i + 1}` : undefined}
+                  value={gr.recoverySec > 0 ? fmtDur(gr.recoverySec) : 'aucune'} open={rOpen} onToggle={() => toggle(`r${gr.id}`)}>
+                  <DurationStepper label="Durée" sec={gr.recoverySec} min={0} max={limits.recoverySec} onChange={(recoverySec) => update(gr.id, { recoverySec })} />
+                </Row>
+              </ul>
+            </li>
+          );
+        })}
+
+        {groups.length < limits.groups && (
+          <li className="rs-li">
+            <button type="button" className="rs-add" onClick={addGroup}><i aria-hidden="true">+</i>Ajouter un bloc</button>
+          </li>
+        )}
+
+        <Row id="cooldown" label="Retour au calme" value={value.cooldownSec > 0 ? fmtDur(value.cooldownSec) : 'aucun'} open={open === 'cooldown'} onToggle={() => openEnd('cooldown')}>
+          <DurationStepper label="Durée" sec={value.cooldownSec} min={0} max={limits.cooldownSec} onChange={(s) => onChange({ ...value, cooldownSec: s })} />
+          <PaceStepper kmh={value.cooldownSpeedKmh} onChange={(k) => onChange({ ...value, cooldownSpeedKmh: k })} />
+          {value.cooldownSec > 0 && (
+            <button type="button" className="rs-link" onClick={() => { onChange({ ...value, cooldownSec: 0 }); setOpen(null); }}>Retirer le retour au calme</button>
+          )}
+        </Row>
+      </ul>
       {phases.length === 0 && <p className="en-err" role="status">Ajoute au moins un effort avec une durée ou une distance.</p>}
     </section>
   );
