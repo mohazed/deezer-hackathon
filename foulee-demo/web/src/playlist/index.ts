@@ -74,6 +74,9 @@ export { analyseDeezerTrack } from '../deezer/analyse';
 export type { FouleeTrack, AnalysedBy, DeezerTrack } from '../deezer/types';
 export { ERAS, GENRES, MOODS, MUSIC_OPTIONS, isEmptyPrefs, localParseMusicPrompt, normalizeText, sanitizePrefs } from './parse';
 
+import { priorityOf } from './priority';
+export { PICKS, CLASSICS, priorityOf } from './priority';
+
 const BASE = import.meta.env.BASE_URL ?? '/';
 let catalogPromise: Promise<Track[]> | null = null;
 
@@ -87,7 +90,7 @@ export function loadCatalog(): Promise<Track[]> {
         const j = (await r.json()) as { tracks?: Track[] };
         // provenance for the UI ("analysé par beat_this" vs "analysé dans le navigateur")
         return Array.isArray(j.tracks)
-          ? j.tracks.map((t): FouleeTrack => ({ analysed: 'beat_this', source: 'catalog', ...t }))
+          ? j.tracks.map((t): FouleeTrack => ({ analysed: 'beat_this', source: 'catalog', ...t, priority: priorityOf(t) }))
           : [];
       } catch {
         return [];

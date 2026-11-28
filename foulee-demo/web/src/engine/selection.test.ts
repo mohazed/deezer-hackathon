@@ -133,3 +133,34 @@ describe('stepsPerBeat helpers', () => {
     expect(targetBpmForPace(172, 1)).toBe(172);
   });
 });
+
+describe('pickOpener', () => {
+  it('varies the opening track instead of always the closest one', async () => {
+    const { pickOpener } = await import('./selection');
+    const pool = [tr(85), tr(85.5), tr(86), tr(84.5), tr(86.5)];
+    let seed = 1;
+    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const seen = new Set<number>();
+    for (let i = 0; i < 40; i++) seen.add(pickOpener(pool, { targetPace: 170, mode: 'run' }, [], rand)!.id);
+    expect(seen.size).toBeGreaterThan(2);
+  });
+
+  it('skips recent openers while other tracks fit', async () => {
+    const { pickOpener } = await import('./selection');
+    const a = tr(85);
+    const b = tr(85.5);
+    const c = tr(86);
+    for (let i = 0; i < 20; i++) expect(pickOpener([a, b, c], { targetPace: 170, mode: 'run' }, [a.id, b.id])!.id).toBe(c.id);
+  });
+
+  it('favours hand-picked tracks', async () => {
+    const { pickOpener } = await import('./selection');
+    const pick = tr(85, { priority: 2 });
+    const pool = [pick, tr(85), tr(85), tr(85)];
+    let n = 0;
+    let seed = 7;
+    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 600; i++) if (pickOpener(pool, { targetPace: 170, mode: 'run' }, [], rand)!.id === pick.id) n++;
+    expect(n / 600).toBeGreaterThan(0.38); // 3/6 expected vs 1/4 without priority
+  });
+});

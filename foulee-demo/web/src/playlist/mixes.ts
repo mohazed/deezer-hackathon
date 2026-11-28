@@ -101,7 +101,7 @@ export const DAILY_SPECS: DailySpec[] = [
 /** Pick n tracks by score with seeded jitter; at most 2 per artist so the mix feels varied. */
 export function pickTracks(catalog: Track[], score: (t: Track) => number, n: number, rand: () => number): Track[] {
   const ranked = catalog
-    .map((t, i) => ({ t, i, s: score(t) }))
+    .map((t, i) => { const s = score(t); return { t, i, s: s > 0 && t.priority ? s + (t.priority === 2 ? 6 : 1) : s }; })
     .filter((x) => x.s > 0)
     .map((x) => ({ ...x, k: x.s * (0.6 + 0.8 * rand()) }))
     .sort((a, b) => b.k - a.k || a.i - b.i);

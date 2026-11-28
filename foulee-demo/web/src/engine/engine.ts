@@ -15,7 +15,7 @@ import {
 } from './assets';
 import { resetRhythm, stepRhythm, type RhythmPhase } from './rhythm';
 import { normalizeTarget, targetLineId } from './target';
-import { matchRatio, pickTrack, stepsOf, tempoError, trackCadence, trackMatches } from './selection';
+import { matchRatio, pickOpener, pickTrack, stepsOf, tempoError, trackCadence, trackMatches } from './selection';
 import {
   barDuration,
   beatPeriod,
@@ -351,7 +351,7 @@ export class FouleeEngine implements Engine {
     this.musicBus.gain.cancelScheduledValues(0);
     this.musicBus.gain.setValueAtTime(1, ctx.currentTime);
 
-    const lt = this.pick(this.state.mode === 'recup' ? TUNING.RECUP_TARGET_PACE : this.runTarget(), this.state.mode === 'recup' ? 'recup' : 'run', null);
+    const lt = this.pickFirst(this.state.mode === 'recup' ? TUNING.RECUP_TARGET_PACE : this.runTarget(), this.state.mode === 'recup' ? 'recup' : 'run');
     const when = ctx.currentTime + 0.1;
     const offset = incomingOffset(lt.track, false);
     const inst = this.makeInst(lt, when - offset);
@@ -855,6 +855,25 @@ export class FouleeEngine implements Engine {
       { targetPace, mode, recent: this.recent, excludeId, rand: Math.random },
     );
     const lt = this.catalog.find((l) => l.track === t) ?? this.catalog[0];
+    return this.sized(lt, mode);
+  }
+
+  /** Opening track: random among those that fit, never the last few openers (remembered across sessions). */
+  private pickFirst(targetPace: number, mode: Mode): LoadedTrack {
+    const KEY = 'cadence.recentOpeners';
+    let avoid: number[] = [];
+    try {
+      avoid = JSON.parse(globalThis.localStorage?.getItem(KEY) ?? '[]');
+    } catch {
+      avoid = [];
+    }
+    const t = pickOpener(this.catalog.map((l) => l.track), { targetPace, mode }, avoid);
+    const lt = this.catalog.find((l) => l.track === t) ?? this.catalog[0];
+    try {
+      globalThis.localStorage?.setItem(KEY, JSON.stringify([...avoid.filter((id) => id !== lt.track.id), lt.track.id].slice(-8)));
+    } catch {
+      /* private mode */
+    }
     return this.sized(lt, mode);
   }
 

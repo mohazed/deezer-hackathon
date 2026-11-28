@@ -60,7 +60,8 @@ export function scoreTrack(t: Track, o: PickOptions, recent: Set<number>): numbe
   const cad = trackCadence(t);
   let s = tempoError(cad, o.targetPace) * 10; // 4 % off → +0.4
   if (recent.has(t.id)) s += 1;
-  if (o.rand) s += o.rand() * 0.25;
+  if (o.rand) s += o.rand() * 0.5;
+  if (t.priority) s -= t.priority === 2 ? 0.2 : 0.08;
   switch (o.mode) {
     case 'recup':
       s += t.calm ? 0 : 0.8;
@@ -108,4 +109,30 @@ export function pickTrack(catalog: Track[], o: PickOptions): Track | null {
     }
   }
   return bestTrack;
+}
+
+/**
+ * Opening track: a weighted random draw among the tracks that fit the start cadence, so a session never
+ * starts on the same song twice in a row. `avoid` = recent openers (skipped while others fit).
+ * Hand-picked tracks weigh ×3, classics ×1.8, and energy helps a little.
+ */
+export function pickOpener(catalog: Track[], o: PickOptions, avoid: number[] = [], rand: () => number = Math.random): Track | null {
+  if (catalog.length === 0) return null;
+  const tol = Math.max(o.tolerance ?? TEMPO_TOLERANCE, 0.06);
+  const err = (t: Track) => tempoError(trackCadence(t), o.targetPace);
+  let cands = catalog.filter((t) => err(t) <= tol && (o.mode !== 'recup' || t.calm));
+  if (cands.length < 3) {
+    const sorted = [...catalog].sort((a, b) => err(a) - err(b));
+    cands = sorted.slice(0, Math.min(6, sorted.length));
+  }
+  const fresh = cands.filter((t) => !avoid.includes(t.id));
+  if (fresh.length) cands = fresh;
+  const w = (t: Track) => (t.priority === 2 ? 3 : t.priority === 1 ? 1.8 : 1) * (0.7 + 0.6 * t.energy);
+  const total = cands.reduce((a, t) => a + w(t), 0);
+  let r = rand() * total;
+  for (const t of cands) {
+    r -= w(t);
+    if (r <= 0) return t;
+  }
+  return cands[cands.length - 1];
 }

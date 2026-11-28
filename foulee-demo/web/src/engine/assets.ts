@@ -1,4 +1,5 @@
 // Loading catalog.json / voice.json + audio, with dev fallbacks.
+import { priorityOf } from '../playlist/priority';
 import { buildDevCatalog, type DecodedTrack } from './devCatalog';
 import type { Track, VoiceLine } from './types';
 
@@ -132,6 +133,7 @@ export function sanitizeTrack(t: Track): Track | null {
     stepsPerBeat: t.stepsPerBeat === 1 ? 1 : 2,
     cover: t.cover ?? '',
     artist: t.artist ?? '',
+    priority: t.priority ?? priorityOf(t),
   };
 }
 

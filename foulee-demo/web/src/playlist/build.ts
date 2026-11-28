@@ -38,6 +38,8 @@ export function scoreTrack(t: Track, prefs: MusicPrefs): number {
   if (p.moods.includes('detente') && t.calm) s += 1;
   // a genre asked but not matched weighs down era/mood-only matches
   if (p.genres.length && !(t.genre && p.genres.includes(t.genre))) s *= 0.5;
+  // hand-picked tracks always make it into a matching playlist, classics are favoured
+  if (s > 0 && t.priority) s += t.priority === 2 ? 6 : 1;
   return s;
 }
 

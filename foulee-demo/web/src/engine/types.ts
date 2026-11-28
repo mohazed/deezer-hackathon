@@ -21,6 +21,8 @@ export interface Track {
   genre?: string; // 'rap-us' | 'rap-fr' | 'rnb' | 'pop' | 'electro' | 'rock'
   era?: string; // '90s' | '2000s' | '2010s' | '2020s'
   moods?: string[]; // subset of 'motivation' | 'energie' | 'detente' | 'focus' | 'fun'
+  /** 2 = hand-picked by the user, 1 = classic, 0/undefined = normal (src/playlist/priority.ts). */
+  priority?: 0 | 1 | 2;
 }
 
 export type TransitionKind = 'none' | 'crossfade' | 'walkman' | 'hook';
