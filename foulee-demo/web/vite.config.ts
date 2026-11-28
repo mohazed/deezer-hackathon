@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
@@ -73,10 +73,44 @@ function deezerApi(server: ViteDevServer) {
   }
 }
 
+// Repo-root .env (git-ignored): GRADIUM_API_KEY, ANTHROPIC_API_KEY… for the dev API handlers only.
+function loadRootEnv(root: string) {
+  for (const p of [join(root, '..', '..', '.env'), join(root, '..', '.env'), join(root, '.env')]) {
+    if (!existsSync(p)) continue
+    for (const line of readFileSync(p, 'utf8').split('\n')) {
+      const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/)
+      if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^['"]|['"]$/g, '')
+    }
+  }
+}
+
+type TtsHandler = (body: unknown) => Promise<{ status: number; headers: Record<string, string>; body: Uint8Array | string }>
+
+// POST /api/tts → web/server/tts.ts: Gradium audio for one session-script line (binary response).
+function ttsApi(server: ViteDevServer) {
+  const file = '/server/tts.ts'
+  return async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    if ((req.url ?? '').split('?')[0] !== '/api/tts') return next()
+    if (req.method !== 'POST') return send(res, 405, { error: 'POST only' })
+    const body = await readBody(req)
+    try {
+      const handle = (await server.ssrLoadModule(file)).default as TtsHandler
+      const out = await handle(body)
+      res.statusCode = out.status
+      for (const [k, v] of Object.entries(out.headers)) res.setHeader(k, v)
+      res.end(out.body)
+    } catch (e) {
+      send(res, 500, { error: String(e) })
+    }
+  }
+}
+
 function devApi(): Plugin {
   return {
     name: 'foulee-dev-api',
     configureServer(server: ViteDevServer) {
+      loadRootEnv(server.config.root)
+      server.middlewares.use(ttsApi(server))
       server.middlewares.use(deezerApi(server))
       server.middlewares.use(async (req, res, next) => {
         const path = (req.url ?? '').split('?')[0]

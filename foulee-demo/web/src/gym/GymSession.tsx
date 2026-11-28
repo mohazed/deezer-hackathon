@@ -23,6 +23,7 @@ import { useStoryNav } from './stories/useStoryNav';
 import { setLabel } from './plan';
 import { primeGymAudio } from './unlock';
 import { fallbackGymVoice, loadGymVoice } from './voice';
+import { gymScript, renderScript } from '../script';
 import './gym.css';
 
 const BASE = import.meta.env.BASE_URL ?? '/';
@@ -132,7 +133,17 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
     if (!a) return;
     for (const e of effects) {
       if (e.type === 'beep') a.beep(e.long);
-      else if (e.type === 'say') a.say(e.id);
+      else if (e.type === 'say') {
+        // Session script first: the line for this exercise / set (state = the upcoming set during rests).
+        const st = stateRef.current;
+        const at = `${st.exercise}:${st.set}`;
+        const keys =
+          e.id === 'gym_set_end' ? [`gym_rest_start:${at}`] : [`${e.id}:${at}`, `${e.id}:${st.exercise}`];
+        a.sayFirst(keys, e.id);
+        // …then the DJ names the track this set plays on.
+        const t = e.id === 'gym_set_start' ? a.currentTrack : null;
+        if (t && a.hasScript(`djg@${t.id}`)) a.say(`djg@${t.id}`);
+      }
       else if (e.type === 'music') a.setMusic(e.mode, e.surprise ? (surpriseRef.current ?? undefined) : e.trackId);
     }
     if ('mediaSession' in navigator) {
@@ -170,6 +181,7 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
     };
     audio.onVoice = setSubtitle;
     audioRef.current = audio;
+    (globalThis as unknown as { __gymAudio?: GymAudio }).__gymAudio = audio; // debug handle
     // Opening the session usually follows a tap ("Lancer"): browsers with sticky activation allow this.
     primeGymAudio();
     loadGymVoice(voiceUrl).then((voice) => {
@@ -185,6 +197,15 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
       void wakeRef.current?.release().catch(() => {});
     };
   }, [trackKey, voiceUrl]);
+
+  // Session script (coach + DJ): rendered with Gradium in the background once the coach voice is in.
+  useEffect(() => {
+    if (!ready) return;
+    const ctl = new AbortController();
+    const lines = gymScript(config.coachId, stateRef.current.plan, tracksRef.current);
+    void renderScript(lines, config.coachId, (l) => audioRef.current?.addScript([l]), { signal: ctl.signal });
+    return () => ctl.abort();
+  }, [ready, config.coachId, trackKey]);
 
   // Surprise candidates from the full catalog (the gag track may not be in the playlist).
   useEffect(() => {

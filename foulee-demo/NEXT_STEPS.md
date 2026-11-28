@@ -14,6 +14,12 @@ Mis à jour le 28 nov. 2026 (passe v3, lane D). Court et actionnable. Les comman
 - [ ] Téléphone : luminosité au max, mode Ne pas déranger, volume vérifié, écouteurs Bluetooth appairés (Play/Pause sur l'écouteur = GO en muscu).
 - [ ] `cd web && npx tsc -b && npx vitest run` passe avant la prise.
 
+## Coach + DJ (script de séance)
+
+- Au lancement d'une séance, `web/src/script/content.ts` écrit le script à partir de la séance : le **DJ** nomme chaque morceau quand il arrive (artiste, titre, cadence, époque) et le **coach** coache (exercice, série X sur Y, reps, charge, consigne technique, ce qui suit pendant le repos, kilomètres et objectif). Run : intro DJ à chaque nouveau morceau, sinon une consigne technique ; fin de sprint et récup citent le morceau. Muscu : chaque série annoncée, puis le DJ nomme le morceau de la série.
+- Rendu en arrière-plan avec Gradium via `POST /api/tts` (`web/server/tts.ts`, clé lue dans `.env`, cache disque dans `voice/raw/live/`, 2 requêtes Gradium max en parallèle). ~30 s pour une séance complète la première fois, instantané ensuite (cache). Hors ligne : les répliques génériques restent.
+- Pour la prise : ouvrir la séance, attendre ~30 s avant Lecture / GO pour que tout soit prêt.
+
 ## Démo / pitch
 
 - Raconter la boucle : je choisis mon coach et ma musique → la musique suit mes pas (transition walkman, sprint calé sur le « go ») → résumé avec stats et votes → la playlist suivante s'adapte.

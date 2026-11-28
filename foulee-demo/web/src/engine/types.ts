@@ -97,4 +97,9 @@ export interface Engine {
   setTracks?(tracks: Track[]): Promise<void>;
   /** Add tracks to the pool (already-loaded ids are skipped). */
   addTracks?(tracks: Track[]): Promise<void>;
+  // --- Session script (coach + DJ, src/script)
+  /** Personalised lines (decoded) that override the coach's generic ones; see src/script/content.ts for keys. */
+  addLines?(lines: { key: string; text: string; role: 'coach' | 'artist'; buffer: AudioBuffer }[]): void;
+  /** Play a script line on the next downbeat (e.g. `km_3`). False when it is not rendered. */
+  cue?(key: string): boolean;
 }

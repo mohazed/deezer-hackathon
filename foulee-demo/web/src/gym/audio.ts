@@ -46,6 +46,10 @@ export class GymAudio {
   onVoice: ((text: string | null) => void) | null = null;
 
   private voice: GymVoice;
+  /** Session-script lines (coach + DJ naming the exercise, set and track), see src/script. */
+  private script = new Map<string, { text: string; buffer: AudioBuffer }>();
+  /** Audio time when the last queued line ends (lines never overlap: the DJ tag follows the coach). */
+  private voiceEnd = 0;
 
   constructor(tracks: Track[], voice: GymVoice) {
     this.voice = voice;
@@ -272,13 +276,33 @@ export class GymAudio {
     this.duck.gain.setTargetAtTime(on ? DUCK_GAIN : 1, now, on ? 0.05 : 0.25);
   }
 
+  addScript(lines: { key: string; text: string; buffer: AudioBuffer }[]): void {
+    for (const l of lines) this.script.set(l.key, { text: l.text, buffer: l.buffer });
+  }
+
+  hasScript(key: string): boolean {
+    return this.script.has(key);
+  }
+
+  /** First rendered script line among `keys`, else the coach's line `id`. */
+  sayFirst(keys: string[], id: string | null): void {
+    const k = keys.find((x) => this.script.has(x));
+    if (k) this.say(k);
+    else if (id) this.say(id);
+  }
+
   /** Coach line by id; music ducks under it. Missing lines fall back to speechSynthesis. */
   say(id: string): void {
-    const line = this.voice.get(id);
+    const sc = this.script.get(id);
+    const line = sc ? { id, text: sc.text, buffer: sc.buffer, lang: this.voice.lang } : this.voice.get(id);
     if (!line) return;
     this.speaking++;
     this.setDuck(true);
-    this.onVoice?.(line.text);
+    const at = Math.max(this.ctx.currentTime, this.voiceEnd);
+    const delayMs = (at - this.ctx.currentTime) * 1000;
+    if (line.buffer) this.voiceEnd = at + line.buffer.duration + 0.15;
+    if (delayMs > 30) window.setTimeout(() => this.onVoice?.(line.text), delayMs);
+    else this.onVoice?.(line.text);
     let finished = false;
     const done = () => {
       if (finished) return;
@@ -294,7 +318,7 @@ export class GymAudio {
       src.buffer = line.buffer;
       src.connect(this.master);
       src.onended = done;
-      src.start();
+      src.start(at);
       return;
     }
     if ('speechSynthesis' in window) {

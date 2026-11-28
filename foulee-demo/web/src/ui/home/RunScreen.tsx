@@ -14,6 +14,7 @@ import { setTargetCadence, useEngine, useEngineState, useRunStats } from '../hoo
 import { fmtTime } from '../format';
 import type { Session } from './Entry';
 import { CALIBRATION_SEC, addOnce, fmtMinPerKm, targetPaceMinPerKm } from './logic';
+import { djRunLine, personaFor, renderScript, runCoachVariants, runScript, type ScriptLine } from '../../script';
 
 export interface SummaryData {
   mode: 'run' | 'gym';
@@ -71,6 +72,27 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
     void engine.addTracks?.(session.tracks);
   }, [engine, session.tracks]);
 
+  // Session script (coach + DJ): rendered with Gradium in the background as soon as the engine is up.
+  // Lines arrive one by one and replace the coach's generic ones (offline: the generic ones stay).
+  const coachId = session.config.coachId;
+  const speak = useRef<(lines: ScriptLine[]) => void>(() => {});
+  useEffect(() => {
+    if (!engine?.addLines) return;
+    const ctl = new AbortController();
+    speak.current = (lines) => void renderScript(lines, coachId, (l) => engine.addLines?.([l]), { signal: ctl.signal });
+    speak.current(runScript(coachId, session.tracks, goal, null));
+    return () => ctl.abort();
+  }, [engine, coachId, session.tracks, goal]);
+  // km milestones
+  const lastKm = useRef(0);
+  useEffect(() => {
+    const n = Math.floor(stats.km);
+    if (n > lastKm.current) {
+      lastKm.current = n;
+      engine?.cue?.(`km_${n}`);
+    }
+  }, [stats.km, engine]);
+
   // Adaptive playlist: when the wanted cadence changes (goal set, sprint, récup), look for a gap in the
   // pool and fill it from Deezer (searched + analysed in the browser). The French label goes on screen.
   const [adapt, setAdapt] = useState<string | null>(null);
@@ -98,6 +120,8 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
           pool.current = [...pool.current, ...r.added];
           setExtraTracks((x) => [...x, ...r.added]);
           void engine.addTracks?.(r.added);
+          const p = personaFor(coachId);
+          speak.current(r.added.map((t) => ({ key: `dj@${t.id}`, text: djRunLine(p, t), role: 'artist' as const })));
         }
         setAdapt(r.label);
       },
@@ -126,6 +150,8 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
     // Simulated runner: settle on the target so the engine doesn't fire a mismatch warning straight away.
     engine?.setPace(cadence);
     setTarget({ cadence, strideM });
+    // the coach now knows the target: re-render the warnings with the number in them
+    speak.current(runCoachVariants(personaFor(coachId), cadence).rhythm_warning.map((text, i) => ({ key: `rhythm_warning~${i}`, text, role: 'coach' as const })));
     runAdaptive('run', cadence);
   };
   const lastTap = useRef(0);

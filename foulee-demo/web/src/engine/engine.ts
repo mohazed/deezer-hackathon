@@ -237,6 +237,10 @@ export class FouleeEngine implements Engine {
   /** short shared English countdown (public/voice.json), fallback when the coach's clips don't fit the beat */
   sharedCountdown = new Map<string, DecodedVoice>();
   private bounds = new WeakMap<AudioBuffer, { start: number; end: number }>();
+  /** Session-script lines (coach + DJ, see src/script): `dj@<id>`, `<line>@<id>`, `<line>~<n>`, `km_<n>`… */
+  private extra = new Map<string, DecodedVoice>();
+  private variantIdx = new Map<string, number>();
+  private djDone = new Set<number>();
 
   constructor(
     tracks: DecodedTrack[],
@@ -353,6 +357,12 @@ export class FouleeEngine implements Engine {
     const tc = this.state.targetCadence;
     const tLine = tc != null ? this.targetLine(tc) : null;
     if (tLine && downs[1]) this.playVoice(tLine, downs[1].time);
+    // DJ names the opening track right after the welcome (queued behind it)
+    const dj = this.extra.get(`dj@${lt.track.id}`);
+    if (dj?.buffer && downs[1]) {
+      this.djDone.add(lt.track.id);
+      this.playVoice(`dj@${lt.track.id}`, downs[1].time, undefined, { voice: dj });
+    }
 
     cancelAnimationFrame(this.raf);
     this.raf = requestAnimationFrame(this.frame);
@@ -482,8 +492,8 @@ export class FouleeEngine implements Engine {
       this.pushEvent('recup_on', 'Recovery');
       if (this.state.playing) {
         const D = this.nextDownbeatTime();
-        if (D !== null) this.playVoice('recup_start', D);
         const lt = this.pick(TUNING.RECUP_TARGET_PACE, 'recup', this.lastInst()?.lt.track.id ?? null);
+        if (D !== null) this.playVoice('recup_start', D, undefined, { trackId: lt.track.id });
         this.planTransition(lt, 'recup');
       }
       this.emit();
@@ -575,7 +585,7 @@ export class FouleeEngine implements Engine {
         this.state = { ...this.state, mode: 'run' };
         this.pushEvent('sprint', 'Sprint over');
         const D = this.nextDownbeatTime();
-        if (D !== null) this.playVoice('sprint_end', D);
+        if (D !== null) this.playVoice('sprint_end', D, undefined, { trackId: this.lastInst()?.lt.track.id });
         this.clearRhythm();
         this.emit();
       },
@@ -943,12 +953,76 @@ export class FouleeEngine implements Engine {
     };
     this.state.next = this.pending?.incoming.lt.track ?? this.predictNext()?.track ?? null;
     this.pushEvent('track_change', `Track: ${t.title} — ${fmtBpm(t.bpm)} BPM${spb === 1 ? ' (full-time)' : ''}`);
+    this.djIntro(t, tx);
     this.emit();
   }
 
+  /**
+   * Track landed in run mode: the DJ names it (first time), else on a plain track change the coach gives
+   * a technique cue (`steady` script variants). Never over a sprint or a récup (they have their own lines).
+   */
+  private djIntro(t: Track, tx?: PlannedTx) {
+    if (!tx || !this.ctx || this.state.mode !== 'run' || tx.reason === 'sprint' || tx.reason === 'recup') return;
+    const now = this.ctx.currentTime;
+    if (this.voiceBusyUntil > now + 4) return; // already a lot to say
+    const downs = this.gridBeats(now + 0.3, now + 12).filter((b) => b.isDownbeat);
+    const at = downs[1] ?? downs[0];
+    if (!at) return;
+    const v = this.extra.get(`dj@${t.id}`);
+    if (v?.buffer && !this.djDone.has(t.id)) {
+      this.djDone.add(t.id);
+      this.playVoice(`dj@${t.id}`, at.time, undefined, { voice: v });
+    } else if (tx.reason === 'steady' && this.variants('steady').length) {
+      this.playVoice('steady', at.time);
+    }
+  }
+
   // ------------------------------------------------------------ voice
-  /** Line for an id: real audio, else its alias's real audio, else speech/beep fallback. */
-  private lineFor(id: string): DecodedVoice {
+  /** Add session-script lines (decoded). Later lines with the same key replace earlier ones. */
+  addLines(lines: { key: string; text: string; role: 'coach' | 'artist'; buffer: AudioBuffer }[]): void {
+    for (const l of lines) {
+      this.extra.set(l.key, { line: { id: l.key, role: l.role, text: l.text, file: 'script', duration: l.buffer.duration }, buffer: l.buffer });
+    }
+  }
+
+  /** Play a script line (e.g. `km_3`) on the next downbeat. False when it is not rendered. */
+  cue(key: string): boolean {
+    const v = this.extra.get(key);
+    if (!v?.buffer || !this.state.playing) return false;
+    const D = this.nextDownbeatTime() ?? (this.ctx?.currentTime ?? 0) + TUNING.MIN_LEAD;
+    this.playVoice(key, D, undefined, { voice: v });
+    this.emit();
+    return true;
+  }
+
+  /** Script variants `<id>~0..9` for an id (rotated on every play). */
+  private variants(id: string): DecodedVoice[] {
+    const out: DecodedVoice[] = [];
+    for (let i = 0; i < 10; i++) {
+      const v = this.extra.get(`${id}~${i}`);
+      if (!v?.buffer) break;
+      out.push(v);
+    }
+    return out;
+  }
+
+  /**
+   * Line for an id: the session script first (track-specific `<id>@<trackId>`, then a rotating variant,
+   * then a replacement under the same id), then the coach's voice.json, its alias, speech/beep fallback.
+   */
+  private lineFor(id: string, trackId?: number, advance = false): DecodedVoice {
+    if (trackId != null) {
+      const t = this.extra.get(`${id}@${trackId}`);
+      if (t?.buffer) return t;
+    }
+    const vs = this.variants(id);
+    if (vs.length) {
+      const n = this.variantIdx.get(id) ?? 0;
+      if (advance) this.variantIdx.set(id, n + 1);
+      return vs[n % vs.length];
+    }
+    const x = this.extra.get(id);
+    if (x?.buffer) return x;
     const v = this.voices.get(id);
     if (v?.buffer) return v;
     const alias = VOICE_ALIASES[id] ? this.voices.get(VOICE_ALIASES[id]) : undefined;
@@ -970,10 +1044,10 @@ export class FouleeEngine implements Engine {
     id: string,
     at: number,
     tag?: string,
-    opts: { voice?: DecodedVoice; duck?: number } = {},
+    opts: { voice?: DecodedVoice; duck?: number; trackId?: number } = {},
   ): { line: VoiceLine; at: number; dur: number } | null {
     if (!this.ctx) return null;
-    const v = opts.voice ?? this.lineFor(id);
+    const v = opts.voice ?? this.lineFor(id, opts.trackId, true);
     const line = v.line;
     const span = this.clipSpan(v);
     const dur = span.dur;
@@ -1026,7 +1100,7 @@ export class FouleeEngine implements Engine {
       tag,
       fn: () => {
         this.state = { ...this.state, voice: line, ducking: true };
-        const who = line.role === 'artist' ? 'Artist' : line.role === 'friend' ? 'Friend' : 'Coach';
+        const who = line.id.startsWith('dj') ? 'DJ' : line.role === 'artist' ? 'Artist' : line.role === 'friend' ? 'Friend' : 'Coach';
         if (line.role !== 'countdown') this.pushEvent('voice', `${who}: “${line.text}”`);
         this.emit();
       },
