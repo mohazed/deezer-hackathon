@@ -86,8 +86,8 @@ export function usePulseOnChange(key: unknown, ms: number) {
   return on;
 }
 
-/** Deezer CDN covers come at 250 px; ask for 500 px for the big player art. */
-export const bigCover = (url: string) => url.replace(/\/\d+x\d+-(\d{6}-\d+-\d+-\d+\.jpg)$/, '/500x500-$1');
+/** Request 1000 px artwork for large covers on high-density screens. */
+export const bigCover = (url: string) => url.replace(/\/\d+x\d+-(\d{6}-\d+-\d+-\d+\.jpg)$/, '/1000x1000-$1');
 
 const tintCache = new Map<string, string>();
 export const DEFAULT_TINT = '#2A1F3D';

@@ -71,6 +71,26 @@ export const CALIBRATION_SEC = 180;
 
 /** Pseudo coach id for the user's own coach ("Créer mon coach"). */
 export const CUSTOM_COACH = '__custom__';
+export const NO_COACH = '__none__';
+
+const COACH_EMOJIS: Readonly<Record<string, string>> = {
+  'hype-us': '🔥',
+  'grande-soeur': '🫶',
+  sergent: '🪖',
+  'pote-quartier': '🤝',
+  commentateur: '🎙️',
+  zen: '🧘',
+  'rappeur-egotrip': '🎤',
+  mamie: '👵',
+  'prof-philo': '📚',
+  'speaker-salle': '🥊',
+  [CUSTOM_COACH]: '✨',
+  [NO_COACH]: '🚫',
+};
+
+export function coachEmoji(id: string): string | undefined {
+  return Object.hasOwn(COACH_EMOJIS, id) ? COACH_EMOJIS[id] : undefined;
+}
 
 const COACH_COLORS: Record<string, string> = {
   'hype-us': '#FF5C38',
@@ -84,6 +104,7 @@ const COACH_COLORS: Record<string, string> = {
   'prof-philo': '#5A4B8F',
   'speaker-salle': '#C2452D',
   [CUSTOM_COACH]: '#A238FF',
+  [NO_COACH]: '#373342',
 };
 const FALLBACK_COLORS = ['#2B4C7E', '#B5446E', '#C2452D', '#2F7D5B', '#5A4B8F', '#8F6B3E'];
 
@@ -92,6 +113,16 @@ export function coachColor(id: string): string {
   let h = 0;
   for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return FALLBACK_COLORS[h % FALLBACK_COLORS.length];
+}
+
+export function coachGradient(color: string) {
+  return {
+    backgroundColor: color,
+    backgroundImage: [
+      'radial-gradient(ellipse at 12% 4%, rgb(255 220 244 / 30%), transparent 64%)',
+      'linear-gradient(145deg, rgb(208 187 255 / 32%) 0%, transparent 42%, rgb(15 8 43 / 64%) 100%)',
+    ].join(', '),
+  };
 }
 
 const COACH_INITIALS: Record<string, string> = {

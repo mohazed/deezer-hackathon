@@ -1,23 +1,23 @@
 // Foulée app shell: plain React state navigation (CONTRACT.md Revision 3, lane 1).
-// Home (fake Deezer) → Entry ⇄ CoachSettings → Run (Lecteur) | Gym → Summary. `#lecteur` opens the legacy free run.
+// Home → Workout setup → Music & coach → Run or Gym → Summary.
 import { useEffect, useState } from 'react';
 import { useEngine } from './ui/hooks';
 import { Lecteur } from './ui/Lecteur';
 import { Home } from './ui/home/Home';
-import { DEFAULT_DRAFT, Entry, type EntryDraft, type Session } from './ui/home/Entry';
+import { DEFAULT_DRAFT, Entry, WorkoutSetup, type EntryDraft, type Session } from './ui/home/Entry';
 import { CoachSettings } from './ui/home/CoachSettings';
 import { RunScreen, type SummaryData } from './ui/home/RunScreen';
 import { useRunRecorder, type RunSample, type SessionSummary } from './stats';
 import { GymScreen } from './ui/home/GymScreen';
 import { Summary } from './ui/home/Summary';
-import { DEFAULT_COACH_ID } from './coach';
-import { loadCoachPrefs, saveCoachPrefs, type CoachPrefs } from './ui/home/logic';
+import { loadCoachPrefs, NO_COACH, saveCoachPrefs, type CoachPrefs } from './ui/home/logic';
 import './ui/foulee.css';
 import './ui/home/home.css';
 
 type Screen =
   | { name: 'home' }
   | { name: 'entry' }
+  | { name: 'music' }
   | { name: 'coaches' }
   | { name: 'run'; session: Session }
   | { name: 'gym'; session: Session }
@@ -41,7 +41,7 @@ export default function App() {
     return h === '#entry' ? { name: 'entry' } : h === '#coachs' ? { name: 'coaches' } : { name: 'home' };
   });
   const [draft, setDraft] = useState<EntryDraft>(DEFAULT_DRAFT);
-  const [coachPrefs, setCoachPrefs] = useState<CoachPrefs>(() => loadCoachPrefs(DEFAULT_COACH_ID));
+  const [coachPrefs, setCoachPrefs] = useState<CoachPrefs>(() => loadCoachPrefs(NO_COACH));
   useEffect(() => saveCoachPrefs(coachPrefs), [coachPrefs]);
   // Cadence samples for the run summary (RunScreen keeps its engine private; see stats/recorder.ts).
   const recorded = useRunRecorder(screen.name === 'run');
@@ -69,18 +69,27 @@ export default function App() {
       );
     case 'entry':
       return (
+        <WorkoutSetup
+          draft={draft}
+          onDraft={setDraft}
+          onBack={() => setScreen({ name: 'home' })}
+          onContinue={() => setScreen({ name: 'music' })}
+        />
+      );
+    case 'music':
+      return (
         <Entry
           draft={draft}
           onDraft={setDraft}
           coachPrefs={coachPrefs}
           onCoachPrefs={setCoachPrefs}
-          onBack={() => setScreen({ name: 'home' })}
+          onBack={() => setScreen({ name: 'entry' })}
           onSettings={() => setScreen({ name: 'coaches' })}
           onStart={(session) => setScreen({ name: session.config.mode === 'gym' ? 'gym' : 'run', session })}
         />
       );
     case 'coaches':
-      return <CoachSettings coachPrefs={coachPrefs} onCoachPrefs={setCoachPrefs} onBack={() => setScreen({ name: 'entry' })} />;
+      return <CoachSettings coachPrefs={coachPrefs} onCoachPrefs={setCoachPrefs} onBack={() => setScreen({ name: 'music' })} />;
     case 'run':
       return <RunScreen session={screen.session} onFinish={finishRun} />;
     case 'gym':

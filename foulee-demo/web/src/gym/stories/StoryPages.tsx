@@ -2,6 +2,8 @@
 import { type ReactNode, useRef } from 'react';
 import type { Track } from '../../engine/types';
 import type { GymProgram } from '../../session/types';
+import { Cover } from '../../ui/parts';
+import { coachGradient } from '../../ui/home/logic';
 import { type GymState, elapsedSec, exerciseAt, remainingSec, sessionSec, setsOf } from '../machine';
 import { exerciseSummary, setLabel, totalPlanSets } from '../plan';
 import { STORY_PAGES, type StoryPage } from './pages';
@@ -14,7 +16,7 @@ export function mmss(sec: number): string {
 export interface CoachLook {
   name: string;
   color: string;
-  initials: string;
+  avatar: string;
 }
 
 export interface StoryModel {
@@ -98,8 +100,8 @@ export function StoryHeader(props: {
     <div className="gst-head">
       <div className="gst-head-id" onPointerDown={down} onPointerUp={up} onPointerLeave={up} onPointerCancel={up}>
         {props.coach && (
-          <div className="gst-avatar" style={{ background: props.coach.color }} aria-hidden="true">
-            {props.coach.initials}
+          <div className="gst-avatar" style={coachGradient(props.coach.color)} aria-hidden="true">
+            {props.coach.avatar}
           </div>
         )}
         <span className="gst-head-label">{props.label}</span>
@@ -223,9 +225,9 @@ export function PageSet({ m }: { m: StoryModel }) {
             ? 'En pause'
             : 'À venir'}
       </span>
-      <div className="gst-p2-card" style={track?.cover ? { backgroundImage: `url(${track.cover})` } : undefined}>
+      <div className="gst-p2-card">
+        <Cover track={track} className="gst-p2-art" big />
         <div className="gst-p2-card-text">
-          <span className="gst-p2-card-kicker">{live ? 'Musique à fond' : 'Musique de fond'}</span>
           <span className="gst-p2-card-title">{track?.title ?? 'Ta playlist'}</span>
           <span className="gst-p2-card-sub">
             {track ? `${track.artist}${live ? ' · depuis le refrain' : ''}` : 'Le son démarre au Go'}
@@ -270,8 +272,8 @@ export function PageRest({ m }: { m: StoryModel }) {
       <div className="gst-mini">
         {track?.cover ? <img className="gst-mini-cover" src={track.cover} alt="" /> : <div className="gst-mini-cover" />}
         <div className="gst-mini-text">
-          <span className="gst-mini-title">{s.phase === 'set' ? 'Musique à fond' : 'Musique de fond'}</span>
-          <span className="gst-mini-sub">{track ? `${track.title} · ${track.artist}${s.phase === 'set' ? '' : ' · volume bas'}` : 'En attente du Go'}</span>
+          <span className="gst-mini-title">{track?.title ?? 'En attente du Go'}</span>
+          {track && <span className="gst-mini-sub">{track.artist}</span>}
         </div>
       </div>
     </>
@@ -305,7 +307,9 @@ export function PageCoach({ m }: { m: StoryModel }) {
   return (
     <>
       <div className="gst-p5-center">
-        <div className={`gst-p5-avatar${m.line ? ' talking' : ''}`}>{m.coach.initials}</div>
+        <div className={`gst-p5-avatar${m.line ? ' talking' : ''}`} aria-hidden="true">
+          {m.coach.avatar}
+        </div>
         <span className="gst-p5-name">{m.coach.name}</span>
         <svg className={`gst-wave${m.line ? ' talking' : ''}`} width="200" height="36" viewBox="0 0 200 36" aria-hidden="true">
           <g fill="#fff">

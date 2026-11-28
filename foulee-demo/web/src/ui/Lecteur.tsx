@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useTrackSwipe } from './useTrackSwipe';
 import type { Engine } from '../engine';
 import type { RunGoal } from '../session/types';
 import { useCoverTint, useEngineState, usePulseOnChange, useRunStats } from './hooks';
@@ -14,6 +15,7 @@ export interface LecteurProps {
   engine: Engine | null;
   /** Extra block shown under the stat tiles (calibration card). */
   top?: ReactNode;
+  interval?: ReactNode;
   /** Target cadence (spm) to show next to the live pace, when a run goal is set. */
   targetCadence?: number | null;
   /** When set, a "Terminer" button ends the session. */
@@ -21,6 +23,8 @@ export interface LecteurProps {
   subtitle?: string;
   /** Coach display name for the header. */
   coachName?: string;
+  coachAvatar?: string;
+  noCoach?: boolean;
   /** Run goal, for the progress bar. */
   goal?: RunGoal | null;
   /** Run stats owned by the caller (so the summary and the screen agree). Integrated here when absent. */
@@ -30,11 +34,12 @@ export interface LecteurProps {
 }
 
 /** The Foulée run screen: a Deezer full-screen player. `engine` is null while audio loads. */
-export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachName, goal, stats, demo }: LecteurProps) {
+export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtitle, coachName, coachAvatar, noCoach, goal, stats, demo }: LecteurProps) {
   const s = useEngineState(engine);
   const target = targetCadence ?? s.targetCadence ?? null;
   const ready = !!engine;
   const live = ready && s.playing;
+  const swipe = useTrackSwipe(() => engine?.skipTrack());
   const paused = ready && !s.playing && s.paused === true;
   /** a track is on screen: playing or paused on it */
   const shown = live || paused;
@@ -117,14 +122,15 @@ export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachN
           </button>
           <div className="pl-title">
             <span>Foulée · Run</span>
-            <b>{coachName ?? subtitle ?? 'Course libre'}</b>
+            <b>{coachAvatar && <span aria-hidden="true">{coachAvatar} </span>}{coachName ?? subtitle ?? 'Course libre'}</b>
           </div>
           <button className="pl-icon" aria-label="Contrôles démo" aria-expanded={drawer} onClick={() => setDrawer((d) => !d)}>
             <Icon.more />
           </button>
         </header>
 
-        <div className={`cover-box pl-cover${walkman ? ` walkman ${slowing ? 'slow' : 'fast'}` : ''}`}>
+        {interval}
+        <div {...(live ? swipe : {})} onDragStart={(e) => e.preventDefault()} style={{ touchAction: 'pan-y pinch-zoom' }} className={`cover-box pl-cover${walkman ? ` walkman ${slowing ? 'slow' : 'fast'}` : ''}`}>
           <Cover track={shown ? s.current : null} className="cover" big />
           {walkman && (
             <>
@@ -153,6 +159,8 @@ export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachN
             </div>
           )}
         </div>
+
+        {live && <small>← Glisse sur la pochette pour changer de titre</small>}
 
         <div className="pl-np">
           <div className="pl-np-l">
@@ -204,23 +212,25 @@ export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachN
               {fmtKm(run.km)} km · {fmtTime(run.elapsed)}
             </span>
             <span>
-              {goal ? `Objectif ${goal.distanceKm} km · ${fmtTime(goal.targetMin * 60)}` : 'Course libre'}
+              {goal ? `Objectif ${goal.distanceKm} km · ${fmtTime(goal.targetMin * 60)}` : interval ? 'Course programmée' : 'Course libre'}
             </span>
           </div>
         </div>
 
         <div className="pl-spacer" />
 
-        <nav className="pl-ctrl" aria-label="Commandes">
-          <button
-            className="pl-btn"
-            role="switch"
-            aria-checked={s.mode === 'recup'}
-            disabled={!live}
-            onClick={() => engine?.setRecup(s.mode !== 'recup')}
-          >
-            {s.mode === 'recup' ? 'Reprendre' : 'Récup'}
-          </button>
+        <nav className={`pl-ctrl${interval ? ' programmed' : ''}`} aria-label="Commandes">
+          {!interval && (
+            <button
+              className="pl-btn"
+              role="switch"
+              aria-checked={s.mode === 'recup'}
+              disabled={!live}
+              onClick={() => engine?.setRecup(s.mode !== 'recup')}
+            >
+              {s.mode === 'recup' ? 'Reprendre' : 'Récup'}
+            </button>
+          )}
           <button
             className="pl-play"
             aria-label={live ? 'Pause' : paused ? 'Reprendre la lecture' : 'Lecture'}
@@ -229,17 +239,19 @@ export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachN
           >
             {live ? <Icon.pause /> : <Icon.play />}
           </button>
-          <button
-            className="pl-btn primary"
-            aria-pressed={sprinting || sprintAsked || !!cd}
-            disabled={!live || sprinting || !!cd}
-            onClick={() => {
-              setSprintFrom(s.current?.id ?? null);
-              engine?.sprint();
-            }}
-          >
-            {sprintLabel}
-          </button>
+          {!interval && (
+            <button
+              className="pl-btn primary"
+              aria-pressed={sprinting || sprintAsked || !!cd}
+              disabled={!live || sprinting || !!cd}
+              onClick={() => {
+                setSprintFrom(s.current?.id ?? null);
+                engine?.sprint();
+              }}
+            >
+              {sprintLabel}
+            </button>
+          )}
         </nav>
         {!ready && <p className="pl-hint">Chargement…</p>}
         {ready && !live && !starting && s.events.length === 0 && <p className="pl-hint">Appuie sur lecture pour démarrer la course</p>}
@@ -265,12 +277,16 @@ export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachN
               onEnableSensor={() => void enableSensor()}
             />
             <div className="demo-btns">
-              <button className="pill ghost" disabled={!live} onClick={() => engine?.artistCheer()}>
-                Encouragement artiste
-              </button>
-              <button className="pill ghost" disabled={!live} onClick={() => engine?.friendCheer()}>
-                Encouragement ami
-              </button>
+              {!noCoach && (
+                <>
+                  <button className="pill ghost" disabled={!live} onClick={() => engine?.artistCheer()}>
+                    Encouragement artiste
+                  </button>
+                  <button className="pill ghost" disabled={!live} onClick={() => engine?.friendCheer()}>
+                    Encouragement ami
+                  </button>
+                </>
+              )}
               {demo}
               {onFinish ? (
                 <button className="pill sec" onClick={onFinish}>

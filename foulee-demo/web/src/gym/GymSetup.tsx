@@ -243,7 +243,7 @@ const DragIcon = () => (
 
 export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): void }) {
   const p = props.value;
-  const plan = useMemo(() => resolvePlan(p), [p]);
+  const plan = useMemo(() => (p.plan?.length ? p.plan : resolvePlan(p)), [p]);
   const hyrox = p.style === 'hyrox';
   const [open, setOpen] = useState<string | null>(null);
   const [saved, setSaved] = useState<SavedProgram[]>(() => loadSavedPrograms());
@@ -263,6 +263,13 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
 
   const commit = (next: ExercisePlan[], extra?: Partial<GymProgram>) => props.onChange(withPlan(p, next, extra));
   const patch = (id: string, change: Partial<ExercisePlan>) => commit(plan.map((e) => (e.id === id ? { ...e, ...change } : e)));
+  const remove = (exercise: ExercisePlan) => {
+    if (plan.length <= 1) return;
+    setUndo(p);
+    commit(plan.filter((e) => e.id !== exercise.id));
+    if (open === exercise.id) setOpen(null);
+    flash(exercise.name ? `« ${exercise.name} » supprimé` : 'Exercice supprimé');
+  };
   const move = (from: number, to: number) => {
     if (to < 0 || to >= plan.length || from === to) return;
     const next = [...plan];
@@ -326,6 +333,45 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
     if (drag.from < drag.to && i > drag.from && i <= drag.to) return -drag.h;
     if (drag.from > drag.to && i >= drag.to && i < drag.from) return drag.h;
     return 0;
+  };
+
+  const swipeStart = useRef<{ x: number; y: number; pointerId: number; horizontal: boolean } | null>(null);
+  const suppressRowClick = useRef(false);
+  const [swipe, setSwipe] = useState<{ id: string; distance: number } | null>(null);
+  const clearSwipe = () => {
+    swipeStart.current = null;
+    setSwipe(null);
+  };
+  const onSwipeDown = (ev: RPointerEvent<HTMLButtonElement>) => {
+    if (!ev.isPrimary || ev.button !== 0) return;
+    suppressRowClick.current = false;
+    swipeStart.current = { x: ev.clientX, y: ev.clientY, pointerId: ev.pointerId, horizontal: false };
+    ev.currentTarget.setPointerCapture(ev.pointerId);
+  };
+  const onSwipeMove = (ev: RPointerEvent<HTMLButtonElement>, id: string) => {
+    const start = swipeStart.current;
+    if (!start || start.pointerId !== ev.pointerId) return;
+    const left = start.x - ev.clientX;
+    const vertical = Math.abs(ev.clientY - start.y);
+    if (!start.horizontal) {
+      if (vertical > 10 && vertical >= Math.abs(left)) {
+        suppressRowClick.current = true;
+        clearSwipe();
+        return;
+      }
+      if (left < 10 || left <= vertical) return;
+      start.horizontal = true;
+      suppressRowClick.current = true;
+    }
+    const width = ev.currentTarget.closest('.gym-ex')?.clientWidth ?? 0;
+    setSwipe({ id, distance: Math.min(Math.max(0, left), width) });
+  };
+  const onSwipeUp = (ev: RPointerEvent<HTMLButtonElement>, exercise: ExercisePlan) => {
+    const start = swipeStart.current;
+    if (!start || start.pointerId !== ev.pointerId) return;
+    const width = ev.currentTarget.closest('.gym-ex')?.clientWidth ?? 0;
+    if (start.horizontal && width > 0 && start.x - ev.clientX >= Math.min(width * 0.45, 180)) remove(exercise);
+    clearSwipe();
   };
 
   const duration = estimateDurationSec(plan);
@@ -408,68 +454,91 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
         {plan.map((e, i) => {
           const isOpen = open === e.id;
           const dragging = drag?.from === i;
+          const canSwipe = !hyrox && plan.length > 1;
+          const sliding = swipe?.id === e.id ? swipe : null;
           return (
             <div
               key={e.id}
               className={`gym-ex${isOpen ? ' open' : ''}${dragging ? ' dragging' : ''}${e.kind === 'run' ? ' run' : ''}`}
               style={drag ? { transform: `translateY(${dragging ? drag.dy : shiftFor(i)}px)` } : undefined}
             >
-              <div className="gym-ex-head">
-                <button
-                  type="button"
-                  className="gym-ex-handle"
-                  aria-label={`Déplacer ${e.name || 'exercice'}`}
-                  onPointerDown={(ev) => onHandleDown(ev, i)}
-                  onPointerMove={onHandleMove}
-                  onPointerUp={onHandleUp}
-                  onPointerCancel={() => setDrag(null)}
+              <div className="gym-ex-reveal">
+                {canSwipe && <div className="gym-ex-delete" aria-hidden="true">Supprimer</div>}
+                <div
+                  className={`gym-ex-slot${sliding ? ' sliding' : ''}`}
+                  style={sliding ? { transform: `translateX(-${sliding.distance}px)` } : undefined}
                 >
-                  <DragIcon />
-                </button>
-                <button type="button" className="gym-ex-main" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : e.id)}>
-                  <span className="gym-ex-n">{i + 1}</span>
-                  <span className="gym-ex-text">
-                    <b>
-                      {e.name || 'Nouvel exercice'}
-                      {e.surprise && <i className="gym-ex-flag">surprise</i>}
-                    </b>
-                    <span>
-                      {exerciseSummary(e)}
-                      {e.sets > 1 ? ` · repos ${fmtRest(e.restAfterSetSec)}` : ''}
-                    </span>
-                  </span>
-                </button>
-                <div className="gym-ex-arrows">
-                  <button type="button" aria-label="Monter" disabled={i === 0} onClick={() => move(i, i - 1)}>
-                    ▲
-                  </button>
-                  <button type="button" aria-label="Descendre" disabled={i === plan.length - 1} onClick={() => move(i, i + 1)}>
-                    ▼
-                  </button>
+                  <div className="gym-ex-head">
+                    <button
+                      type="button"
+                      className="gym-ex-handle"
+                      aria-label={`Déplacer ${e.name || 'exercice'}`}
+                      onPointerDown={(ev) => onHandleDown(ev, i)}
+                      onPointerMove={onHandleMove}
+                      onPointerUp={onHandleUp}
+                      onPointerCancel={() => setDrag(null)}
+                    >
+                      <DragIcon />
+                    </button>
+                    <button
+                      type="button"
+                      className={`gym-ex-main${canSwipe ? ' swipeable' : ''}`}
+                      aria-expanded={isOpen}
+                      onPointerDown={canSwipe ? onSwipeDown : undefined}
+                      onPointerMove={canSwipe ? (ev) => onSwipeMove(ev, e.id) : undefined}
+                      onPointerUp={canSwipe ? (ev) => onSwipeUp(ev, e) : undefined}
+                      onPointerCancel={canSwipe ? clearSwipe : undefined}
+                      onLostPointerCapture={canSwipe ? clearSwipe : undefined}
+                      onClick={(ev) => {
+                        if (canSwipe && ev.detail > 0 && suppressRowClick.current) {
+                          suppressRowClick.current = false;
+                          return;
+                        }
+                        setOpen(isOpen ? null : e.id);
+                      }}
+                    >
+                      <span className="gym-ex-n">{i + 1}</span>
+                      <span className="gym-ex-text">
+                        <b>
+                          {e.name || 'Nouvel exercice'}
+                          {e.surprise && <i className="gym-ex-flag">surprise</i>}
+                        </b>
+                        <span>
+                          {exerciseSummary(e)}
+                          {e.sets > 1 ? ` · repos ${fmtRest(e.restAfterSetSec)}` : ''}
+                        </span>
+                      </span>
+                    </button>
+                    <div className="gym-ex-arrows">
+                      <button type="button" aria-label="Monter" disabled={i === 0} onClick={() => move(i, i - 1)}>
+                        ▲
+                      </button>
+                      <button type="button" aria-label="Descendre" disabled={i === plan.length - 1} onClick={() => move(i, i + 1)}>
+                        ▼
+                      </button>
+                    </div>
+                  </div>
+                  {isOpen && (
+                    <ExerciseEditor
+                      e={e}
+                      hyrox={hyrox}
+                      canRemove={plan.length > 1}
+                      onChange={(c) => patch(e.id, c)}
+                      onRemove={() => remove(e)}
+                      onDuplicate={() => {
+                        const copy = { ...e, id: newExerciseId() };
+                        const next = [...plan];
+                        next.splice(i + 1, 0, copy);
+                        commit(next);
+                        setOpen(copy.id);
+                      }}
+                    />
+                  )}
+                  {!isOpen && i < plan.length - 1 && e.restAfterExerciseSec > 0 && (
+                    <div className="gym-ex-rest">Repos {fmtRest(e.restAfterExerciseSec)}</div>
+                  )}
                 </div>
               </div>
-              {isOpen && (
-                <ExerciseEditor
-                  e={e}
-                  hyrox={hyrox}
-                  canRemove={plan.length > 1}
-                  onChange={(c) => patch(e.id, c)}
-                  onRemove={() => {
-                    commit(plan.filter((x) => x.id !== e.id));
-                    setOpen(null);
-                  }}
-                  onDuplicate={() => {
-                    const copy = { ...e, id: newExerciseId() };
-                    const next = [...plan];
-                    next.splice(i + 1, 0, copy);
-                    commit(next);
-                    setOpen(copy.id);
-                  }}
-                />
-              )}
-              {!isOpen && i < plan.length - 1 && e.restAfterExerciseSec > 0 && (
-                <div className="gym-ex-rest">Repos {fmtRest(e.restAfterExerciseSec)}</div>
-              )}
             </div>
           );
         })}

@@ -2,6 +2,8 @@ import { type MouseEvent, type ReactNode, useCallback, useEffect, useMemo, useRe
 import { findCoach, loadCoaches } from '../coach';
 import type { Track } from '../engine/types';
 import type { SessionConfig } from '../session/types';
+import { CUSTOM_COACH, coachEmoji, coachGradient } from '../ui/home/logic';
+import { useTrackSwipe } from '../ui/useTrackSwipe';
 import { GymAudio } from './audio';
 import {
   DEFAULT_GYM_PROGRAM,
@@ -50,7 +52,7 @@ function urlSurprise(): number | null {
 export interface GymSessionProps {
   config: SessionConfig;
   tracks: Track[];
-  voiceUrl: string;
+  voiceUrl: string | null;
   /** Called with the session stats when the user leaves (X) or ends (Terminer). */
   onExit(stats?: GymStats): void;
   /** "Chanson surprise" gag: the first set plays this track instead (also `?surprise=<id>`). */
@@ -59,6 +61,7 @@ export interface GymSessionProps {
 
 export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }: GymSessionProps) {
   const program = config.gym ?? DEFAULT_GYM_PROGRAM;
+  const noCoach = voiceUrl === null;
   const hyrox = program.style === 'hyrox';
   const [initial] = useState(() => initGymState(program));
   const stateRef = useRef<GymState>(initial);
@@ -89,9 +92,10 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
   const [coachLook, setCoachLook] = useState<CoachLook>(() => ({
     name: 'Ton coach',
     color: coachColor(config.coachId),
-    initials: 'C',
+    avatar: coachEmoji(config.coachPrompt ? CUSTOM_COACH : config.coachId) ?? 'C',
   }));
   useEffect(() => {
+    if (noCoach) return;
     let alive = true;
     loadCoaches()
       .then((list) => {
@@ -99,13 +103,18 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
         if (!alive || !c) return;
         const custom = !!config.coachPrompt;
         const name = custom ? 'Mon coach' : c.name;
-        setCoachLook({ name, color: coachColor(c.id), initials: coachInitials(name) });
+        const avatarId = custom ? CUSTOM_COACH : c.id;
+        setCoachLook({
+          name,
+          color: coachColor(c.id),
+          avatar: coachEmoji(avatarId) ?? coachInitials(name),
+        });
       })
       .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [config.coachId, config.coachPrompt]);
+  }, [config.coachId, config.coachPrompt, noCoach]);
   useEffect(() => {
     if (subtitle) setLastLine(subtitle);
   }, [subtitle]);
@@ -132,8 +141,10 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
     const a = audioRef.current;
     if (!a) return;
     for (const e of effects) {
-      if (e.type === 'beep') a.beep(e.long);
-      else if (e.type === 'say') {
+      if (e.type === 'beep') {
+        if (!noCoach || e.long || stateRef.current.lastBeepSec <= 3) a.beep(e.long);
+      } else if (e.type === 'say') {
+        if (noCoach) continue;
         // Session script first: the line for this exercise / set (state = the upcoming set during rests).
         const st = stateRef.current;
         const at = `${st.exercise}:${st.set}`;
@@ -143,13 +154,12 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
         // …then the DJ names the track this set plays on.
         const t = e.id === 'gym_set_start' ? a.currentTrack : null;
         if (t && a.hasScript(`djg@${t.id}`)) a.say(`djg@${t.id}`);
-      }
-      else if (e.type === 'music') a.setMusic(e.mode, e.surprise ? (surpriseRef.current ?? undefined) : e.trackId);
+      } else if (e.type === 'music') a.setMusic(e.mode, e.surprise ? (surpriseRef.current ?? undefined) : e.trackId);
     }
     if ('mediaSession' in navigator) {
       navigator.mediaSession.playbackState = stateRef.current.phase === 'paused' ? 'paused' : 'playing';
     }
-  }, []);
+  }, [noCoach]);
 
   const dispatch = useCallback(
     (action: GymAction) => {
@@ -184,7 +194,8 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
     (globalThis as unknown as { __gymAudio?: GymAudio }).__gymAudio = audio; // debug handle
     // Opening the session usually follows a tap ("Lancer"): browsers with sticky activation allow this.
     primeGymAudio();
-    loadGymVoice(voiceUrl).then((voice) => {
+    if (voiceUrl === null) setReady(true);
+    else void loadGymVoice(voiceUrl).then((voice) => {
       if (!alive) return;
       audio.setVoice(voice);
       setVoiceSource(voice.source);
@@ -200,12 +211,12 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
 
   // Session script (coach + DJ): rendered with Gradium in the background once the coach voice is in.
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || noCoach) return;
     const ctl = new AbortController();
     const lines = gymScript(config.coachId, stateRef.current.plan, tracksRef.current);
     void renderScript(lines, config.coachId, (l) => audioRef.current?.addScript([l]), { signal: ctl.signal });
     return () => ctl.abort();
-  }, [ready, config.coachId, trackKey]);
+  }, [ready, noCoach, config.coachId, trackKey]);
 
   // Surprise candidates from the full catalog (the gag track may not be in the playlist).
   useEffect(() => {
@@ -341,6 +352,9 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
   const rem = remainingSec(s, now);
   const last10 = s.phase === 'rest' && (rem ?? 99) <= 10;
 
+  const swipe = useTrackSwipe(() => audioRef.current?.skipTrack());
+  const canSwipe = s.phase === 'set' || s.phase === 'rest' || s.phase === 'overtime';
+
   const onStoryTap = (e: MouseEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     goTo(tapTarget(page, e.clientX - r.left, r.width));
@@ -360,7 +374,7 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
     switch (s.phase) {
       case 'waiting':
         hint = !ready
-          ? 'Chargement du coach…'
+          ? noCoach ? 'Chargement de la séance…' : 'Chargement du coach…'
           : primed
             ? 'Prêt ? Go ici ou Play sur tes écouteurs'
             : "Touche l'écran une fois pour activer tes écouteurs";
@@ -435,26 +449,27 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
         break;
     }
   }
+  if (canSwipe && !hint) hint = '← Glisse pour changer de titre';
   if (page === 5) hint = 'Musique baissée pendant que le coach parle';
 
   return (
     <div
       className={`gym-root gym-session gst-root gst-p${page} phase-${s.phase}`}
-      style={page === 5 ? { background: coachLook.color } : undefined}
+      style={page === 5 ? coachGradient(coachLook.color) : undefined}
       onPointerDownCapture={arm}
     >
       <div className="gst-frame">
         <StoryBars page={page} />
         <StoryHeader
           label={headerLabel(page, model)}
-          coach={page === 5 ? null : coachLook}
+          coach={noCoach || page === 5 ? null : coachLook}
           onExit={exit}
           onLongPress={() => setDebug((d) => !d)}
         />
         <div className="gst-body" key={page}>
           <StoryBody page={page} m={model} />
         </div>
-        <div className="gst-tap" onClick={onStoryTap} aria-hidden="true" />
+        <div className="gst-tap" {...(canSwipe ? swipe : {})} onClick={onStoryTap} aria-hidden="true" />
         <div className="gst-foot">
           {hint && <span className="gst-hint">{hint}</span>}
           {actions && <div className="gst-actions">{actions}</div>}
@@ -493,7 +508,7 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
           </div>
           <div className="gym-debug-note">
             {s.surpriseTrackId != null ? 'Surprise armée pour la prochaine série.' : ' '}
-            {` · ${allTracks.length} morceaux · coach ${voiceSource === 'coach' ? 'enregistré' : 'voix de synthèse'}`}
+            {` · ${allTracks.length} morceaux · coach ${noCoach ? 'désactivé' : voiceSource === 'coach' ? 'enregistré' : 'voix de synthèse'}`}
           </div>
           <button type="button" className="gym-btn gym-soft small" onClick={() => setDebug(false)}>
             Fermer
