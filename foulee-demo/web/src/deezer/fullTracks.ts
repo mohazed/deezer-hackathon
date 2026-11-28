@@ -153,9 +153,37 @@ function loadSdk(): Promise<void> {
 let player: any = null;
 let playerState = '';
 let position = 0;
-let pendingSeek = 0;
+let duration = 0;
+/** Seek wanted for the track just queued: a position (s), 'hook' (the song's best-known part), or null. */
+let pendingSeek: number | 'hook' | null = null;
+let seekDone: (() => void) | null = null;
 /** Debug: current SDK state (dev console: __cadenceDeezer()). */
-(globalThis as any).__cadenceDeezer = () => ({ playerState, position, currentId });
+(globalThis as any).__cadenceDeezer = () => ({ playerState, position, duration, currentId, volume, level });
+
+/**
+ * Where the best-known part of a song starts. The SDK gives no chorus data and the preview's place in the
+ * song is unknown, so this uses the usual pop / rap structure: the first chorus lands around 28 % of the
+ * song (≈ 55 s into a 3:20 track), never before 25 s nor after 80 s.
+ */
+export function hookPosition(songSec: number): number {
+  if (!(songSec > 0)) return 30;
+  return Math.round(Math.max(25, Math.min(80, songSec * 0.28)));
+}
+
+function trySeek(instance: any) {
+  if (pendingSeek == null || playerState !== 'Playing') return;
+  if (pendingSeek === 'hook' && !(duration > 0)) return; // wait for the first progress tick with a duration
+  const at = pendingSeek === 'hook' ? hookPosition(duration) : pendingSeek;
+  pendingSeek = null;
+  try {
+    if (at > 0) instance.seek?.(at);
+  } catch {
+    /* not seekable: start from the top */
+  }
+  const done = seekDone;
+  seekDone = null;
+  done?.();
+}
 let playerLoading: Promise<any> | null = null;
 let volume = 1;
 
@@ -171,31 +199,16 @@ async function ensurePlayer(): Promise<any> {
     if (perms.permissions?.access?.hasLimitedPermissions !== false) throw new Error('premium_required');
     const instance = new w.DeezerPlayer();
     instance.subscribeOnPlayerError?.(() => console.warn('[cadence] Deezer SDK playback error'));
+    // seek only once the new track actually plays: the SDK refuses before (state change, or the first
+    // progress ticks when the queue switches while already playing)
     instance.subscribeOnPlaybackStateChanged?.((st: { playerState?: unknown }) => {
       playerState = String(st?.playerState ?? '');
-      // seek only once the track actually plays (the SDK refuses before)
-      if (playerState === 'Playing' && pendingSeek > 0) {
-        const at = pendingSeek;
-        pendingSeek = 0;
-        try {
-          instance.seek?.(at);
-        } catch {
-          /* not seekable yet: start from the top */
-        }
-      }
+      trySeek(instance);
     });
-    instance.subscribeOnPlaybackProgress?.((pr: { position?: number }) => {
+    instance.subscribeOnPlaybackProgress?.((pr: { position?: number; duration?: number }) => {
       position = pr?.position ?? 0;
-      // queue switched while already playing: no state change, so seek from the first progress tick
-      if (pendingSeek > 0 && playerState === 'Playing' && position < 5) {
-        const at = pendingSeek;
-        pendingSeek = 0;
-        try {
-          instance.seek?.(at);
-        } catch {
-          /* start from the top */
-        }
-      }
+      if (pr?.duration && pr.duration > 0) duration = pr.duration;
+      if (position < 6) trySeek(instance);
     });
     await instance.init({
       app: { id: session.appId, name: 'Cadence', version: '1.0.0' },
@@ -226,8 +239,8 @@ async function ensurePlayer(): Promise<any> {
       adsMediaRenderer: { playAds: () => instance.pause() },
       defaultAudioQuality: w.DeezerAudioQualities.MP3_128,
     });
-    instance.setVolume?.(volume);
     player = instance;
+    applyVolume();
     return instance;
   })().finally(() => {
     playerLoading = null;
@@ -247,26 +260,77 @@ export async function prepareFullTracks(): Promise<boolean> {
 }
 
 let currentId: number | null = null;
+/** Applied SDK volume = duck level (`volume`) × transition level (`level`). */
+let level = 1;
+let fadeTimer: number | null = null;
+
+function applyVolume() {
+  player?.setVolume?.(Math.max(0, Math.min(1, volume * level)));
+}
+
+/** Ramp the transition level to `to` over `ms` (steps of 50 ms, equal-power-ish curve). */
+function fadeTo(to: number, ms: number): Promise<void> {
+  if (fadeTimer != null) clearInterval(fadeTimer);
+  const from = level;
+  const t0 = performance.now();
+  return new Promise((resolve) => {
+    fadeTimer = window.setInterval(() => {
+      const x = Math.min(1, (performance.now() - t0) / ms);
+      const e = from < to ? Math.sin((x * Math.PI) / 2) : Math.cos(((1 - x) * Math.PI) / 2); // smooth in / out
+      level = from + (to - from) * e;
+      applyVolume();
+      if (x >= 1) {
+        clearInterval(fadeTimer!);
+        fadeTimer = null;
+        resolve();
+      }
+    }, 50);
+  });
+}
+
+/** DJ transition lengths (ms): the outgoing song fades under, the new one rises in on its hook. */
+const FADE_OUT_MS = 1600;
+const FADE_IN_MS = 2200;
+let switching: Promise<void> = Promise.resolve();
 
 /**
- * Play the full song for this Deezer track id, starting at `offsetSec` (the preview's position in the
- * song is unknown, so callers pass a musical offset such as ~25 % in, or 0).
+ * Play the full song for this Deezer id with a DJ transition: the current song fades out, the new one is
+ * queued, jumps to `start` ('hook' = its best-known part, or a position in s) and rises in.
  */
-export async function playFullTrack(trackId: number, offsetSec = 0): Promise<boolean> {
+export async function playFullTrack(trackId: number, start: number | 'hook' = 'hook'): Promise<boolean> {
   try {
     const p = await ensurePlayer();
     if (currentId === trackId) {
       p.play?.();
       return true;
     }
-    const w = window as any;
+    const wasPlaying = currentId != null && playerState === 'Playing';
     currentId = trackId;
-    const id = String(trackId);
-    p.queueList.setQueue([
-      w.Playable.withDefault(new w.PlayableIdentifier(w.PlayableType.TRACK, id), new w.StreamContext(id, w.PlayableType.TRACK.name), w.ListenType.MOD),
-    ]);
-    pendingSeek = offsetSec;
-    p.play();
+    const run = switching.then(async () => {
+      if (currentId !== trackId) return; // superseded while waiting
+      if (wasPlaying) await fadeTo(0, FADE_OUT_MS);
+      else {
+        level = 0;
+        applyVolume();
+      }
+      if (currentId !== trackId) return;
+      const w = window as any;
+      const id = String(trackId);
+      duration = 0;
+      const seeked = new Promise<void>((resolve) => {
+        seekDone = resolve;
+        window.setTimeout(resolve, 3000); // no seek possible: fade in anyway
+      });
+      pendingSeek = start;
+      p.queueList.setQueue([
+        w.Playable.withDefault(new w.PlayableIdentifier(w.PlayableType.TRACK, id), new w.StreamContext(id, w.PlayableType.TRACK.name), w.ListenType.MOD),
+      ]);
+      p.play();
+      await seeked;
+      await fadeTo(1, FADE_IN_MS);
+    });
+    switching = run.catch(() => {});
+    await run;
     return true;
   } catch (e) {
     console.warn('[cadence] full track failed:', (e as Error).message);
@@ -290,5 +354,5 @@ export function stopFullTrack(): void {
 /** 0..1, e.g. lowered while the coach speaks. */
 export function setFullTrackVolume(v: number): void {
   volume = Math.max(0, Math.min(1, v));
-  player?.setVolume?.(volume);
+  applyVolume();
 }

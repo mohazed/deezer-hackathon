@@ -19,8 +19,8 @@ export interface BridgeSource {
   playing: boolean;
   /** coach/DJ speaking: music goes down */
   ducking: boolean;
-  /** Optional: start position in the full song for this track (s). */
-  offsetFor?: (trackId: number) => number;
+  /** Where to start the full song: 'hook' (its best-known part, default) or a position (s). */
+  startFor?: (trackId: number) => number | 'hook';
 }
 
 export function useFullTrackStatus(): FullTrackStatus {
@@ -63,7 +63,7 @@ export function useFullTrackBridge(src: BridgeSource, enabled = true): boolean {
     if (lastId.current === src.trackId) return;
     lastId.current = src.trackId;
     const id = src.trackId;
-    void playFullTrack(id, src.offsetFor?.(id) ?? 0).then((ok) => {
+    void playFullTrack(id, src.startFor?.(id) ?? 'hook').then((ok) => {
       if (!ok) {
         failed.current = true;
         setActive(false);

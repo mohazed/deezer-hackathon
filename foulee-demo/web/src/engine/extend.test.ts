@@ -103,3 +103,18 @@ describe('extended mix', () => {
     expect(chooseLoop(track, 30, 32)).toBeNull();
   });
 });
+
+describe('full songs (Deezer SDK)', () => {
+  it('holds a song 30 s to 1:30, longer for bangers', async () => {
+    const { fullTrackLength, FULL_MIN, FULL_MAX } = await import('./extend');
+    const mid = () => 0.5;
+    const banger = fullTrackLength({ id: 1, energy: 0.95, moods: ['energie'] }, { rand: mid });
+    const weak = fullTrackLength({ id: 2, energy: 0.2, calm: true }, { rand: mid });
+    expect(banger).toBeGreaterThan(weak);
+    for (let i = 0; i < 50; i++) {
+      const l = fullTrackLength({ id: 100 + i, energy: (i % 10) / 10 });
+      expect(l).toBeGreaterThanOrEqual(FULL_MIN);
+      expect(l).toBeLessThanOrEqual(FULL_MAX);
+    }
+  });
+});

@@ -138,14 +138,17 @@ export function extendTrack(track: Track, bufferDur: number, target: number = ta
 }
 
 /**
- * Length when the full song plays through the Deezer SDK (the muted preview only keeps time): a song is
- * heard for 1:30–3:00 depending on its hype, never cut every 30 s.
+ * Length when the full song plays through the Deezer SDK (the muted preview only keeps time): 30 s to
+ * 1:30 of the song's best-known part, longer for bangers, never a change every 30 s.
  */
+export const FULL_MIN = 30;
+export const FULL_MAX = 90;
 export function fullTrackLength(t: Pick<Track, 'id' | 'energy'> & Partial<HypeFields>, ctx: LengthContext = {}): number {
   const hype = hypeScore(t);
-  let len = 90 + 90 * hype; // 1:30 → 3:00
-  if (ctx.phase === 'recup') len = Math.min(len, 120);
+  let len = 45 + 45 * hype; // 0:45 → 1:30
+  if (ctx.phase === 'effort' && hype >= 0.6) len += 10;
+  if (ctx.phase === 'recup') len = Math.min(len, 70);
   const r = (ctx.rand ?? hashRand(t.id))();
-  len *= 0.9 + 0.2 * r;
-  return Math.round(len);
+  len *= 0.8 + 0.3 * r; // jitter, can drop to ~35 s for a weak track
+  return Math.round(Math.max(FULL_MIN, Math.min(FULL_MAX, len)));
 }

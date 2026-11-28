@@ -85,7 +85,6 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
     trackId: track?.id ?? null,
     playing: musicMode === 'set' || musicMode === 'rest',
     ducking,
-    offsetFor: () => 20,
   });
   useEffect(() => {
     audioRef.current?.setMusicMuted(fullTracks);

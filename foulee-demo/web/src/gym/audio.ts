@@ -54,6 +54,8 @@ export class GymAudio {
   onDuck: ((on: boolean) => void) | null = null;
   /** 0 while the full song plays through the Deezer SDK (preview muted, voices unchanged). */
   private mute!: GainNode;
+  /** Full songs through the SDK: one song per set (the muted preview loops silently, no chaining). */
+  private full = false;
   onVoice: ((text: string | null) => void) | null = null;
 
   private voice: GymVoice;
@@ -163,6 +165,7 @@ export class GymAudio {
 
   /** Silence the previews (the Deezer SDK plays the full song of the same track instead). */
   setMusicMuted(on: boolean): void {
+    this.full = on;
     this.mute.gain.setTargetAtTime(on ? 0 : 1, this.ctx.currentTime, 0.05);
   }
 
@@ -255,7 +258,8 @@ export class GymAudio {
     inc.track = track;
     // loops: a banger plays longer during a set and near the end, rest tracks stay medium, with jitter
     const target = targetLength(track, { phase: mode === 'set' ? 'effort' : 'recup', progress: this.progress, rand: Math.random });
-    inc.loop = chooseLoop(track, track.duration, target);
+    // full songs: keep this track for the whole set / rest (the silent preview just keeps looping)
+    inc.loop = this.full ? chooseLoop(track, track.duration, 900, 60) : chooseLoop(track, track.duration, target);
     inc.loopsLeft = inc.loop?.repeats ?? 0;
     this.deckMode = mode;
     const start = startOffset(track, mode);

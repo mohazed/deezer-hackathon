@@ -48,9 +48,6 @@ function formatBlockAmount(unit: 'time' | 'distance', amount: number): string {
   return `${amount.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km`;
 }
 
-/** Start full songs a little in, past most intros (the preview's place in the song is unknown). */
-const FULL_TRACK_OFFSET = 20;
-
 export function RunScreen({ session, onFinish }: { session: Session; onFinish: (d: SummaryData) => void }) {
   const goal = session.config.run ?? null;
   const opts = useMemo(
@@ -64,7 +61,6 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
     trackId: engine ? s.current?.id ?? null : null,
     playing: !!engine && s.playing && !s.paused,
     ducking: s.ducking,
-    offsetFor: () => FULL_TRACK_OFFSET,
   });
   useEffect(() => {
     engine?.setMusicMuted?.(fullTracks);
