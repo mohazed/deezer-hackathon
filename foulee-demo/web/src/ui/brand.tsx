@@ -1,5 +1,6 @@
-// Cadence brand (DA "Piste 05 · Séquenceur"): a 5×5 drum-machine step grid that draws a C,
-// with the playhead in white. Palette: #A238FF (Deezer purple), #0F0D13, #2A2535, #FFFFFF.
+// Cadence brand. Mark "Piste": three lanes of an athletics bend form a C, with a runner (white dot)
+// coming out of the turn. Lanes: Deezer purple #A238FF / lane red #FF3D6E / purple, on #0F0D13.
+// Animated, it beats like the Deezer logo: the lanes thicken one after another, the runner squashes.
 // Wordmark: "cadence", Space Grotesk Bold, lowercase.
 
 export const BRAND = 'Cadence';
@@ -7,54 +8,65 @@ export const TAGLINE = 'Ta musique suit ta foulée.';
 export const BASELINE = 'Le DJ qui court à ton rythme';
 
 const P = '#A238FF';
+const R = '#FF3D6E';
 const W = '#FFFFFF';
-// 5×5 step grid, row by row: P = lit step, W = playhead, . = off
-const GRID = ['.PPP.', 'P....', 'P....', 'P....', '.PPW.'];
-/** Cadence colour set, one per sequencer column on decorative strips (the logo itself stays violet). */
-const STRIP = ['#A238FF', '#FF4FA3', '#3D8BFF', '#2EE6A6', '#FF8A3D', '#FFD23F'];
+const INK = '#0F0D13';
+/** Cadence colour set, one per sequencer column on decorative strips. */
+const STRIP = ['#A238FF', '#FF3D6E', '#3D8BFF', '#2EE6A6', '#FF8A3D', '#FFD23F'];
 
-/** App icon: the step grid in a rounded dark tile. `animated`: the playhead walks the C. */
+// C-shaped arcs (radius 40 / 28 / 16, opening ±50° on the right) in a 100×100 box, and the runner.
+const LANES = [
+  'M75.71 19.36 A40 40 0 1 0 75.71 80.64',
+  'M68 28.55 A28 28 0 1 0 68 71.45',
+  'M60.28 37.74 A16 16 0 1 0 60.28 62.26',
+];
+const RUNNER = { cx: 60.28, cy: 37.74 };
+
+/**
+ * The Piste mark. `tile`: in a rounded dark tile (app icon). `animated`: beats at ~170 steps/min.
+ * `on`: lane colour. On a coloured field (`on` not purple) the middle lane turns ink and the runner red.
+ * (`off` / `head` are kept for callers of the old step-grid mark: `head` colours the middle lane there.)
+ */
 export function CadenceMark({
   size = 32,
   animated = false,
   tile = true,
   on = P,
-  off = '#2A2535',
-  head = W,
+  head,
 }: {
   size?: number;
   animated?: boolean;
   tile?: boolean;
-  /** cell colours, for the mark on a coloured field (e.g. white steps on Deezer purple) */
   on?: string;
   off?: string;
   head?: string;
 }) {
-  const cell = 20;
-  const pad = 14;
-  const box = pad * 2 + cell * 5;
+  const onColour = on.toUpperCase() !== P;
+  const mid = onColour ? head ?? INK : R;
+  const runner = onColour ? R : W;
   return (
     <svg
       className={`cad-mark${animated ? ' cad-anim' : ''}`}
       width={size}
       height={size}
-      viewBox={`0 0 ${box} ${box}`}
+      viewBox={tile ? '-14 -14 128 128' : '0 0 100 100'}
       role="img"
       aria-label={BRAND}
     >
-      {tile && <rect width={box} height={box} rx={box * 0.24} fill="#0F0D13" />}
-      {GRID.flatMap((row, r) =>
-        [...row].map((c, k) => (
-          <circle
-            key={`${r}-${k}`}
-            cx={pad + k * cell + cell / 2}
-            cy={pad + r * cell + cell / 2}
-            r={cell * 0.36}
-            fill={c === 'P' ? on : c === 'W' ? head : off}
-            className={c === 'W' ? 'cad-head' : c === 'P' ? 'cad-on' : undefined}
-          />
-        )),
-      )}
+      {tile && <rect x={-14} y={-14} width={128} height={128} rx={30} fill={INK} />}
+      <g fill="none" strokeWidth={8} strokeLinecap="round">
+        <path className="cad-lane cad-l1" d={LANES[0]} stroke={on} />
+        <path className="cad-lane cad-l2" d={LANES[1]} stroke={mid} />
+        <path className="cad-lane cad-l3" d={LANES[2]} stroke={on} />
+      </g>
+      <circle
+        className="cad-runner"
+        cx={RUNNER.cx}
+        cy={RUNNER.cy}
+        r={7.5}
+        fill={runner}
+        {...(onColour ? { stroke: INK, strokeWidth: 3 } : {})}
+      />
     </svg>
   );
 }

@@ -311,10 +311,18 @@ header { display: flex; align-items: baseline; justify-content: space-between; g
 .cad-mark { display: block; flex: none; }
 .cad-word { font-size: 1em; letter-spacing: -.035em; }
 /* the playhead pulses on the beat, the steps glow when animated */
-.cad-anim .cad-head, .cad-seq .cad-head { animation: cad-pulse .9s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.cad-seq .cad-head { animation: cad-pulse .9s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+/* Piste mark beat (~170 steps/min): lanes thicken inside-out 45 ms apart, the runner squashes */
+.cad-anim { --beat: 353ms; }
+.cad-anim .cad-lane { animation: cad-lane var(--beat) infinite; }
+.cad-anim .cad-l2 { animation-delay: 45ms; }
+.cad-anim .cad-l1 { animation-delay: 90ms; }
+.cad-anim .cad-runner { transform-box: fill-box; transform-origin: center; animation: cad-squash var(--beat) infinite; }
+@keyframes cad-lane { 0% { stroke-width: 8; animation-timing-function: cubic-bezier(.2,.9,.3,1); } 12% { stroke-width: 12; } 55%, 100% { stroke-width: 8; } }
+@keyframes cad-squash { 0% { transform: scale(1); animation-timing-function: cubic-bezier(.2,.9,.3,1); } 10% { transform: scale(1.4, .8); } 28% { transform: scale(.92, 1.1); } 55%, 100% { transform: scale(1); } }
 @keyframes cad-pulse { 50% { transform: scale(1.25); filter: drop-shadow(0 0 6px rgba(255,255,255,.8)); } }
 .cad-seq circle:not(.cad-head) { transition: fill .3s; }
-@media (prefers-reduced-motion: reduce) { .cad-anim .cad-head, .cad-seq .cad-head { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cad-anim .cad-lane, .cad-anim .cad-runner, .cad-seq .cad-head { animation: none; } }
 /* no track yet: the Cadence mark, centred, playhead pulsing */
 .cover-fallback:has(.cad-mark) { display: grid !important; place-items: center; }
 .cover-fallback .cad-mark { width: 46%; height: auto; }
