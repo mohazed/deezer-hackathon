@@ -10,7 +10,7 @@
     {
       "name": "foulee-phone",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "foulee-demo/web", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5174", "--strictPort"],
+      "runtimeArgs": ["--prefix", "foulee-demo/web", "run", "dev:phone", "--", "--port", "5174", "--strictPort"],
       "port": 5174
     }
   ]

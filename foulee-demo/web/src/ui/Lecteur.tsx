@@ -2,7 +2,12 @@ import { useEffect, useState } from 'react';
 import type { Engine } from '../engine';
 import { useEngineState, usePulseOnChange, useRunStats } from './hooks';
 import { countdownGlyph, fmtAllure, fmtKm, fmtTime, rev2 } from './format';
-import { ArtistInsight, BeatGrid, Cover, Journal, PreviewLane, Simulator, VoiceRow } from './parts';
+import { ArtistInsight, BeatGrid, Cover, Journal, PreviewLane, Simulator, VoiceRow, type PaceSource } from './parts';
+import { useCadenceSensor } from '../sensor/useCadenceSensor';
+
+// phones default to the accelerometer, laptops to the slider
+const defaultSource = (): PaceSource =>
+  typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches ? 'sensor' : 'slider';
 
 /** The single Foulée screen ("Lecteur" direction). `engine` is null while audio loads. */
 export function Lecteur({ engine }: { engine: Engine | null }) {
@@ -16,6 +21,12 @@ export function Lecteur({ engine }: { engine: Engine | null }) {
   const cd = countdownGlyph(s.voice);
   const r = rev2(s);
   const walkman = live && r.transition === 'walkman';
+  const [source, setSource] = useState<PaceSource>(defaultSource);
+  const { sensor, enable: enableSensor, disable: disableSensor } = useCadenceSensor((v) => engine?.setPace(v));
+  const chooseSource = (src: PaceSource) => {
+    setSource(src);
+    if (src === 'slider') disableSensor();
+  };
 
   // The engine enters sprint mode at the tap; the sprint track starts on "go".
   // Show "Décompte…" until the track changes (or 8 s pass, as a safety net).
@@ -38,7 +49,10 @@ export function Lecteur({ engine }: { engine: Engine | null }) {
     if (!engine) return;
     setStarting(true);
     try {
-      await engine.start();
+      // both inside the same tap: iOS needs the gesture for audio and for the motion permission
+      const started = engine.start();
+      if (source === 'sensor' && sensor.status === 'off') void enableSensor();
+      await started;
     } finally {
       setStarting(false);
     }
@@ -164,7 +178,15 @@ export function Lecteur({ engine }: { engine: Engine | null }) {
           </div>
           <BeatGrid engine={engine} bpm={s.trackBpm} stepsPerBeat={r.stepsPerBeat} />
           <VoiceRow voice={live ? s.voice : null} />
-          <Simulator pace={s.pace} onPace={(v) => engine?.setPace(v)} disabled={!ready} />
+          <Simulator
+            pace={s.pace}
+            onPace={(v) => engine?.setPace(v)}
+            disabled={!ready}
+            source={source}
+            onSource={chooseSource}
+            sensor={sensor}
+            onEnableSensor={() => void enableSensor()}
+          />
           <nav className="dock" aria-label="Commandes">
             <div className="dock-in">
               {live ? (

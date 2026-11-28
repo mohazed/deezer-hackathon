@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Engine, EngineEvent, Track, VoiceLine } from '../engine';
+import type { SensorState } from '../sensor/useCadenceSensor';
 import { EVENT_LABEL, VOICE_WHO, fmtTime } from './format';
 
 /** Album art, with a flat fallback when a track has no cover (dev loops). */
@@ -115,14 +116,88 @@ export function VoiceRow({ voice }: { voice: VoiceLine | null }) {
   );
 }
 
-export function Simulator({ pace, onPace, disabled }: { pace: number; onPace: (v: number) => void; disabled: boolean }) {
-  const p = ((pace - 120) / 80) * 100;
+export type PaceSource = 'sensor' | 'slider';
+
+/** Where the pace comes from: the phone's accelerometer, or the slider (laptop / backup). */
+export function Simulator({
+  pace,
+  onPace,
+  disabled,
+  source,
+  onSource,
+  sensor,
+  onEnableSensor,
+}: {
+  pace: number;
+  onPace: (v: number) => void;
+  disabled: boolean;
+  source: PaceSource;
+  onSource: (s: PaceSource) => void;
+  sensor: SensorState;
+  onEnableSensor: () => void;
+}) {
   return (
     <div className="sim">
       <div className="sim-h">
-        <h2>Simulateur de coureur</h2>
-        <span>glisse le curseur</span>
+        <h2>Ta foulée</h2>
+        <div className="seg" role="radiogroup" aria-label="Source de la cadence">
+          <button role="radio" aria-checked={source === 'sensor'} onClick={() => onSource('sensor')}>
+            Capteur
+          </button>
+          <button role="radio" aria-checked={source === 'slider'} onClick={() => onSource('slider')}>
+            Curseur
+          </button>
+        </div>
       </div>
+      {source === 'sensor' ? (
+        <SensorPanel sensor={sensor} onEnable={onEnableSensor} />
+      ) : (
+        <PaceSlider pace={pace} onPace={onPace} disabled={disabled} />
+      )}
+    </div>
+  );
+}
+
+const SENSOR_MSG: Record<SensorState['status'], string> = {
+  off: 'Téléphone en main ou en poche : la musique suit tes vrais pas.',
+  insecure: 'Capteur bloqué : la page doit être en HTTPS. Lance « npm run dev:phone ».',
+  unsupported: "Aucun accéléromètre ici. Ouvre l'app sur ton téléphone, ou utilise le curseur.",
+  denied: 'Accès refusé. Réglages › Safari › « Mouvement et orientation », puis recharge.',
+  waiting: 'Cours ! Je mesure ta cadence…',
+  idle: 'Pause détectée : la musique garde ta dernière cadence.',
+  tracking: 'Moyenne glissante sur ~4 s : un pas raté ne change pas la musique.',
+};
+
+function SensorPanel({ sensor, onEnable }: { sensor: SensorState; onEnable: () => void }) {
+  const { status, spm, confidence, steps } = sensor;
+  const live = status === 'waiting' || status === 'idle' || status === 'tracking';
+  return (
+    <div className="sensor">
+      {live ? (
+        <div className="sensor-row">
+          <span key={steps} className={`step-dot${steps ? ' hit' : ''}`} aria-hidden="true" />
+          <div className="sensor-v tnum">
+            {spm !== null ? Math.round(spm) : '…'}
+            <small> pas/min mesurés</small>
+          </div>
+          <div className="conf" title="Régularité du signal" aria-label={`Régularité ${Math.round(confidence * 100)} %`}>
+            <i style={{ width: `${Math.round(Math.min(1, confidence) * 100)}%` }} />
+          </div>
+        </div>
+      ) : (
+        <button className="pill sensor-btn" onClick={onEnable} disabled={status === 'insecure' || status === 'unsupported'}>
+          Activer l'accéléromètre
+        </button>
+      )}
+      <p className={`sensor-msg${status === 'idle' ? ' warn' : ''}`}>{SENSOR_MSG[status]}</p>
+    </div>
+  );
+}
+
+function PaceSlider({ pace, onPace, disabled }: { pace: number; onPace: (v: number) => void; disabled: boolean }) {
+  const p = ((pace - 120) / 80) * 100;
+  return (
+    <>
       <input
         id="pace"
         type="range"
@@ -142,7 +217,7 @@ export function Simulator({ pace, onPace, disabled }: { pace: number; onPace: (v
         <span>180</span>
         <span>200 pas/min</span>
       </div>
-    </div>
+    </>
   );
 }
 
