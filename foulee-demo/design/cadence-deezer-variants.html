@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cadence dans Deezer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Figtree:wght@400..900&display=swap">
+<style>
+/* Board: neutral grey wall; per section, 3 phone mockups (variants 1 / 2 / 3), all in the Deezer app's dark UI language.
+   Deezer Sans is not public: Figtree stands in for the UI text, Archivo condensed for the condensed cover titles. */
+:root{
+  color-scheme: light;
+  --wall:#DEDCE3; --wall2:#CDCAD4; --ink:#17151C; --mute:#5E5A68;
+  /* Deezer-like app tokens */
+  --bg:#0F0D13; --s1:#1C1922; --s2:#2A2535; --s3:#3A3446; --fg:#FFFFFF; --mu:#A9A4B4; --p:#A238FF; --p2:#8A1FE8;
+  /* Cadence phase colours (variant 2) */
+  --warm:#FFC21A; --eff:#A238FF; --rec:#3D8BFF; --calm:#1FC98E; --own:#FF8A3D;
+  --ui:"Figtree", system-ui, -apple-system, sans-serif;
+  --cond:"Archivo", "Arial Narrow", sans-serif;
+}
+*{box-sizing:border-box}
+body{background:var(--wall);color:var(--ink);font-family:var(--ui);margin:0}
+.wrap{padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:40px 80px;max-width:1260px;margin:0 auto}
+.intro{display:grid;gap:12px;max-width:760px}
+.intro h1{font-size:clamp(32px,5vw,50px);line-height:1;margin:0;letter-spacing:-.02em;font-weight:800}
+.intro p{margin:0;font-size:16.5px;line-height:1.5;color:var(--mute)}
+.vars{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:28px}
+.var{background:#F3F2F6;border:1px solid var(--wall2);border-radius:10px;padding:18px 20px;display:grid;gap:8px;align-content:start}
+.var h3{margin:0;font-size:21px;font-weight:800;display:flex;gap:10px;align-items:center}
+.var p{margin:0;font-size:14.5px;line-height:1.5;color:#3A3742}
+.var ul{margin:4px 0 0;padding-left:18px;font-size:14px;line-height:1.5;color:#3A3742}
+.common{margin-top:16px;font-size:14px;line-height:1.55;color:var(--mute);max-width:900px}
+.sec{margin-top:64px}
+.sec-h{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:10px}
+.sec-h h2{margin:0;font-size:32px;font-weight:800;letter-spacing:-.01em}
+.sec-h p{margin:0;color:var(--mute);font-size:15px}
+.row{display:flex;gap:28px;overflow-x:auto;padding:28px 6px 16px}
+figure{margin:0;display:grid;gap:12px;flex:none}
+figcaption{font-size:15px;font-weight:700;display:flex;gap:8px;align-items:center}
+figcaption em{font-style:normal;font-weight:500;color:var(--mute)}
+.tag{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;font-weight:800}
+
+/* ---------- phone + Deezer-like base ---------- */
+.ph{width:375px;height:780px;border-radius:40px;overflow:hidden auto;position:relative;flex:none;background:var(--bg);color:var(--fg);
+  box-shadow:0 0 0 9px #15131A,0 0 0 10px #47434F,0 24px 50px -20px rgba(20,16,30,.45);scrollbar-width:none;font-family:var(--ui)}
+.ph::-webkit-scrollbar{display:none}
+.ph svg{display:block}
+.ph img{display:block}
+.tn{font-variant-numeric:tabular-nums}
+.sb{height:46px;display:flex;justify-content:space-between;align-items:center;padding:0 30px;font:600 15px/1 -apple-system,system-ui,sans-serif;flex:none}
+.sb i{width:24px;height:11px;border:1.5px solid currentColor;border-radius:3px;position:relative;opacity:.9}
+.sb i::after{content:"";position:absolute;inset:1.5px 6px 1.5px 1.5px;background:currentColor;border-radius:1px}
+.hs{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding:0 16px}
+.hs::-webkit-scrollbar{display:none}
+.ic{width:24px;height:24px}
+
+/* header (Deezer home: avatar, title, bell, settings) */
+.hd{display:flex;align-items:center;gap:12px;padding:6px 16px 0}
+.hd .av{width:32px;height:32px;border-radius:50%;background:#5B3FA8;display:grid;place-items:center;font-weight:800;font-size:14px}
+.hd h1{flex:1;margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em}
+.chips{display:flex;gap:8px;padding:14px 16px 0;overflow-x:auto;scrollbar-width:none}
+.chip{flex:none;padding:8px 14px;border-radius:99px;background:var(--s2);font-size:14px;font-weight:700;display:inline-flex;gap:6px;align-items:center}
+.chip.on{background:var(--fg);color:var(--bg)}
+.chip.pu{background:var(--p);color:#fff}
+.sh{display:flex;justify-content:space-between;align-items:baseline;margin:26px 16px 12px}
+.sh h2{margin:0;font-size:21px;font-weight:800;letter-spacing:-.01em}
+.sh small{font-size:14px;font-weight:700;color:var(--mu)}
+/* quick access grid */
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:16px 16px 0}
+.qa div{display:flex;align-items:center;gap:10px;background:var(--s1);border-radius:6px;overflow:hidden;height:52px;font-size:13.5px;font-weight:700;line-height:1.15;padding-right:8px}
+.qa img,.qa .sq{width:52px;height:52px;flex:none;object-fit:cover}
+.qa .sq{display:grid;place-items:center}
+/* covers */
+.cv{width:140px;flex:none}
+.cv .c{width:140px;height:140px;border-radius:8px;overflow:hidden;position:relative}
+.cv .c img{width:100%;height:100%;object-fit:cover}
+.cv b{display:block;font-size:14.5px;font-weight:700;margin-top:8px}
+.cv small{display:block;font-size:13px;color:var(--mu);margin-top:2px;line-height:1.3}
+/* flat Deezer-style generated covers */
+.fc{position:relative;overflow:hidden;border-radius:8px;display:flex;flex-direction:column;justify-content:space-between;padding:10px}
+.fc .t{font-family:var(--cond);font-stretch:70%;font-weight:850;line-height:.9;letter-spacing:-.01em;color:#fff}
+.fc .ph-img{position:absolute;right:-14%;bottom:-14%;width:70%;aspect-ratio:1;border-radius:50%;object-fit:cover}
+.fc .beat{position:absolute;inset:auto 10px 10px auto;display:flex;gap:3px;align-items:flex-end}
+.fc .beat i{width:7px;border-radius:4px;background:rgba(255,255,255,.9)}
+/* rows */
+.rows{list-style:none;margin:0;padding:0 16px}
+.rows li{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;padding:7px 0}
+.rows img{width:48px;height:48px;border-radius:4px;object-fit:cover}
+.rows b{display:block;font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rows small{font-size:13.5px;color:var(--mu)}
+.rows li.on b{color:var(--p)}
+.rows .k{color:var(--mu)}
+.ex{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:3px;background:var(--mu);color:var(--bg);font-size:10px;font-weight:800;margin-right:5px;vertical-align:1px}
+/* mini player */
+.mp{position:sticky;bottom:68px;margin:22px 8px 0;border-radius:8px;display:grid;grid-template-columns:40px 1fr auto auto;gap:12px;align-items:center;padding:8px 12px 10px 8px;overflow:hidden;z-index:2}
+.mp img{width:40px;height:40px;border-radius:4px}
+.mp b{display:block;font-size:14px;font-weight:700}
+.mp small{font-size:12.5px;color:rgba(255,255,255,.75)}
+.mp::after{content:"";position:absolute;left:8px;right:8px;bottom:3px;height:2px;border-radius:1px;background:linear-gradient(90deg,#fff 38%,rgba(255,255,255,.25) 38%)}
+/* tab bar */
+.nav{position:sticky;bottom:0;height:68px;background:var(--bg);display:flex;justify-content:space-around;align-items:flex-start;padding-top:8px;font-size:11px;font-weight:700;color:var(--mu);z-index:3}
+.nav span{display:grid;justify-items:center;gap:3px}
+.nav .on{color:#fff}
+/* top bar for inner pages */
+.tb{display:flex;align-items:center;gap:14px;padding:6px 16px 0}
+.tb h3{flex:1;margin:0;font-size:18px;font-weight:800;text-align:center}
+/* playlist */
+.plc{display:grid;justify-items:center;padding:10px 16px 0}
+.plt{padding:18px 16px 0}
+.plt h3{margin:0;font-size:26px;font-weight:800;letter-spacing:-.02em}
+.plt p{margin:5px 0 0;color:var(--mu);font-size:14px;line-height:1.35}
+.plt .by{display:flex;align-items:center;gap:8px;color:#fff;font-weight:700;font-size:14px;margin-top:10px}
+.acts{display:flex;align-items:center;gap:22px;padding:14px 16px 6px}
+.acts .sp{flex:1}
+.play{width:56px;height:56px;border-radius:50%;background:var(--p);display:grid;place-items:center;flex:none}
+.shuf{width:40px;height:40px;border-radius:50%;display:grid;place-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:99px;font-weight:800;font-size:15px;padding:12px 20px;background:var(--p);color:#fff}
+.btn.w{background:#fff;color:var(--bg)}
+.btn.o{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5);color:#fff}
+.btn.full{display:flex;padding:15px;font-size:16px}
+.btn.sm{padding:8px 14px;font-size:14px}
+/* settings-like lists */
+.card{margin:0 16px;background:var(--s1);border-radius:10px;padding:14px}
+.list{list-style:none;margin:0;padding:0 16px}
+.list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--s2);font-size:15.5px;font-weight:600}
+.list li small{display:block;font-size:13px;color:var(--mu);font-weight:500;margin-top:2px}
+.list .v{display:flex;align-items:center;gap:6px;color:var(--mu);font-weight:600;font-size:15px}
+.stp{display:flex;align-items:center;gap:10px}
+.stp b{width:32px;height:32px;border-radius:50%;background:var(--s2);display:grid;place-items:center;font-size:18px;font-weight:600}
+.stp span{min-width:40px;text-align:center;font-weight:800}
+.seg{display:flex;background:var(--s1);border-radius:99px;margin:14px 16px 0;padding:4px}
+.seg span{flex:1;text-align:center;padding:9px;border-radius:99px;font-weight:800;font-size:14px;color:var(--mu)}
+.seg .on{background:#fff;color:var(--bg)}
+.stick{position:sticky;bottom:0;padding:14px 16px 28px;background:var(--bg);margin-top:12px;z-index:3}
+.ptile{width:124px;flex:none}
+.ptile .fc{width:124px;height:124px}
+.ptile.on .fc{box-shadow:0 0 0 2px var(--bg),0 0 0 4px #fff}
+.ptile b{display:block;font-size:14.5px;font-weight:700;margin-top:9px}
+.ptile small{font-size:12.5px;color:var(--mu)}
+.bar{display:flex;gap:2px;height:28px;margin-top:12px}
+.bar i{border-radius:3px}
+.lg{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--mu);font-weight:600}
+.lg span{display:flex;align-items:center;gap:5px}
+.lg i{width:8px;height:8px;border-radius:2px}
+.exr{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--s2)}
+.exr b{display:block;font-size:15.5px;font-weight:700}
+.exr small{font-size:13px;color:var(--mu)}
+.exr .own{color:var(--p);font-weight:700}
+.exr .sw{width:40px;height:40px;border-radius:6px;display:grid;place-items:center;font-family:var(--cond);font-stretch:70%;font-weight:850;font-size:18px}
+.addrow{display:flex;align-items:center;gap:12px;padding:14px 0;font-weight:800;font-size:15.5px}
+.addrow i{width:40px;height:40px;border-radius:50%;background:var(--s2);display:grid;place-items:center;font-style:normal;font-size:22px}
+.qadd{display:flex;gap:8px;margin-top:6px;align-items:center}
+.qadd span{flex:1;background:var(--s2);border-radius:99px;padding:11px 16px;color:var(--mu);font-size:14.5px;font-weight:600}
+/* full player */
+.fp{min-height:100%;display:flex;flex-direction:column}
+.fph{display:flex;justify-content:space-between;align-items:center;padding:4px 16px 0}
+.fph div{text-align:center;font-size:12px;color:rgba(255,255,255,.7);font-weight:600}
+.fph div b{display:block;color:#fff;font-size:14px;font-weight:800}
+.fpcov{width:327px;height:327px;margin:20px 24px 0;border-radius:8px;object-fit:cover;box-shadow:0 18px 40px -16px rgba(0,0,0,.6)}
+.fpm{display:flex;justify-content:space-between;align-items:center;padding:22px 24px 0}
+.fpm b{display:block;font-size:22px;font-weight:800;letter-spacing:-.01em}
+.fpm small{font-size:15px;color:rgba(255,255,255,.72)}
+.scr{margin:16px 24px 0}
+.scr div{height:4px;border-radius:2px;background:rgba(255,255,255,.25);position:relative}
+.scr div::after{content:"";position:absolute;left:0;top:0;bottom:0;width:38%;background:#fff;border-radius:2px}
+.scr div::before{content:"";position:absolute;left:38%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff}
+.scr p{display:flex;justify-content:space-between;margin:7px 0 0;font-size:12px;color:rgba(255,255,255,.7);font-weight:600}
+.ctl{display:flex;justify-content:space-between;align-items:center;padding:10px 24px 0}
+.ctl .pp{width:68px;height:68px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center}
+.fpb{display:flex;justify-content:space-between;padding:22px 24px 26px;margin-top:auto;font-size:13px;font-weight:700;color:rgba(255,255,255,.75)}
+.cadrow{display:flex;align-items:center;gap:10px;margin:16px 24px 0;background:rgba(255,255,255,.12);border-radius:99px;padding:6px 14px 6px 6px}
+.cadrow b{font-size:17px;font-weight:800}
+.cadrow small{color:rgba(255,255,255,.72);font-size:13px;font-weight:600}
+.cadrow .r{margin-left:auto;font-size:13px;font-weight:800}
+.phcard{margin:14px 24px 0;background:rgba(0,0,0,.25);border-radius:10px;padding:10px 12px;display:grid;gap:8px}
+.phcard .r{display:flex;justify-content:space-between;font-size:14px;font-weight:800}
+.phcard .r small{color:rgba(255,255,255,.72);font-weight:600;font-size:13px}
+.seq{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px}
+.seq i{height:8px;border-radius:2px}
+.seq i.past{opacity:.35}
+.seq i.now{box-shadow:0 0 0 1.5px #fff}
+/* stats */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px}
+.stats div{background:var(--s1);border-radius:10px;padding:12px 14px}
+.stats b{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em}
+.stats small{font-size:13px;color:var(--mu);font-weight:600}
+.lift{font-size:13px;font-weight:800;color:var(--calm)}
+.hello{font-size:26px;font-weight:800;margin:10px 16px 0;letter-spacing:-.02em}
+.sub{margin:6px 16px 0;color:var(--mu);font-size:15px}
+.cad-head{animation:walk 1.2s ease-in-out infinite}
+@keyframes walk{0%,100%{opacity:1}50%{opacity:.35}}
+@media (prefers-reduced-motion: reduce){.cad-head{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="intro">
+    <h1>Cadence dans l'app Deezer, trois variantes</h1>
+    <p>Les trois variantes reprennent l'interface actuelle de l'app Deezer : fond sombre, violet pour les actions principales, gros titres en gras, pochettes plates et colorées, étagères, lignes de titres, mini-lecteur, lecteur plein écran teinté par la pochette, filtres en pilules, barre d'onglets. Elles ne diffèrent que par la place laissée à Cadence. Choisis une variante par section, par exemple « Home 1, Playlist 1, Run setup 2… ».</p>
+  </header>
+  <div class="vars" id="vars"></div>
+  <p class="common">Commun aux trois : fond #0F0D13, surfaces #1C1922 et #2A2535, arrondis de 8 px sur les pochettes et de 10 px sur les cartes, pilules pour les boutons et les filtres, marges de 16 px, titres de section en 21 px gras, barre d'onglets à 4 entrées. Deezer Sans n'est pas public : Figtree le remplace pour l'interface, Archivo condensé pour les titres sur les pochettes. Aucun logo Deezer : seul le logo Cadence (grille 5×5) est utilisé.</p>
+  <main id="board"></main>
+</div>
+
+<script>
+const D='https://cdn-images.dzcdn.net/images/cover/';
+const cov=(h,s=250)=>`${D}${h}/${s}x${s}-000000-80-0-0.jpg`;
+// title, artist, bpm (run tempo), cover hash, dominant colour (darkened, for tinted surfaces)
+const T={
+ bl:['Blinding Lights','The Weeknd',171,'fd00ebd6d30d7253f813dba3bb1c66a9','#4A3A1C'],
+ aiw:['As It Was','Harry Styles',174,'b0e936124f59e669ddba02ebe5893f95','#846232'],
+ kb:['Kill Bill','SZA',178,'328d68300e654b21831b261e413780e0','#0A2A52'],
+ umb:['Umbrella','Rihanna, JAY Z',174,'91276466fbc876d96be9e6926060af60','#1F7A7D'],
+ dsn:["Don't Start Now",'Dua Lipa',124,'e034bed266f42c0c68f8da3966a6abbc','#78583E'],
+ lev:['Levels','Avicii',126,'30bc3d8c348ddddb00c44f28d3120ac5','#3A3A1E'],
+ omt:['One More Time','Daft Punk',123,'5718f7c81c27e0b2417e2a4c45224f8a','#2A2F33'],
+ tit:['Titanium','David Guetta, Sia',126,'52330286cb5008805253fd77c7111d3f','#9A0A22'],
+ sna:['Seven Nation Army','The White Stripes',125,'ed0929a4c44d77c4dc524a10748fc2f6','#5A1E22'],
+ bel:['Believer','Imagine Dragons',125,'247b228179aea3b083eef43522b78b45','#123844'],
+ goo:['goosebumps','Travis Scott',130,'a2f66f08468fb9897019e82ffb7a5fcb','#42393F'],
+ mrb:['Mr. Brightside','The Killers',148,'ecff532dd84c6538099b58baefccb8fb','#916C26'],
+ hum:['HUMBLE.','Kendrick Lamar',150,'7ce6b8452fae425557067db6e6a1cad5','#6F3745'],
+ sio:['Shake It Off','Taylor Swift',160,'68b4e986958b17f05b062ffa8d7ae114','#7A643D'],
+ dsm:["Don't Stop Me Now",'Queen',156,'4b8ab9c1f112b63c07e3983b98e98006','#2A262B'],
+ sur:['Survivor',"Destiny's Child",162,'6569bbc2ccd786c051555084ebc9b355','#4E1E1B'],
+ star:['Starboy','The Weeknd, Daft Punk',186,'134778e4c4f19ea71c82408300925a9a','#A9012D'],
+ ff:['Fancy Footwork','Chris Lorenzo',130,'1aa4dda5c6a19ba619dbeea870258bee','#503526'],
+ mt:['Money Trees','Kendrick Lamar',144,'b5be27644d505bad7bdb516fe4165475','#3A3A3A'],
+ gy:['Get You','Daniel Caesar, Kali Uchis',148,'282e45bef1995c2c6f2901e34c4ab560','#3A2E28'],
+};
+const img=(k,s)=>cov(T[k][3],s);
+const I={
+ play:'<svg class="ic" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>',
+ pause:'<svg class="ic" viewBox="0 0 24 24"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" fill="currentColor"/></svg>',
+ next:'<svg class="ic" viewBox="0 0 24 24"><path d="M5 5v14l10-7zM16.5 5h2.5v14h-2.5z" fill="currentColor"/></svg>',
+ prev:'<svg class="ic" viewBox="0 0 24 24"><path d="M19 5v14L9 12zM5 5h2.5v14H5z" fill="currentColor"/></svg>',
+ heart:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg>',
+ heartf:'<svg class="ic" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" fill="#A238FF"/></svg>',
+ home:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-6h-5v6H4z"/></svg>',
+ search:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>',
+ explore:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>',
+ lib:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg>',
+ more:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>',
+ moreh:'<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+ back:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg>',
+ down:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 9l7 7 7-7"/></svg>',
+ chev:'<svg class="ic" style="width:18px;height:18px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5l7 7-7 7"/></svg>',
+ dl:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v8m-3.5-3.5 3.5 3.5 3.5-3.5"/></svg>',
+ bell:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/></svg>',
+ gear:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg>',
+ share:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V4m-4 4 4-4 4 4M5 13v6h14v-6"/></svg>',
+ shuffle:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h3c4 0 6 10 10 10h3m0 0-2.5-2.5M20 17l-2.5 2.5M4 17h3c1.5 0 2.6-1.4 3.6-3.2M20 7h-3c-1.5 0-2.6 1.4-3.6 3.2M20 7l-2.5-2.5M20 7l-2.5 2.5"/></svg>',
+ mic:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
+ lyrics:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 11h10M4 16h13"/></svg>',
+ queue:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h12M4 11h12M4 16h7M17 14v6l4-3z"/></svg>',
+ grip:'<svg style="width:14px;height:20px;color:#A9A4B4" viewBox="0 0 16 24" fill="currentColor"><circle cx="5" cy="7" r="1.6"/><circle cx="11" cy="7" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="11" cy="12" r="1.6"/><circle cx="5" cy="17" r="1.6"/><circle cx="11" cy="17" r="1.6"/></svg>',
+};
+const GRID=['.PPP.','P....','P....','P....','.PPW.'];
+function mark(size,{tile=false,on='#A238FF',off='#2A2535',head='#FFFFFF',bg='#0F0D13'}={}){
+  const cell=20,pad=tile?14:2,box=pad*2+cell*5;let s=`<svg width="${size}" height="${size}" viewBox="0 0 ${box} ${box}" aria-label="cadence">`;
+  if(tile)s+=`<rect width="${box}" height="${box}" rx="${box*.2}" fill="${bg}"/>`;
+  GRID.forEach((r,y)=>[...r].forEach((ch,x)=>{const f=ch==='P'?on:ch==='W'?head:off;s+=`<circle cx="${pad+x*cell+10}" cy="${pad+y*cell+10}" r="7.2" fill="${f}"${ch==='W'?' class="cad-head"':''}/>`;}));
+  return s+'</svg>';
+}
+const sb='<div class="sb"><span>9:41</span><i></i></div>';
+const nav=(on=0)=>`<nav class="nav">${[[I.home,'Accueil'],[I.explore,'Explorer'],[I.lib,'Favoris'],[I.search,'Rechercher']].map(([i,l],k)=>`<span class="${k===on?'on':''}">${i}${l}</span>`).join('')}</nav>`;
+const mini=(k,bg)=>`<div class="mp" style="background:${bg||T[k][4]}"><img src="${img(k,120)}" alt=""><div><b>${T[k][0]}</b><small>${T[k][1]}</small></div>${I.heart}${I.play}</div>`;
+const tr=(k,i,extra='',right=I.more)=>`<li class="${i===0?'on':''}"><img src="${img(k,120)}" alt=""><div><b>${T[k][0]}</b><small>${extra}${T[k][1]}</small></div><span class="k">${right}</span></li>`;
+const beat=(h=[10,18,26,14])=>`<span class="beat">${h.map(x=>`<i style="height:${x}px"></i>`).join('')}</span>`;
+// flat Deezer-style cover: colour field + condensed title + round artist crop
+const fcov=(w,title,bg,k,{size=28,fg='#fff',logo=false}={})=>`<div class="fc" style="width:${w}px;height:${w}px;background:${bg}"><span class="t" style="font-size:${size}px;color:${fg}">${title}</span>${k?`<img class="ph-img" src="${img(k,250)}" alt="">`:''}${logo?`<span style="position:absolute;right:10px;bottom:10px">${mark(Math.round(w*.32),{on:'#fff',off:'rgba(255,255,255,.22)',head:'#0F0D13'})}</span>`:''}</div>`;
+const PLAN=[...Array(6).fill('w'),...Array.from({length:20},(_,i)=>i%2?'r':'e'),...Array(4).fill('c')];
+const PC={w:'var(--warm)',e:'var(--eff)',r:'var(--rec)',c:'var(--calm)'};
+const PLAYLIST=['kb','umb','sur','aiw','bl','star','hum','mt'];
+const DAILY=[['Daily 1','#E8418C','bl','The Weeknd, Dua Lipa, Harry Styles'],['Daily 2','#2F6BDF','kb','SZA, Rihanna, Destiny\'s Child'],['Daily 3','#11A57A','omt','Daft Punk, Avicii, Chris Lorenzo'],['Daily 4','#F2752B','sna','The White Stripes, Queen']];
+const FLOW=[['Motivation','#E8418C'],['Fête','#F2752B'],['Chill','#2F6BDF'],['Focus','#11A57A'],['Mélancolie','#5A4B8F']];
+
+/* ---------- shared screen parts ---------- */
+const homeTop=()=>`${sb}<div class="hd"><span class="av">M</span><h1>Accueil</h1>${I.bell}${I.gear}</div>
+ <div class="chips"><span class="chip on">Tout</span><span class="chip">Musique</span><span class="chip">Podcasts</span><span class="chip">Livres audio</span></div>`;
+const dailyShelf=()=>`<div class="sh"><h2>Fait pour toi</h2><small>Tout voir</small></div>
+ <div class="hs">${DAILY.map(([t,c,k,a])=>`<div class="cv">${fcov(140,t,c,k,{size:30})}<small style="margin-top:8px">${a}</small></div>`).join('')}</div>`;
+const flowShelf=()=>`<div class="sh"><h2>Flow</h2><small>Tout voir</small></div>
+ <div class="hs">${FLOW.map(([t,c])=>`<div class="cv" style="width:112px">${fcov(112,t,c,null,{size:24}).replace('</div>',beat()+'</div>')}</div>`).join('')}</div>`;
+
+/* ======================= VARIANT 1: strict native ======================= */
+const V1={
+home:()=>`<div class="ph">${homeTop()}
+ <div class="qa">
+  <div><span class="sq" style="background:var(--p)">${mark(34,{on:'#fff',off:'rgba(255,255,255,.25)',head:'#0F0D13'})}</span>Cadence</div>
+  <div><img src="${img('kb',120)}" alt="">Daily 2</div>
+  <div><span class="sq" style="background:#E8418C;font-family:var(--cond);font-stretch:70%;font-weight:850;font-size:15px">Coups<br>de cœur</span>Coups de cœur</div>
+  <div><img src="${img('dsn',120)}" alt="">Future Nostalgia</div>
+  <div><img src="${img('omt',120)}" alt="">Daft Punk</div>
+  <div><img src="${img('hum',120)}" alt="">Rap US</div>
+ </div>
+ <div class="sh"><h2>Nouveau sur Deezer</h2></div>
+ <div class="hs">
+  <div class="cv" style="width:200px">${fcov(200,'Cadence','var(--p)',null,{size:44,logo:true})}<b>Cadence</b><small>Ta musique suit ta foulée. Course, muscu, Hyrox.</small></div>
+  <div class="cv">${fcov(140,'Running','#11A57A','ff',{size:30})}<b>Running 170 bpm</b><small>Playlist Deezer</small></div>
+  <div class="cv">${fcov(140,'Hyrox','#F2752B','tit',{size:30})}<b>Hyrox Power</b><small>Playlist Deezer</small></div>
+ </div>
+ ${flowShelf()}${dailyShelf()}
+ ${mini('dsn')}${nav(0)}</div>`,
+playlist:()=>`<div class="ph">${sb}
+ <div class="tb">${I.back}<h3></h3>${I.search}${I.moreh}</div>
+ <div class="plc">${fcov(236,'Daily 2','#2F6BDF','kb',{size:48})}</div>
+ <div class="plt"><h3>Daily 2</h3><p>SZA, Rihanna, Destiny's Child et plus</p><p>25 titres, 1 h 32</p></div>
+ <div class="acts">${I.heart}${I.dl}${I.share}<span class="sp"></span><span class="shuf">${I.shuffle}</span><span class="play">${I.play}</span></div>
+ <div style="padding:4px 16px 10px"><span class="btn o sm">${mark(18)}Courir avec Cadence</span></div>
+ <ul class="rows">${PLAYLIST.map((k,i)=>tr(k,i,i===6?'<span class="ex">E</span>':'')).join('')}</ul>
+ ${mini('kb')}${nav(2)}</div>`,
+run:()=>`<div class="ph">${sb}
+ <div class="tb">${I.back}<h3>Cadence</h3>${I.moreh}</div>
+ <div class="seg"><span class="on">Course</span><span>Muscu</span><span>Hyrox</span></div>
+ <div class="sh"><h2>Séances prêtes</h2></div>
+ <div class="hs">${[['Footing','30 min tranquille','#11A57A','30′'],['Fractionné','10 × 1 min vite','#A238FF','10×1′',1],['Pyramide','1-2-3-2-1 min','#2F6BDF','1-2-3'],['10 km','objectif 50 min','#F2752B','10K']].map(([t,s,c,n,on])=>`<div class="ptile${on?' on':''}">${fcov(124,n,c,null,{size:40})}<b>${t}</b><small>${s}</small></div>`).join('')}</div>
+ <div class="sh"><h2>Ta séance</h2><small class="tn">30 min, ≈ 6 km</small></div>
+ <ul class="list">
+  <li>Échauffement<span class="v">6 min${I.chev}</span></li>
+  <li><div>Effort<small>à 4:30 /km</small></div><span class="v">1 min${I.chev}</span></li>
+  <li>Répétitions<span class="stp"><b>−</b><span class="tn">10</span><b>+</b></span></li>
+  <li>Récupération<span class="v">1 min${I.chev}</span></li>
+  <li>Retour au calme<span class="v">4 min${I.chev}</span></li>
+  <li>Coach<span class="v">Léa${I.chev}</span></li>
+ </ul>
+ <div class="stick"><span class="btn full">Choisir la musique</span></div></div>`,
+gym:()=>`<div class="ph">${sb}
+ <div class="tb">${I.back}<h3>Cadence</h3>${I.moreh}</div>
+ <div class="seg"><span>Course</span><span class="on">Muscu</span><span>Hyrox</span></div>
+ <div class="chips"><span class="chip on">Push</span><span class="chip">Pull</span><span class="chip">Legs</span><span class="chip">Full body</span><span class="chip">Mes programmes</span></div>
+ <div class="sh"><h2>Pour tous les exercices</h2></div>
+ <ul class="list">
+  <li>Séries<span class="stp"><b>−</b><span class="tn">4</span><b>+</b></span></li>
+  <li>Répétitions<span class="stp"><b>−</b><span class="tn">8</span><b>+</b></span></li>
+  <li>Repos<span class="stp"><b>−</b><span class="tn">1:30</span><b>+</b></span></li>
+ </ul>
+ <div class="sh"><h2>Exercices</h2><small>6, ≈ 55 min</small></div>
+ <div style="padding:0 16px">
+  ${[['Développé couché','4 × 8, 60 kg',1],['Développé incliné haltères','3 × 10, 22 kg'],['Développé militaire','4 × 8, 40 kg'],['Élévations latérales','3 × 12, 10 kg'],['Dips','4 × max']].map(([n,s,own])=>`<div class="exr">${I.grip}<div><b>${n}</b><small>${s}${own?', <span class="own">réglé à part</span>':''}</small></div><span style="color:var(--mu)">${I.more}</span></div>`).join('')}
+  <div class="qadd" style="margin-top:14px"><span>Ajouter un exercice</span><b class="btn sm">Ajouter</b></div>
+ </div>
+ <div class="stick"><span class="btn full">Lancer la séance</span></div></div>`,
+player:()=>{const k='bl',c=T[k][4];return `<div class="ph" style="background:linear-gradient(180deg,${c} 0%,${c} 35%,#0F0D13 92%)"><div class="fp">${sb}
+ <div class="fph">${I.down}<div>Cadence, fractionné<b>Effort 4 sur 10</b></div>${I.moreh}</div>
+ <img class="fpcov" src="${img(k,500)}" alt="">
+ <div class="fpm"><div><b>${T[k][0]}</b><small>${T[k][1]}</small></div>${I.heart}</div>
+ <div class="scr"><div></div><p class="tn"><span>1:12</span><span>3:20</span></p></div>
+ <div class="ctl">${I.shuffle}${I.prev}<span class="pp">${I.pause}</span>${I.next}${I.mic}</div>
+ <div class="cadrow">${mark(30,{tile:true,bg:'rgba(0,0,0,.35)',off:'rgba(255,255,255,.18)'})}<span><b class="tn">172</b> <small>pas/min</small></span><span class="r tn">4:31 /km</span></div>
+ <div class="fpb"><span>À suivre</span><span>Paroles</span><span>Coach</span></div></div></div>`},
+gymplayer:()=>{const k='tit',c=T[k][4];return `<div class="ph" style="background:linear-gradient(180deg,${c} 0%,#0F0D13 75%)"><div class="fp">${sb}
+ <div class="fph">${I.down}<div>Cadence, Push<b>Développé couché</b></div>${I.moreh}</div>
+ <img class="fpcov" style="width:240px;height:240px;margin:18px auto 0" src="${img(k,500)}" alt="">
+ <div class="fpm"><div><b>${T[k][0]}</b><small>${T[k][1]}</small></div>${I.heart}</div>
+ <div class="scr"><div></div><p class="tn"><span>0:48</span><span>4:05</span></p></div>
+ <div class="ctl">${I.shuffle}${I.prev}<span class="pp">${I.pause}</span>${I.next}${I.mic}</div>
+ <div class="phcard"><div class="r"><span>Série 2 sur 4, 8 répétitions</span><small>60 kg</small></div></div>
+ <div style="padding:14px 24px 0"><span class="btn full">Série finie</span></div>
+ <div class="fpb" style="padding-top:14px"><span>À suivre</span><span>Séance</span><span>Coach</span></div></div></div>`},
+summary:()=>`<div class="ph">${sb}
+ <div class="tb">${I.back}<h3></h3>${I.share}</div>
+ <div class="hello">Bien couru, Mohamed</div><p class="sub">Fractionné 10 × 1′, samedi 28 novembre</p>
+ <div class="sh" style="margin-top:20px"><h2>Ta course</h2></div>
+ <div class="stats">${[['7,42 km','distance'],['38:14','durée'],['5:09 /km','allure moyenne'],['171','pas/min en moyenne']].map(([v,l])=>`<div><b class="tn">${v}</b><small>${l}</small></div>`).join('')}</div>
+ <div class="sh"><h2>Les titres qui t'ont porté</h2></div>
+ <ul class="rows">${['bl','kb','aiw','umb'].map((k,i)=>tr(k,-1,'',`<span class="lift tn">+${[6,4,3,2][i]} pas/min</span>`)).join('')}</ul>
+ <div class="stick" style="display:grid;gap:10px"><span class="btn full">Enregistrer en playlist</span></div></div>`
+};
+
+/* ======================= VARIANT 2: native + Cadence identity ======================= */
+const seqStrip=(now=12,h=8)=>`<div class="seq">${PLAN.map((p,i)=>`<i style="height:${h}px;background:${PC[p]}" class="${i<now?'past':''} ${i===now?'now':''}"></i>`).join('')}</div>`;
+const EXC=['#A238FF','#3D8BFF','#1FC98E','#FFC21A','#FF4FA3','#FF8A3D'];
+const V2={
+home:()=>`<div class="ph">${homeTop()}
+ <div class="qa">
+  <div><span class="sq" style="background:var(--p)">${mark(34,{on:'#fff',off:'rgba(255,255,255,.25)',head:'#0F0D13'})}</span>Cadence</div>
+  <div><img src="${img('kb',120)}" alt="">Daily 2</div>
+  <div><span class="sq" style="background:#E8418C;font-family:var(--cond);font-stretch:70%;font-weight:850;font-size:15px">Coups<br>de cœur</span>Coups de cœur</div>
+  <div><img src="${img('dsn',120)}" alt="">Future Nostalgia</div>
+ </div>
+ <div class="sh"><h2>Cadence</h2><small>Nouveau</small></div>
+ <section class="card" style="display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;padding:16px">
+  <div><b style="font-size:24px;font-weight:800;letter-spacing:-.02em">cadence</b><p style="margin:4px 0 12px;color:var(--mu);font-size:14.5px;line-height:1.35">Ta musique suit ta foulée. DJ et coach calés sur tes pas.</p>
+   <div style="display:flex;gap:8px"><span class="btn sm">Courir</span><span class="btn sm o">Muscu</span><span class="btn sm o">Hyrox</span></div></div>
+  ${mark(84,{tile:true,bg:'#2A2535',off:'#3B3448'})}
+  <div style="grid-column:1/-1">${seqStrip(-1,6)}</div>
+ </section>
+ ${flowShelf()}${dailyShelf()}
+ ${mini('dsn')}${nav(0)}</div>`,
+playlist:()=>`<div class="ph">${sb}
+ <div class="tb">${I.back}<h3></h3>${I.search}${I.moreh}</div>
+ <div class="plc">${fcov(236,'Daily 2','#2F6BDF','kb',{size:48})}</div>
+ <div class="plt"><h3>Daily 2</h3><p>SZA, Rihanna, Destiny's Child et plus. 25 titres, 1 h 32</p>
+  <div class="by">${mark(20)}<span>18 titres entre 160 et 180 bpm, bons pour courir</span></div></div>
+ <div class="acts">${I.heart}${I.dl}<span class="sp"></span><span class="btn sm" style="background:#fff;color:#0F0D13">${mark(18,{off:'#D8D3E0',head:'#0F0D13'})}Courir</span><span class="play">${I.play}</span></div>
+ <ul class="rows">${PLAYLIST.map((k,i)=>{const b=T[k][2],ok=b>=160&&b<=180;return tr(k,i,'',`<span class="tn" style="font-size:13px;font-weight:800;padding:4px 8px;border-radius:99px;background:${ok?'rgba(162,56,255,.2)':'var(--s2)'};color:${ok?'#C88BFF':'var(--mu)'}">${b}</span>`)}).join('')}</ul>
+ ${mini('kb')}${nav(2)}</div>`,
+run:()=>`<div class="ph">${sb}
+ <div class="tb">${I.back}<h3 style="display:flex;justify-content:center;gap:8px;align-items:center">${mark(20)}cadence</h3>${I.moreh}</div>
+ <div class="seg"><span class="on">Course</span><span>Muscu</span><span>Hyrox</span></div>
+ <div class="sh"><h2>Séances prêtes</h2></div>
+ <div class="hs">${[['Footing','30 min tranquille','#11A57A','30′'],['Fractionné','10 × 1 min vite','#A238FF','10×1′',1],['Pyramide','1-2-3-2-1 min','#2F6BDF','1-2-3'],['10 km','objectif 50 min','#F2752B','10K']].map(([t,s,c,n,on])=>`<div class="ptile${on?' on':''}">${fcov(124,n,c,null,{size:40})}<b>${t}</b><small>${s}</small></div>`).join('')}</div>
+ <div class="sh"><h2>Ta séance</h2><small class="tn">30 min, ≈ 6 km</small></div>
+ <div class="card">
+  <div class="bar" style="margin-top:0;height:34px">${PLAN.map((p,i)=>`<i style="flex:1;background:${PC[p]};${i===6?'box-shadow:0 0 0 2px #fff':''}"></i>`).join('')}</div>
+  <div class="lg"><span><i style="background:var(--warm)"></i>Échauffement</span><span><i style="background:var(--eff)"></i>Effort</span><span><i style="background:var(--rec)"></i>Récup</span><span><i style="background:var(--calm)"></i>Calme</span></div>
+ </div>
+ <div class="sh" style="margin-top:20px"><h2 style="font-size:17px;display:flex;gap:8px;align-items:center"><i style="width:10px;height:10px;border-radius:3px;background:var(--eff)"></i>Effort, sélectionné</h2></div>
+ <ul class="list">
+  <li>Durée<span class="stp"><b>−</b><span class="tn">1:00</span><b>+</b></span></li>
+  <li>Allure /km<span class="stp"><b>−</b><span class="tn">4:30</span><b>+</b></span></li>
+  <li>Répétitions<span class="stp"><b>−</b><span class="tn">×10</span><b>+</b></span></li>
+ </ul>
+ <div class="stick"><span class="btn full">Choisir la musique</span></div></div>`,
+gym:()=>`<div class="ph">${sb}
+ <div class="tb">${I.back}<h3 style="display:flex;justify-content:center;gap:8px;align-items:center">${mark(20)}cadence</h3>${I.moreh}</div>
+ <div class="seg"><span>Course</span><span class="on">Muscu</span><span>Hyrox</span></div>
+ <div class="chips"><span class="chip on">Push</span><span class="chip">Pull</span><span class="chip">Legs</span><span class="chip">Full body</span><span class="chip">Mes programmes</span></div>
+ <div class="sh"><h2>Pour tous les exercices</h2></div>
+ <div class="card" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px">
+  ${[['Séries','4'],['Répétitions','8'],['Repos','1:30']].map(([l,v])=>`<div style="display:grid;gap:8px;justify-items:center"><small style="color:var(--mu);font-weight:700;font-size:12.5px">${l}</small><b class="tn" style="font-size:26px;font-weight:800">${v}</b><span class="stp" style="gap:6px"><b style="width:28px;height:28px">−</b><b style="width:28px;height:28px">+</b></span></div>`).join('')}
+ </div>
+ <div class="sh"><h2>Exercices</h2><small>6, ≈ 55 min</small></div>
+ <div style="padding:0 16px">
+  ${[['Développé couché','4 × 8, 60 kg',1],['Développé incliné haltères','3 × 10, 22 kg'],['Développé militaire','4 × 8, 40 kg'],['Élévations latérales','3 × 12, 10 kg'],['Dips','4 × max']].map(([n,s,own],i)=>`<div class="exr"><span class="sw" style="background:${EXC[i]};color:#0F0D13">${i+1}</span><div><b>${n}</b><small>${s}${own?', <span class="own" style="color:var(--own)">réglé à part</span>':''}</small></div>${I.grip}</div>`).join('')}
+  <div class="qadd" style="margin-top:14px"><span>Ajouter un exercice</span><b class="btn sm">Ajouter</b></div>
+ </div>
+ <div class="stick"><span class="btn full">Lancer la séance</span></div></div>`,
+player:()=>{const k='bl',c=T[k][4];return `<div class="ph" style="background:linear-gradient(180deg,${c} 0%,${c} 35%,#0F0D13 92%)"><div class="fp">${sb}
+ <div class="fph">${I.down}<div>Cadence, fractionné<b>10 × 1 min</b></div>${I.moreh}</div>
+ <div class="phcard"><div class="r"><span style="display:flex;gap:8px;align-items:center"><i style="width:10px;height:10px;border-radius:3px;background:var(--eff)"></i>Effort 4 sur 10</span><small class="tn">encore 0:42</small></div>${seqStrip(12)}</div>
+ <img class="fpcov" style="width:300px;height:300px;margin:16px auto 0" src="${img(k,500)}" alt="">
+ <div class="fpm"><div><b>${T[k][0]}</b><small>${T[k][1]}</small></div>${I.heart}</div>
+ <div class="cadrow">${mark(30,{tile:true,bg:'rgba(0,0,0,.35)',off:'rgba(255,255,255,.18)'})}<span><b class="tn">172</b> <small>pas/min</small></span><span class="r tn" style="color:#D9B3FF">calé à 171 bpm</span></div>
+ <div class="scr"><div></div><p class="tn"><span>1:12</span><span>4:31 /km</span><span>3:20</span></p></div>
+ <div class="ctl">${I.shuffle}${I.prev}<span class="pp">${I.pause}</span>${I.next}${I.mic}</div>
+ <div class="fpb"><span>À suivre</span><span>Paroles</span><span>Coach</span></div></div></div>`},
+gymplayer:()=>{const k='tit',c=T[k][4];return `<div class="ph" style="background:linear-gradient(180deg,${c} 0%,#0F0D13 75%)"><div class="fp">${sb}
+ <div class="fph">${I.down}<div>Cadence, Push<b>12:40</b></div>${I.moreh}</div>
+ <div class="phcard" style="padding:14px"><div style="display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center"><span class="exr" style="padding:0;border:0;display:block"><span class="sw" style="width:44px;height:44px;background:${EXC[0]};color:#0F0D13">1</span></span><div><b style="font-size:20px;font-weight:800">Développé couché</b><small style="display:block;color:rgba(255,255,255,.72);font-size:13.5px;font-weight:600">Série 2 sur 4, 8 répétitions à 60 kg</small></div></div>
+  <div style="display:flex;gap:6px;margin-top:4px">${[1,2,3,4].map(i=>`<i style="flex:1;height:6px;border-radius:3px;background:${i===1?'#fff':i===2?EXC[0]:'rgba(255,255,255,.2)'}"></i>`).join('')}</div></div>
+ <img class="fpcov" style="width:220px;height:220px;margin:18px auto 0" src="${img(k,500)}" alt="">
+ <div class="fpm"><div><b>${T[k][0]}</b><small>${T[k][1]}</small></div>${I.heart}</div>
+ <div class="scr"><div></div><p class="tn"><span>0:48</span><span>4:05</span></p></div>
+ <div class="ctl">${I.shuffle}${I.prev}<span class="pp">${I.pause}</span>${I.next}${I.mic}</div>
+ <div style="padding:18px 24px 0"><span class="btn full">Série finie</span></div>
+ <p style="text-align:center;color:rgba(255,255,255,.7);font-size:13.5px;font-weight:600;margin:10px 0 24px">Ensuite : repos 2:00, la musique baisse</p></div></div>`},
+summary:()=>{const cad=[150,154,158,160,162,163,172,165,174,166,175,166,176,167,176,167,177,168,176,167,176,167,175,166,174,165,160,158,155,152];return `<div class="ph">${sb}
+ <div class="tb">${I.back}<h3></h3>${I.share}</div>
+ <div class="hello">Bien couru, Mohamed</div><p class="sub">Fractionné 10 × 1′, samedi 28 novembre</p>
+ <div class="sh" style="margin-top:20px"><h2>Ta cadence</h2><small class="tn">150 à 177 pas/min</small></div>
+ <div class="card"><div style="display:flex;gap:2px;align-items:flex-end;height:86px">${cad.map((v,i)=>`<i style="flex:1;height:${(v-140)*2.2}px;border-radius:2px;background:${PC[PLAN[i]]}"></i>`).join('')}</div>
+  <div class="lg"><span><i style="background:var(--warm)"></i>Échauffement</span><span><i style="background:var(--eff)"></i>Effort</span><span><i style="background:var(--rec)"></i>Récup</span><span><i style="background:var(--calm)"></i>Calme</span></div></div>
+ <div class="stats" style="margin-top:8px">${[['7,42 km','distance'],['38:14','durée'],['5:09 /km','allure moyenne'],['11','morceaux joués']].map(([v,l])=>`<div><b class="tn">${v}</b><small>${l}</small></div>`).join('')}</div>
+ <div class="sh"><h2>Les titres qui t'ont porté</h2></div>
+ <ul class="rows">${['bl','kb','aiw'].map((k,i)=>tr(k,-1,'',`<span class="lift tn">+${[6,4,3][i]} pas/min</span>`)).join('')}</ul>
+ <div class="stick"><span class="btn full">Enregistrer en playlist</span></div></div>`}
+};
+
+/* ======================= VARIANT 3: immersive player ======================= */
+const V3={
+home:()=>{const k='umb',c=T[k][4];return `<div class="ph">${homeTop()}
+ <section style="margin:16px 16px 0;border-radius:10px;overflow:hidden;background:${c};position:relative">
+  <img src="${img(k,500)}" alt="" style="width:100%;height:190px;object-fit:cover">
+  <div style="padding:14px 16px 16px;display:grid;gap:10px">
+   <div style="display:flex;gap:8px;align-items:center;font-weight:800;font-size:13px;color:rgba(255,255,255,.8)">${mark(18,{off:'rgba(255,255,255,.25)'})}Nouveau : Cadence</div>
+   <b style="font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.05">Ta musique suit ta foulée.</b>
+   <div style="display:flex;gap:8px"><span class="btn w">Commencer</span><span class="btn o">Comment ça marche</span></div>
+  </div>
+ </section>
+ <div class="qa">
+  <div><img src="${img('kb',120)}" alt="">Daily 2</div>
+  <div><img src="${img('dsn',120)}" alt="">Future Nostalgia</div>
+  <div><span class="sq" style="background:#E8418C;font-family:var(--cond);font-stretch:70%;font-weight:850;font-size:15px">Coups<br>de cœur</span>Coups de cœur</div>
+  <div><img src="${img('omt',120)}" alt="">Daft Punk</div>
+ </div>
+ ${flowShelf()}${dailyShelf()}
+ ${mini('dsn')}${nav(0)}</div>`},
+playlist:()=>{const c='#2F6BDF';return `<div class="ph" style="background:linear-gradient(180deg,#1D3F86 0%,#0F0D13 58%)">${sb}
+ <div class="tb">${I.back}<h3></h3>${I.search}${I.moreh}</div>
+ <div class="plc">${fcov(250,'Daily 2',c,'kb',{size:52})}</div>
+ <div class="plt"><h3>Daily 2</h3><p>SZA, Rihanna, Destiny's Child et plus. 25 titres, 1 h 32</p></div>
+ <div class="acts">${I.heart}${I.dl}${I.share}<span class="sp"></span><span class="shuf">${I.shuffle}</span><span class="play">${I.play}</span></div>
+ <div style="margin:6px 16px 10px;background:rgba(255,255,255,.08);border-radius:10px;padding:12px;display:flex;gap:12px;align-items:center">${mark(40,{tile:true,bg:'#2A2535',off:'#3B3448'})}<div style="flex:1"><b style="font-size:15px;font-weight:800">Courir avec ce mix</b><small style="display:block;color:var(--mu);font-size:13px">Cadence cale chaque titre sur ta foulée</small></div><span class="btn sm w">Courir</span></div>
+ <ul class="rows">${PLAYLIST.map((k,i)=>tr(k,i,i===6?'<span class="ex">E</span>':'')).join('')}</ul>
+ ${mini('kb')}${nav(2)}</div>`},
+run:()=>`<div class="ph" style="background:linear-gradient(180deg,#4A1C80 0%,#0F0D13 45%)">${sb}
+ <div class="tb">${I.back}<h3>Cadence</h3>${I.moreh}</div>
+ <div class="seg" style="background:rgba(0,0,0,.25)"><span class="on">Course</span><span>Muscu</span><span>Hyrox</span></div>
+ <div class="plc" style="padding-top:18px">${fcov(220,'10×1′','#A238FF',null,{size:84,logo:true})}</div>
+ <div class="plt" style="text-align:center"><h3>Fractionné</h3><p class="tn">30 min, ≈ 6 km. 10 accélérations d'une minute.</p></div>
+ <div class="hs" style="padding-top:16px">${[['Footing','#11A57A','30′'],['Fractionné','#A238FF','10×1′',1],['Pyramide','#2F6BDF','1-2-3'],['10 km','#F2752B','10K'],['Seuil','#E8418C','3×8′']].map(([t,c,n,on])=>`<div class="ptile${on?' on':''}" style="width:84px">${fcov(84,n,c,null,{size:28}).replace('width:84px;height:84px','width:84px;height:84px')}<b style="font-size:13px">${t}</b></div>`).join('')}</div>
+ <div class="sh"><h2>Réglages</h2></div>
+ <ul class="list">
+  <li>Échauffement<span class="v">6 min${I.chev}</span></li>
+  <li><div>Effort<small>1 min à 4:30 /km</small></div><span class="stp"><b>−</b><span class="tn">×10</span><b>+</b></span></li>
+  <li>Récupération<span class="v">1 min${I.chev}</span></li>
+  <li>Retour au calme<span class="v">4 min${I.chev}</span></li>
+ </ul>
+ <div class="stick"><span class="btn full">Choisir la musique</span></div></div>`,
+gym:()=>`<div class="ph" style="background:linear-gradient(180deg,#7A1530 0%,#0F0D13 42%)">${sb}
+ <div class="tb">${I.back}<h3>Cadence</h3>${I.moreh}</div>
+ <div class="seg" style="background:rgba(0,0,0,.25)"><span>Course</span><span class="on">Muscu</span><span>Hyrox</span></div>
+ <div style="display:grid;grid-template-columns:132px 1fr;gap:16px;padding:20px 16px 0;align-items:end">${fcov(132,'Push','#E8418C',null,{size:52})}<div><b style="font-size:26px;font-weight:800;letter-spacing:-.02em;display:block">Push</b><small style="color:rgba(255,255,255,.75);font-size:14px">Pecs, épaules, triceps. 6 exercices, ≈ 55 min</small></div></div>
+ <div class="chips"><span class="chip on">Push</span><span class="chip">Pull</span><span class="chip">Legs</span><span class="chip">Full body</span><span class="chip">Hyrox</span></div>
+ <div class="sh"><h2>Pour tous les exercices</h2></div>
+ <div style="display:flex;gap:8px;padding:0 16px">${[['4','séries'],['8','reps'],['1:30','repos']].map(([v,l])=>`<span class="chip" style="padding:10px 14px;font-size:15px"><b class="tn">${v}</b><span style="color:var(--mu);font-weight:600">${l}</span></span>`).join('')}</div>
+ <div class="sh"><h2>Exercices</h2></div>
+ <ul class="rows">${[['Développé couché','4 × 8, 60 kg, réglé à part','tit'],['Développé incliné haltères','3 × 10, 22 kg','bel'],['Développé militaire','4 × 8, 40 kg','sna'],['Élévations latérales','3 × 12, 10 kg','lev']].map(([n,s,k])=>`<li><img src="${img(k,120)}" alt=""><div><b>${n}</b><small>${s}</small></div><span class="k">${I.grip}</span></li>`).join('')}</ul>
+ <div style="padding:6px 16px 0"><div class="qadd"><span>Ajouter un exercice</span><b class="btn sm">Ajouter</b></div></div>
+ <div class="stick"><span class="btn full">Lancer la séance</span></div></div>`,
+player:()=>{const k='umb',c=T[k][4];return `<div class="ph" style="background:${c}"><div class="fp">${sb}
+ <div class="fph">${I.down}<div>Cadence, fractionné<b>Effort 4 sur 10</b></div>${I.moreh}</div>
+ <div style="display:flex;justify-content:center;margin-top:14px"><span class="chip" style="background:rgba(0,0,0,.25)"><span class="tn">encore 0:42</span><span style="opacity:.7">à 4:30 /km</span></span></div>
+ <div style="text-align:center;margin-top:16px"><b class="tn" style="font-size:112px;font-weight:900;letter-spacing:-.05em;line-height:.85">172</b><div style="font-weight:700;font-size:15px;color:rgba(255,255,255,.8);margin-top:6px">pas/min, morceau calé à 174 bpm</div></div>
+ <img class="fpcov" style="width:240px;height:240px;margin:22px auto 0" src="${img(k,500)}" alt="">
+ <div class="fpm"><div><b>${T[k][0]}</b><small>${T[k][1]}</small></div>${I.heartf}</div>
+ <div class="scr"><div></div><p class="tn"><span>1:12</span><span>4:31 /km</span><span>4:35</span></p></div>
+ <div class="ctl">${I.shuffle}${I.prev}<span class="pp">${I.pause}</span>${I.next}${I.mic}</div>
+ <div class="fpb"><span>À suivre</span><span>Paroles</span><span>Coach</span></div></div></div>`},
+gymplayer:()=>{const k='tit',c=T[k][4];return `<div class="ph" style="background:${c}"><div class="fp">${sb}
+ <div class="fph">${I.down}<div>Cadence, Push<b>Série 2 sur 4</b></div>${I.moreh}</div>
+ <div style="text-align:center;margin-top:26px"><b class="tn" style="font-size:180px;font-weight:900;letter-spacing:-.05em;line-height:.8">8</b><div style="font-weight:800;font-size:22px;margin-top:14px">Développé couché</div><div style="font-weight:600;font-size:15px;color:rgba(255,255,255,.78);margin-top:4px">8 répétitions à 60 kg</div></div>
+ <div style="display:flex;gap:6px;margin:18px 24px 0">${[1,2,3,4].map(i=>`<i style="flex:1;height:6px;border-radius:3px;background:${i<=2?'#fff':'rgba(255,255,255,.25)'}"></i>`).join('')}</div>
+ <div style="display:grid;grid-template-columns:56px 1fr auto auto;gap:12px;align-items:center;margin:26px 24px 0;background:rgba(0,0,0,.22);border-radius:10px;padding:8px"><img src="${img(k,120)}" alt="" style="width:56px;height:56px;border-radius:6px"><div><b style="display:block;font-size:15px;font-weight:800">${T[k][0]}</b><small style="font-size:13px;color:rgba(255,255,255,.75)">${T[k][1]}</small></div>${I.pause}${I.next}</div>
+ <div style="padding:22px 24px 0"><span class="btn full w">Série finie</span></div>
+ <p style="text-align:center;color:rgba(255,255,255,.75);font-size:13.5px;font-weight:600;margin:12px 0 26px">Ensuite : repos 2:00, la musique baisse</p></div></div>`},
+summary:()=>`<div class="ph">${sb}
+ <div class="tb">${I.back}<h3></h3>${I.share}</div>
+ <section style="margin:10px 16px 0;border-radius:12px;background:#A238FF;padding:18px;position:relative;overflow:hidden">
+  <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:14px">${mark(26,{on:'#fff',off:'rgba(255,255,255,.25)',head:'#0F0D13'})}<span>Sam. 28 novembre</span></div>
+  <div style="font-family:var(--cond);font-stretch:70%;font-weight:850;font-size:96px;line-height:.85;margin-top:22px;letter-spacing:-.01em" class="tn">7,42 km</div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px">${[['38:14','durée'],['5:09','/km'],['171','pas/min']].map(([v,l])=>`<div><b class="tn" style="font-size:22px;font-weight:800;display:block">${v}</b><small style="font-size:12.5px;font-weight:700;opacity:.8">${l}</small></div>`).join('')}</div>
+  <div style="display:flex;margin-top:18px">${['bl','kb','aiw','umb','sur'].map((k,i)=>`<img src="${img(k,120)}" alt="" style="width:46px;height:46px;border-radius:6px;margin-left:${i?-10:0}px;box-shadow:0 0 0 2px #A238FF">`).join('')}<span style="align-self:center;margin-left:10px;font-weight:700;font-size:13.5px">11 morceaux</span></div>
+ </section>
+ <div style="display:flex;gap:8px;padding:12px 16px 0"><span class="btn w" style="flex:1">Partager</span><span class="btn o" style="flex:1">Enregistrer</span></div>
+ <div class="sh"><h2>Les titres qui t'ont porté</h2></div>
+ <ul class="rows">${['bl','kb','aiw','umb'].map((k,i)=>tr(k,-1,'',`<span class="lift tn">+${[6,4,3,2][i]} pas/min</span>`)).join('')}</ul>
+ ${nav(0)}</div>`
+};
+
+/* ======================= board ======================= */
+const VARS=[
+ {n:1,name:'Natif strict',p:'Cadence n’est qu’une fonction de plus dans Deezer. On la trouve comme une tuile d’accès rapide et une pochette dans « Nouveau sur Deezer ». Les réglages ressemblent aux écrans de paramètres de Deezer, et le lecteur est celui de Deezer avec une seule ligne Cadence (pas/min, allure).',
+  li:['Lecteur plein écran teinté par la pochette, comme Deezer','Réglages en listes avec chevrons et compteurs','Violet seulement sur les boutons principaux']},
+ {n:2,name:'Natif + identité Cadence',p:'Même structure que la 1, avec plus de Cadence : la grille du C revient comme repère, chaque phase a sa couleur (échauffement jaune, effort violet, récup bleu, calme vert) et chaque exercice aussi. La séance se lit comme une barre de pas de séquenceur, et le tempo s’affiche à côté de chaque titre.',
+  li:['Barre de séquence dans les réglages, le lecteur et le bilan','Pastilles de bpm dans la playlist (violet si bon pour courir)','Pastilles numérotées de couleur par exercice']},
+ {n:3,name:'Natif immersif',p:'Toujours Deezer, mais le lecteur prend tout l’écran dans la couleur de la pochette, avec la donnée en très gros : 172 pas/min en course, 8 répétitions en muscu. Les écrans de réglage ont un en-tête teinté comme une page de playlist. Le bilan est une carte à partager.',
+  li:['Fond plein écran couleur pochette (Umbrella, Titanium)','Très gros chiffre lisible en courant, téléphone au bras','Carte bilan violette à partager, façon récap Deezer']},
+];
+document.getElementById('vars').innerHTML=VARS.map(v=>`<article class="var"><h3><span class="tag">${v.n}</span>${v.name}</h3><p>${v.p}</p><ul>${v.li.map(x=>`<li>${x}</li>`).join('')}</ul></article>`).join('');
+const SECTIONS=[
+ ['home','Home','Accueil avec l’entrée Cadence, Flow et Fait pour toi.'],
+ ['playlist','Playlist','Page d’un Daily mix et son entrée « courir avec ».'],
+ ['run','Run setup','Séances prêtes et intervalles.'],
+ ['gym','Gym setup','Réglages communs, exercices, ajout rapide.'],
+ ['player','Run player','Le lecteur pendant la course.'],
+ ['gymplayer','Gym session','Le lecteur pendant une série.'],
+ ['summary','Summary','Bilan de la course.'],
+];
+const VS=[V1,V2,V3];
+document.getElementById('board').innerHTML=SECTIONS.map(([id,name,desc])=>`<section class="sec" id="${id}"><div class="sec-h"><h2>${name}</h2><p>${desc}</p></div>
+ <div class="row">${VARS.map((v,i)=>`<figure>${VS[i][id]()}<figcaption><span class="tag">${v.n}</span>${name} ${v.n}<em>${v.name}</em></figcaption></figure>`).join('')}</div></section>`).join('');
+</script>
+</body>
+</html>
