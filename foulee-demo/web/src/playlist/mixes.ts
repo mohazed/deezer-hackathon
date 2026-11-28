@@ -7,7 +7,7 @@ import { CADENCE_BINS, cadenceOf, scoreTrack } from './build';
 
 export interface Mix {
   id: string;
-  kind: 'daily' | 'flow';
+  kind: 'daily' | 'flow' | 'saved';
   /** "Daily 1" / "Flow Rap FR" */
   title: string;
   /** identity, e.g. "Rap FR énergie" */
@@ -132,7 +132,7 @@ export function artistLine(tracks: Track[], max = 3): string {
   return names.length < max ? names.join(', ') : `${names.join(', ')} et plus`;
 }
 
-function coverOf(tracks: Track[]): string | undefined {
+export function coverOf(tracks: Track[]): string | undefined {
   return tracks.find((t) => t.cover)?.cover;
 }
 

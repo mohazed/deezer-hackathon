@@ -7,6 +7,12 @@ import { countdownGlyph, fmtAllure, fmtKm, fmtTime, rev2, VOICE_WHO } from './fo
 import { ArtistInsight, BeatGrid, Cover, Icon, Journal, PreviewLane, Simulator, type PaceSource } from './parts';
 import { useCadenceSensor } from '../sensor/useCadenceSensor';
 import { CadenceMark } from './brand';
+import { IconNext, IconPrev } from './home/icons';
+import { loadTaste, tasteOf, vote } from '../stats';
+
+const TARGET_STEP = 2;
+const TARGET_MIN = 120;
+const TARGET_MAX = 200;
 
 // phones default to the accelerometer, laptops to the slider
 const defaultSource = (): PaceSource =>
@@ -38,7 +44,8 @@ export interface LecteurProps {
 /** The Foulée run screen: a Deezer full-screen player. `engine` is null while audio loads. */
 export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtitle, coachName, noCoach, goal, stats, demo }: LecteurProps) {
   const s = useEngineState(engine);
-  const target = targetCadence ?? s.targetCadence ?? null;
+  // the engine holds the live target (the − / + below change it); the caller's target is the run-goal default
+  const target = s.targetCadence ?? targetCadence ?? null;
   const ready = !!engine;
   const live = ready && s.playing;
   const swipe = useTrackSwipe(() => engine?.skipTrack());
@@ -50,6 +57,7 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
   const [starting, setStarting] = useState(false);
   const [sprintFrom, setSprintFrom] = useState<number | null>(null);
   const [liked, setLiked] = useState<Record<number, boolean>>({});
+  const [taste, setTaste] = useState(loadTaste);
   const [drawer, setDrawer] = useState(false);
   const xfade = usePulseOnChange(s.current?.id, 1800);
   // engine-driven glyph (in sync with what is heard, no flicker between counts); voice-based fallback for old engines
@@ -115,7 +123,14 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
   const musicCadence = bpm !== null && live ? bpm * r.stepsPerBeat : null;
   const goalPct = goal && goal.distanceKm > 0 ? Math.min(100, (run.km / goal.distanceKm) * 100) : null;
   const trackPct = shown && s.current ? Math.min(100, (s.positionSec / (s.current.duration || 30)) * 100) : 0;
-  const isLiked = !!(s.current && liked[s.current.id]);
+  const isLiked = !!(s.current && (liked[s.current.id] ?? tasteOf(taste, s.current.id) === 'like'));
+  /** − / + on the player: the music's cadence (and the coach's target) moves by 2 pas/min from the target, or from the live stride. */
+  const nudgeTarget = (d: number) => {
+    const base = s.targetCadence ?? target ?? Math.round(s.pace);
+    engine?.setTargetCadence(Math.min(TARGET_MAX, Math.max(TARGET_MIN, Math.round(base + d))));
+  };
+  /** Back to the run-goal target when there is one, else the music follows the stride again. */
+  const resetTarget = () => engine?.setTargetCadence(targetCadence ?? null);
 
   return (
     <div className="fl player" style={{ ['--tint' as string]: tint } as CSSProperties}>
@@ -182,7 +197,12 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
             aria-label="Coup de cœur"
             aria-pressed={isLiked}
             disabled={!live || !s.current}
-            onClick={() => s.current && setLiked((l) => ({ ...l, [s.current!.id]: !l[s.current!.id] }))}
+            onClick={() => {
+              if (!s.current) return;
+              const t = s.current;
+              setTaste(vote(t, 'like'));
+              setLiked((l) => ({ ...l, [t.id]: !isLiked }));
+            }}
           >
             <Icon.heart on={isLiked} />
           </button>
@@ -194,7 +214,7 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
           </div>
           <div className="pl-prog-l">
             <span>
-              {fmtKm(run.km)} km · {fmtTime(run.elapsed)}
+              {fmtKm(run.km)} km · {fmtTime(run.elapsed)} · {fmtAllure(s.pace)} /km
             </span>
             <span>
               {goal ? `Objectif ${goal.distanceKm} km · ${fmtTime(goal.targetMin * 60)}` : interval ? 'Course programmée' : 'Course libre'}
@@ -202,8 +222,24 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
           </div>
         </div>
 
-        <nav className={`pl-ctrl${interval ? ' programmed' : ''}`} aria-label="Commandes">
-          {!interval && (
+        <nav className="pl-ctrl" aria-label="Commandes">
+          <button className="pl-icon pl-skip" aria-label="Titre précédent" disabled={!live || !!cd} onClick={() => engine?.previousTrack?.()}>
+            <IconPrev />
+          </button>
+          <button
+            className="pl-play"
+            aria-label={live ? 'Pause' : paused ? 'Reprendre la lecture' : 'Lecture'}
+            disabled={!ready || starting}
+            onClick={() => (live ? (engine?.pause ? engine.pause() : engine?.stop()) : void start())}
+          >
+            {live ? <Icon.pause /> : <Icon.play />}
+          </button>
+          <button className="pl-icon pl-skip" aria-label="Titre suivant" disabled={!live || !!cd} onClick={() => engine?.skipTrack()}>
+            <IconNext />
+          </button>
+        </nav>
+        {!interval && (
+          <div className="pl-modes">
             <button
               className="pl-btn"
               role="switch"
@@ -213,16 +249,6 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
             >
               {s.mode === 'recup' ? 'Reprendre' : 'Récup'}
             </button>
-          )}
-          <button
-            className="pl-play"
-            aria-label={live ? 'Pause' : paused ? 'Reprendre la lecture' : 'Lecture'}
-            disabled={!ready || starting}
-            onClick={() => (live ? (engine?.pause ? engine.pause() : engine?.stop()) : void start())}
-          >
-            {live ? <Icon.pause /> : <Icon.play />}
-          </button>
-          {!interval && (
             <button
               className="pl-btn primary"
               aria-pressed={sprinting || sprintAsked || !!cd}
@@ -234,19 +260,47 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
             >
               {sprintLabel}
             </button>
-          )}
-        </nav>
+          </div>
+        )}
 
-        <div className={`pl-cad tnum${warning ? ' warn' : ''}`} aria-label="Ta foulée et la musique">
+        <div className={`pl-cad tnum${warning ? ' warn' : ''}`}>
           <CadenceMark size={30} />
           <span className="pl-cad-v">
-            <b>{s.pace}</b> pas/min
+            <span>
+              <b>{s.pace}</b> pas/min
+            </span>
+            <small>{musicCadence !== null ? `musique ${musicCadence}` : 'ta foulée'}</small>
           </span>
-          <span className="pl-cad-m">
-            {target !== null ? `cible ${Math.round(target)}` : musicCadence !== null ? `musique ${musicCadence}` : 'musique —'}
-          </span>
-          <span className="pl-cad-r">{fmtAllure(s.pace)} /km</span>
+          <div className="pl-tgt" role="group" aria-label="Cadence de la musique">
+            <button aria-label="Cadence cible : moins" disabled={!ready} onClick={() => nudgeTarget(-TARGET_STEP)}>
+              −
+            </button>
+            <button
+              className="pl-tgt-v"
+              aria-label={target !== null ? 'Revenir à la cadence de départ' : 'La musique suit ta foulée'}
+              onClick={resetTarget}
+              disabled={!ready || s.targetCadence === (targetCadence ?? null)}
+            >
+              {target !== null ? (
+                <>
+                  <b>{Math.round(target)}</b> cible
+                </>
+              ) : (
+                'ta foulée'
+              )}
+            </button>
+            <button aria-label="Cadence cible : plus" disabled={!ready} onClick={() => nudgeTarget(TARGET_STEP)}>
+              +
+            </button>
+          </div>
         </div>
+        {live && s.next && (
+          <div className="pl-next">
+            <span>À suivre</span>
+            <b>{s.next.title}</b>
+            <small>{s.next.artist}</small>
+          </div>
+        )}
         {live && <small className="pl-swipe">Glisse sur la pochette pour changer de titre</small>}
 
         {top}

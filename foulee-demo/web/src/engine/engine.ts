@@ -1,5 +1,6 @@
 // Foulée Web Audio engine: beat-aligned transitions, sprint countdown, récup,
 // rhythm-loss warning + walkman transitions, voice ducking.
+import { previousAction, rewindHistory } from './previous';
 import {
   COUNTDOWN_IDS,
   decodeTracks,
@@ -538,6 +539,26 @@ export class FouleeEngine implements Engine {
     this.playVoice(id, this.ctx.currentTime + TUNING.MIN_LEAD, undefined, { voice: fallbackVoice(id) });
   }
 
+  /** Context time the current track landed (for "previous": restart vs go back). */
+  private landedAt = 0;
+
+  /** Deezer "previous": restart the current track past 3 s, else go back to the one before. */
+  previousTrack(): void {
+    const { current, playing, countdown } = this.state;
+    if (!playing || !current || countdown || this.pending) return;
+    const cur = this.lastInst()?.lt;
+    if (!cur || cur.track.id !== current.id) return;
+    const elapsed = (this.ctx?.currentTime ?? 0) - this.landedAt;
+    const action = previousAction(elapsed, this.recent, current.id);
+    const lt = action.kind === 'restart' ? cur : this.catalog.find((x) => x.track.id === action.id);
+    if (!lt) return;
+    if (action.kind === 'previous') this.recent = rewindHistory(this.recent, current.id, action.id);
+    else this.recent.pop(); // landing pushes the same id again
+    this.planTransition(lt, 'steady');
+    this.pushEvent('track_change', action.kind === 'restart' ? 'Previous: restart the track' : 'Previous track');
+    this.emit();
+  }
+
   skipTrack(): void {
     const { current, playing, mode, countdown } = this.state;
     if (!playing || !current || countdown || this.catalog.length < 2) return;
@@ -1004,6 +1025,7 @@ export class FouleeEngine implements Engine {
   /** The incoming track becomes "current" (state, recent list, event). */
   private landTrack(inst: Inst, tx?: PlannedTx) {
     this.currentInst = inst;
+    this.landedAt = this.ctx?.currentTime ?? 0;
     const t = inst.lt.track;
     this.recent.push(t.id);
     if (this.recent.length > 16) this.recent.shift();

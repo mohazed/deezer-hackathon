@@ -4,6 +4,7 @@ import type { Track } from '../engine/types';
 import { chooseLoop, targetLength, type TrackLoop } from '../engine/extend';
 import { pickNext, restTracks, setTracks, startOffset } from './music';
 import { primeGymAudio, releaseGymAudio } from './unlock';
+import { previousAction, rewindHistory } from '../engine/previous';
 import type { GymVoice } from './voice';
 
 const BASE = import.meta.env.BASE_URL ?? '/';
@@ -189,6 +190,32 @@ export class GymAudio {
     if (next && next.id !== id) this.crossfadeTo(next, this.mode);
   }
 
+  /** Ids played, oldest first (the last one is on air), and when it started: for "previous". */
+  private history: number[] = [];
+  private startedAt = 0;
+
+  /** Deezer "previous": restart the current track past 3 s, else crossfade back to the one before. */
+  previousTrack(): void {
+    if (this.mode !== 'set' && this.mode !== 'rest') return;
+    const d = this.decks[this.active];
+    const cur = d.track;
+    if (!cur) return;
+    const action = previousAction(this.ctx.currentTime - this.startedAt, this.history, cur.id);
+    const prev = action.kind === 'previous' ? this.byId.get(action.id) : undefined;
+    if (action.kind === 'previous' && prev) {
+      this.history = rewindHistory(this.history, cur.id, prev.id);
+      this.crossfadeTo(prev, this.mode);
+      return;
+    }
+    try {
+      d.el.currentTime = startOffset(cur, this.mode);
+    } catch {
+      /* not seekable */
+    }
+    d.loopsLeft = d.loop?.repeats ?? 0;
+    this.startedAt = this.ctx.currentTime;
+  }
+
   /** 0..1 through the session (sets done / total), for track lengths. */
   private progress: number | null = null;
   setProgress(p: number | null): void {
@@ -244,6 +271,9 @@ export class GymAudio {
       if (this.decks[this.active].el !== outEl) outEl.pause();
     }, FADE_SEC * 1000 + 100);
     out.track = null;
+    this.history.push(track.id);
+    if (this.history.length > 20) this.history.shift();
+    this.startedAt = now;
     this.onTrack?.(track);
   }
 

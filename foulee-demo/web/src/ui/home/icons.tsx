@@ -67,8 +67,8 @@ export const IconExplore = () => (
     <path d="M15.5 8.5l-2 5-5 2 2-5z" />
   </svg>
 );
-export const IconHeart = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" strokeWidth="2" {...S}>
+export const IconHeart = ({ filled = false }: { filled?: boolean }) => (
+  <svg width="22" height="22" viewBox="0 0 24 24" strokeWidth="2" {...S} fill={filled ? 'currentColor' : 'none'}>
     <path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" />
   </svg>
 );
@@ -98,5 +98,20 @@ export const IconShare = () => (
 export const IconPause = ({ size = 24 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" />
+  </svg>
+);
+export const IconShuffle = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" strokeWidth="2" {...S}>
+    <path d="M4 7h3c4 0 6 10 10 10h3M18 14.5l2.5 2.5-2.5 2.5M4 17h3c1.5 0 2.6-1.4 3.6-3.2M20 7h-3c-1.5 0-2.6 1.4-3.6 3.2M18 4.5 20.5 7 18 9.5" />
+  </svg>
+);
+export const IconPrev = ({ size = 26 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M19 5v14L9 12zM5 5h2.5v14H5z" />
+  </svg>
+);
+export const IconNext = ({ size = 26 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M5 5v14l10-7zM16.5 5h2.5v14h-2.5z" />
   </svg>
 );

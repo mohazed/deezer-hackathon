@@ -16,8 +16,11 @@ export {
   fmtMixDuration,
   paceHint,
   dayKey,
+  artistLine,
   type Mix,
 } from './mixes';
+export { applyMixEdit, clearMixEdit, isEdited, loadMixEdit, moveInMix, removeFromMix, saveMixEdit, type MixEdit } from './edits';
+export { deleteSavedMix, loadSavedMixes, saveMix, savedToMix, type SavedMix } from './saved';
 export {
   calibrateStride,
   goalPaceMinPerKm,

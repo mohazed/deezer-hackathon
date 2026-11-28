@@ -5,6 +5,8 @@ import type { SessionConfig } from '../session/types';
 
 import { useTrackSwipe } from '../ui/useTrackSwipe';
 import { useCoverTint } from '../ui/hooks';
+import { IconHeart, IconNext, IconPrev } from '../ui/home/icons';
+import { loadTaste, tasteOf, vote } from '../stats';
 import { GymAudio } from './audio';
 import {
   DEFAULT_GYM_PROGRAM,
@@ -77,6 +79,7 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
   const [track, setTrack] = useState<Track | null>(null);
   /** Deezer full-screen player: the set page takes the colour of the current cover. */
   const tint = useCoverTint(track?.cover);
+  const [taste, setTaste] = useState(loadTaste);
   const [subtitle, setSubtitle] = useState<string | null>(null);
   /** Demo panel: long-press the header, or open with `?surprise` (empty value). */
   const [debug, setDebug] = useState(() => {
@@ -357,6 +360,7 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
 
   const swipe = useTrackSwipe(() => audioRef.current?.skipTrack());
   const canSwipe = s.phase === 'set' || s.phase === 'rest' || s.phase === 'overtime';
+  const liked = !!track && tasteOf(taste, track.id) === 'like';
 
   const onStoryTap = (e: MouseEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -475,6 +479,25 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
         </div>
         <div className="gst-tap" {...(canSwipe ? swipe : {})} onClick={onStoryTap} aria-hidden="true" />
         <div className="gst-foot">
+          {canSwipe && track && (page === 2 || page === 3) && (
+            <div className="gst-trk" aria-label="Musique">
+              <button type="button" aria-label="Titre précédent" onClick={() => audioRef.current?.previousTrack()}>
+                <IconPrev size={28} />
+              </button>
+              <button
+                type="button"
+                className={liked ? 'on' : ''}
+                aria-label="Coup de cœur"
+                aria-pressed={liked}
+                onClick={() => setTaste(vote(track, 'like'))}
+              >
+                <IconHeart filled={liked} />
+              </button>
+              <button type="button" aria-label="Titre suivant" onClick={() => audioRef.current?.skipTrack()}>
+                <IconNext size={28} />
+              </button>
+            </div>
+          )}
           {hint && <span className="gst-hint">{hint}</span>}
           {actions && <div className="gst-actions">{actions}</div>}
         </div>

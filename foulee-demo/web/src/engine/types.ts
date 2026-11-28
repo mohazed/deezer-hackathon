@@ -79,6 +79,8 @@ export interface Engine {
   setPace(spm: number): void;
   setRecup(on: boolean): void;
   skipTrack(): void;
+  /** Deezer "previous": restart the current track past ~3 s, else play the one before (optional for mocks). */
+  previousTrack?(): void;
   signalRunPhase(effort: boolean): void;
   sprint(): void;
   artistCheer(): void;

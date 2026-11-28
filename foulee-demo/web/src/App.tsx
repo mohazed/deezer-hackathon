@@ -73,8 +73,8 @@ export default function App() {
       );
     case 'playlist': {
       // The session draws its tracks from this mix only (Entry: mixPool), the engine still picks by BPM in it.
-      const start = (mode: 'run' | 'gym') => {
-        const mix = screen.mix;
+      // `mix` is the playlist as the user edited it (removed tracks out, their order first).
+      const start = (mode: 'run' | 'gym', mix: Mix) => {
         setDraft((d) => ({ ...d, mode, mix, prefs: mix.prefs, reply: null, extra: [], imported: null }));
         setScreen({ name: 'entry' });
       };
@@ -82,8 +82,8 @@ export default function App() {
         <PlaylistScreen
           mix={screen.mix}
           onBack={() => setScreen({ name: 'home' })}
-          onRun={() => start('run')}
-          onGym={() => start('gym')}
+          onRun={(m) => start('run', m)}
+          onGym={(m) => start('gym', m)}
         />
       );
     }
