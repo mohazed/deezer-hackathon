@@ -21,21 +21,47 @@ ENDPOINT = "https://api.gradium.ai/api/speech/tts"
 
 # English library voices listed in the Gradium docs (descriptions quoted from the voice list).
 GRADIUM_VOICES = {
-    "coach": "VeVmpxxbyJiWrGNG",      # William (en-AU): "sounds like an energetic high school coach"
-    "countdown": "VeVmpxxbyJiWrGNG",
+    "coach": "40QrMVgAxFiUnP9f",      # Micah (en-US): buoyant, high energy, cuts through music (= hype-us coach)
+    "countdown": "40QrMVgAxFiUnP9f",
     "artist": "2V3TjbyQGPlkY6ON",     # Anthony (en-AU): "cartoonish MC-style energy"
     "friend": "ZZb4X9ueHSdRlv9q",     # Amanda (en-GB): "joyful and hip ... brings energy"
 }
 JSON_CONFIG = {"temp": 0.9, "padding_bonus": -0.5}  # a bit livelier and faster than default
 
 
-def tts(text: str, voice_id: str, api_key: str) -> bytes:
-    body = json.dumps({"text": text, "voice_id": voice_id, "output_format": "wav",
-                       "only_audio": True, "json_config": JSON_CONFIG}).encode()
-    req = urllib.request.Request(ENDPOINT, data=body, method="POST", headers={
-        "x-api-key": api_key, "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        return resp.read()
+MODEL_NAME = "default"  # Gradium production TTS model (48 kHz)
+
+
+def load_env() -> None:
+    """Read GRADIUM_API_KEY (and friends) from the repo-root .env when not already in the environment."""
+    from pathlib import Path
+    for p in (Path(__file__).resolve().parents[2] / ".env", Path(__file__).resolve().parents[1] / ".env"):
+        if p.exists():
+            for line in p.read_text().splitlines():
+                k, sep, v = line.strip().partition("=")
+                if sep and not k.startswith("#"):
+                    os.environ.setdefault(k.strip(), v.strip().strip("'\""))
+
+
+def tts(text: str, voice_id: str, api_key: str, json_config: dict | None = None) -> bytes:
+    import time
+    import urllib.error
+    body = json.dumps({"text": text, "voice_id": voice_id, "model_name": MODEL_NAME, "output_format": "wav",
+                       "only_audio": True, "json_config": json_config or JSON_CONFIG}).encode()
+    for attempt in range(4):
+        req = urllib.request.Request(ENDPOINT, data=body, method="POST", headers={
+            "x-api-key": api_key, "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                return resp.read()
+        except urllib.error.HTTPError as e:
+            if e.code not in (400, 429, 500, 502, 503, 504) or attempt == 3:
+                raise RuntimeError(f"gradium HTTP {e.code}: {e.read()[:300].decode(errors='replace')}") from None
+        except urllib.error.URLError:
+            if attempt == 3:
+                raise
+        time.sleep(2 ** attempt)
+    raise RuntimeError("unreachable")
 
 
 def gen_gradium(variant: str, ids: list[str], force: bool) -> None:

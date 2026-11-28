@@ -1,5 +1,5 @@
 {
-  "voice": "chatterbox",
+  "voice": "gradium",
   "variant": "coach-hype-us",
   "coach": "hype-us",
   "lang": "en",
@@ -9,280 +9,280 @@
       "role": "coach",
       "text": "Let's go! I'm locking the beat to your steps.",
       "file": "audio/coaches/hype-us/welcome.mp3",
-      "duration": 3.238
+      "duration": 2.666
     },
     {
       "id": "countdown_3",
       "role": "countdown",
       "text": "Three!",
       "file": "audio/coaches/hype-us/countdown_3.mp3",
-      "duration": 0.622
+      "duration": 0.573
     },
     {
       "id": "countdown_2",
       "role": "countdown",
       "text": "Two!",
       "file": "audio/coaches/hype-us/countdown_2.mp3",
-      "duration": 0.351
+      "duration": 0.476
     },
     {
       "id": "countdown_1",
       "role": "countdown",
       "text": "One!",
       "file": "audio/coaches/hype-us/countdown_1.mp3",
-      "duration": 0.55
+      "duration": 0.419
     },
     {
       "id": "countdown_go",
       "role": "countdown",
       "text": "Go!",
       "file": "audio/coaches/hype-us/countdown_go.mp3",
-      "duration": 0.432
+      "duration": 0.537
     },
     {
       "id": "sprint_end",
       "role": "coach",
       "text": "Yeah! That's what I'm talking about. Now breathe.",
       "file": "audio/coaches/hype-us/sprint_end.mp3",
-      "duration": 3.289
+      "duration": 2.974
     },
     {
       "id": "recup_start",
       "role": "coach",
       "text": "Recovery time. Breathe in, shake out those shoulders.",
       "file": "audio/coaches/hype-us/recup_start.mp3",
-      "duration": 3.329
+      "duration": 3.508
     },
     {
       "id": "recup_end",
       "role": "coach",
       "text": "Alright, let's get back in it!",
       "file": "audio/coaches/hype-us/recup_end.mp3",
-      "duration": 1.224
+      "duration": 1.108
     },
     {
       "id": "steady",
       "role": "coach",
       "text": "Hold that pace, you're locked in.",
       "file": "audio/coaches/hype-us/steady.mp3",
-      "duration": 1.707
+      "duration": 2.089
     },
     {
       "id": "rhythm_warning",
       "role": "coach",
       "text": "You're losing your rhythm... imma slow the beat if you don't bring it back.",
       "file": "audio/coaches/hype-us/rhythm_warning.mp3",
-      "duration": 3.051
+      "duration": 3.416
     },
     {
       "id": "back_on_beat",
       "role": "coach",
       "text": "There it is! Back on the beat.",
       "file": "audio/coaches/hype-us/back_on_beat.mp3",
-      "duration": 1.344
+      "duration": 1.918
     },
     {
       "id": "slowing_beat",
       "role": "coach",
       "text": "Aight, I'm slowing the beat.",
       "file": "audio/coaches/hype-us/slowing_beat.mp3",
-      "duration": 1.927
+      "duration": 1.337
     },
     {
       "id": "speeding_beat",
       "role": "coach",
       "text": "Oh, you want it faster? Speeding it up!",
       "file": "audio/coaches/hype-us/speeding_beat.mp3",
-      "duration": 1.932
+      "duration": 2.295
     },
     {
       "id": "gym_countdown",
       "role": "coach",
       "text": "Ten seconds! Get in position, we 'bout to go!",
       "file": "audio/coaches/hype-us/gym_countdown.mp3",
-      "duration": 3.163
+      "duration": 3.049
     },
     {
       "id": "gym_set_start",
       "role": "coach",
       "text": "Set's on! Let's get it!",
       "file": "audio/coaches/hype-us/gym_set_start.mp3",
-      "duration": 1.854
+      "duration": 1.778
     },
     {
       "id": "gym_set_end",
       "role": "coach",
       "text": "Set done! Drop it, that was clean.",
       "file": "audio/coaches/hype-us/gym_set_end.mp3",
-      "duration": 2.275
+      "duration": 2.453
     },
     {
       "id": "gym_rest_start",
       "role": "coach",
       "text": "Rest up. Breathe, sip some water.",
       "file": "audio/coaches/hype-us/gym_rest_start.mp3",
-      "duration": 2.219
+      "duration": 2.125
     },
     {
       "id": "gym_rest_nudge_1",
       "role": "coach",
       "text": "Shake it out, stay warm, we're not done.",
       "file": "audio/coaches/hype-us/gym_rest_nudge_1.mp3",
-      "duration": 1.877
+      "duration": 2.909
     },
     {
       "id": "gym_rest_nudge_2",
       "role": "coach",
       "text": "Lock back in. Next set is gonna be crazy.",
       "file": "audio/coaches/hype-us/gym_rest_nudge_2.mp3",
-      "duration": 2.747
+      "duration": 2.746
     },
     {
       "id": "gym_rest_nudge_3",
       "role": "coach",
       "text": "Almost time. Get your head right!",
       "file": "audio/coaches/hype-us/gym_rest_nudge_3.mp3",
-      "duration": 2.956
+      "duration": 2.352
     },
     {
       "id": "gym_rest_10s",
       "role": "coach",
       "text": "Ten seconds left! Let's get hyped!",
       "file": "audio/coaches/hype-us/gym_rest_10s.mp3",
-      "duration": 3.115
+      "duration": 2.34
     },
     {
       "id": "gym_exercise_done",
       "role": "coach",
       "text": "Exercise done! You crushed that one. Next!",
       "file": "audio/coaches/hype-us/gym_exercise_done.mp3",
-      "duration": 3.677
+      "duration": 3.239
     },
     {
       "id": "gym_session_done",
       "role": "coach",
       "text": "Session complete! You went crazy today, I'm proud of you!",
       "file": "audio/coaches/hype-us/gym_session_done.mp3",
-      "duration": 3.023
+      "duration": 3.621
     },
     {
       "id": "gym_pause",
       "role": "coach",
       "text": "Pause. Take your time, I got you.",
       "file": "audio/coaches/hype-us/gym_pause.mp3",
-      "duration": 2.67
+      "duration": 2.061
     },
     {
       "id": "gym_resume",
       "role": "coach",
       "text": "We back! Let's go!",
       "file": "audio/coaches/hype-us/gym_resume.mp3",
-      "duration": 2.233
+      "duration": 1.745
     },
     {
       "id": "run_target_cadence",
       "role": "coach",
       "text": "Target locked. Stay on my beat and we hit your goal.",
       "file": "audio/coaches/hype-us/run_target_cadence.mp3",
-      "duration": 3.128
+      "duration": 2.896
     },
     {
       "id": "run_target_cadence_150",
       "role": "coach",
       "text": "Your target cadence is 150. Don't drop below it!",
       "file": "audio/coaches/hype-us/run_target_cadence_150.mp3",
-      "duration": 3.647
+      "duration": 3.682
     },
     {
       "id": "run_target_cadence_155",
       "role": "coach",
       "text": "Your target cadence is 155. Don't drop below it!",
       "file": "audio/coaches/hype-us/run_target_cadence_155.mp3",
-      "duration": 3.369
+      "duration": 3.618
     },
     {
       "id": "run_target_cadence_160",
       "role": "coach",
       "text": "Your target cadence is 160. Don't drop below it!",
       "file": "audio/coaches/hype-us/run_target_cadence_160.mp3",
-      "duration": 3.442
+      "duration": 3.735
     },
     {
       "id": "run_target_cadence_165",
       "role": "coach",
       "text": "Your target cadence is 165. Don't drop below it!",
       "file": "audio/coaches/hype-us/run_target_cadence_165.mp3",
-      "duration": 4.23
+      "duration": 3.956
     },
     {
       "id": "run_target_cadence_170",
       "role": "coach",
       "text": "Your target cadence is 170. Don't drop below it!",
       "file": "audio/coaches/hype-us/run_target_cadence_170.mp3",
-      "duration": 3.526
+      "duration": 3.439
     },
     {
       "id": "run_target_cadence_175",
       "role": "coach",
       "text": "Your target cadence is 175. Don't drop below it!",
       "file": "audio/coaches/hype-us/run_target_cadence_175.mp3",
-      "duration": 3.984
+      "duration": 4.026
     },
     {
       "id": "run_target_cadence_180",
       "role": "coach",
       "text": "Your target cadence is 180. Don't drop below it!",
       "file": "audio/coaches/hype-us/run_target_cadence_180.mp3",
-      "duration": 3.411
+      "duration": 3.259
     },
     {
       "id": "run_target_cadence_185",
       "role": "coach",
       "text": "Your target cadence is 185. Don't drop below it!",
       "file": "audio/coaches/hype-us/run_target_cadence_185.mp3",
-      "duration": 3.623
+      "duration": 3.738
     },
     {
       "id": "run_target_cadence_190",
       "role": "coach",
       "text": "Your target cadence is 190. Don't drop below it!",
       "file": "audio/coaches/hype-us/run_target_cadence_190.mp3",
-      "duration": 3.682
+      "duration": 3.494
     },
     {
       "id": "run_target_cadence_195",
       "role": "coach",
       "text": "Your target cadence is 195. Don't drop below it!",
       "file": "audio/coaches/hype-us/run_target_cadence_195.mp3",
-      "duration": 3.517
+      "duration": 3.671
     },
     {
       "id": "pace_up",
       "role": "coach",
       "text": "Oh, you want it faster? Speeding it up!",
       "file": "audio/coaches/hype-us/pace_up.mp3",
-      "duration": 1.932
+      "duration": 2.295
     },
     {
       "id": "pace_down",
       "role": "coach",
       "text": "Aight, I'm slowing the beat.",
       "file": "audio/coaches/hype-us/pace_down.mp3",
-      "duration": 1.927
+      "duration": 1.337
     },
     {
       "id": "artist_km5",
       "role": "artist",
       "text": "Five K! I'm running with you, don't stop now!",
       "file": "audio/voice/artist_km5.mp3",
-      "duration": 2.69
+      "duration": 2.59
     },
     {
       "id": "friend_cheer",
       "role": "friend",
       "text": "Let's gooo! We're so proud of you!",
       "file": "audio/voice/friend_cheer.mp3",
-      "duration": 2.83
+      "duration": 1.95
     }
   ]
 }

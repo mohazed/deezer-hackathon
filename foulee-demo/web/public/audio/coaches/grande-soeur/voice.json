@@ -1,5 +1,5 @@
 {
-  "voice": "kyutai",
+  "voice": "gradium",
   "variant": "coach-grande-soeur",
   "coach": "grande-soeur",
   "lang": "fr",
@@ -9,280 +9,280 @@
       "role": "coach",
       "text": "Allez les bébés ! Je cale la musique sur tes pas.",
       "file": "audio/coaches/grande-soeur/welcome.mp3",
-      "duration": 3.216
+      "duration": 2.633
     },
     {
       "id": "countdown_3",
       "role": "countdown",
       "text": "Trois !",
       "file": "audio/coaches/grande-soeur/countdown_3.mp3",
-      "duration": 0.47
+      "duration": 0.324
     },
     {
       "id": "countdown_2",
       "role": "countdown",
       "text": "Deux !",
       "file": "audio/coaches/grande-soeur/countdown_2.mp3",
-      "duration": 0.37
+      "duration": 0.283
     },
     {
       "id": "countdown_1",
       "role": "countdown",
       "text": "Un !",
       "file": "audio/coaches/grande-soeur/countdown_1.mp3",
-      "duration": 0.634
+      "duration": 0.233
     },
     {
       "id": "countdown_go",
       "role": "countdown",
       "text": "Go !",
       "file": "audio/coaches/grande-soeur/countdown_go.mp3",
-      "duration": 0.332
+      "duration": 0.562
     },
     {
       "id": "sprint_end",
       "role": "coach",
       "text": "Voilà ! C'est ça que je veux voir. Maintenant tu respires.",
       "file": "audio/coaches/grande-soeur/sprint_end.mp3",
-      "duration": 3.341
+      "duration": 3.011
     },
     {
       "id": "recup_start",
       "role": "coach",
       "text": "Récup, mon bébé. Tu respires, tu relâches les épaules.",
       "file": "audio/coaches/grande-soeur/recup_start.mp3",
-      "duration": 3.632
+      "duration": 3.338
     },
     {
       "id": "recup_end",
       "role": "coach",
       "text": "Allez, on y retourne, je te lâche pas !",
       "file": "audio/coaches/grande-soeur/recup_end.mp3",
-      "duration": 1.983
+      "duration": 2.117
     },
     {
       "id": "steady",
       "role": "coach",
       "text": "Garde ce rythme, c'est parfait comme ça.",
       "file": "audio/coaches/grande-soeur/steady.mp3",
-      "duration": 3.03
+      "duration": 2.46
     },
     {
       "id": "rhythm_warning",
       "role": "coach",
       "text": "Eh, tu perds le rythme... je ralentis la musique si tu te ressaisis pas.",
       "file": "audio/coaches/grande-soeur/rhythm_warning.mp3",
-      "duration": 3.955
+      "duration": 3.689
     },
     {
       "id": "back_on_beat",
       "role": "coach",
       "text": "Voilà ! Tu es de nouveau sur le temps.",
       "file": "audio/coaches/grande-soeur/back_on_beat.mp3",
-      "duration": 2.435
+      "duration": 1.951
     },
     {
       "id": "slowing_beat",
       "role": "coach",
       "text": "Bon, je ralentis la musique.",
       "file": "audio/coaches/grande-soeur/slowing_beat.mp3",
-      "duration": 1.916
+      "duration": 1.63
     },
     {
       "id": "speeding_beat",
       "role": "coach",
       "text": "Tu veux plus vite ? D'accord, j'accélère !",
       "file": "audio/coaches/grande-soeur/speeding_beat.mp3",
-      "duration": 2.879
+      "duration": 2.355
     },
     {
       "id": "gym_countdown",
       "role": "coach",
       "text": "On commence dans dix secondes. En place, les bébés !",
       "file": "audio/coaches/grande-soeur/gym_countdown.mp3",
-      "duration": 3.204
+      "duration": 3.073
     },
     {
       "id": "gym_set_start",
       "role": "coach",
       "text": "C'est parti pour la série !",
       "file": "audio/coaches/grande-soeur/gym_set_start.mp3",
-      "duration": 2.065
+      "duration": 1.166
     },
     {
       "id": "gym_set_end",
       "role": "coach",
       "text": "Série finie. Bravo mon bébé.",
       "file": "audio/coaches/grande-soeur/gym_set_end.mp3",
-      "duration": 2.478
+      "duration": 2.136
     },
     {
       "id": "gym_rest_start",
       "role": "coach",
       "text": "Repos. Tu bois un peu d'eau, tu respires.",
       "file": "audio/coaches/grande-soeur/gym_rest_start.mp3",
-      "duration": 2.526
+      "duration": 2.738
     },
     {
       "id": "gym_rest_nudge_1",
       "role": "coach",
       "text": "Je sais que c'est dur, mais tu vaux mieux que ça.",
       "file": "audio/coaches/grande-soeur/gym_rest_nudge_1.mp3",
-      "duration": 2.842
+      "duration": 2.37
     },
     {
       "id": "gym_rest_nudge_2",
       "role": "coach",
       "text": "On se remotive, la prochaine série elle est pour toi.",
       "file": "audio/coaches/grande-soeur/gym_rest_nudge_2.mp3",
-      "duration": 2.673
+      "duration": 2.48
     },
     {
       "id": "gym_rest_nudge_3",
       "role": "coach",
       "text": "Lève-toi, secoue les bras, on y retourne bientôt.",
       "file": "audio/coaches/grande-soeur/gym_rest_nudge_3.mp3",
-      "duration": 2.998
+      "duration": 2.956
     },
     {
       "id": "gym_rest_10s",
       "role": "coach",
       "text": "Plus que dix secondes, on se remotive !",
       "file": "audio/coaches/grande-soeur/gym_rest_10s.mp3",
-      "duration": 2.438
+      "duration": 2.379
     },
     {
       "id": "gym_exercise_done",
       "role": "coach",
       "text": "Exercice terminé ! Je suis fière de toi. Au suivant.",
       "file": "audio/coaches/grande-soeur/gym_exercise_done.mp3",
-      "duration": 3.625
+      "duration": 3.414
     },
     {
       "id": "gym_session_done",
       "role": "coach",
       "text": "Séance finie ! T'as tout donné, je suis trop fière de toi.",
       "file": "audio/coaches/grande-soeur/gym_session_done.mp3",
-      "duration": 3.438
+      "duration": 3.305
     },
     {
       "id": "gym_pause",
       "role": "coach",
       "text": "Pause. Prends ton temps, je t'attends.",
       "file": "audio/coaches/grande-soeur/gym_pause.mp3",
-      "duration": 2.199
+      "duration": 2.392
     },
     {
       "id": "gym_resume",
       "role": "coach",
       "text": "Allez, on reprend, les bébés !",
       "file": "audio/coaches/grande-soeur/gym_resume.mp3",
-      "duration": 2.172
+      "duration": 1.484
     },
     {
       "id": "run_target_cadence",
       "role": "coach",
       "text": "J'ai calé ton objectif. Suis le rythme et on y arrive ensemble.",
       "file": "audio/coaches/grande-soeur/run_target_cadence.mp3",
-      "duration": 4.118
+      "duration": 3.166
     },
     {
       "id": "run_target_cadence_150",
       "role": "coach",
       "text": "Ta cadence cible, c'est 150. Tu descends pas en dessous, hein !",
       "file": "audio/coaches/grande-soeur/run_target_cadence_150.mp3",
-      "duration": 3.982
+      "duration": 4.097
     },
     {
       "id": "run_target_cadence_155",
       "role": "coach",
       "text": "Ta cadence cible, c'est 155. Tu descends pas en dessous, hein !",
       "file": "audio/coaches/grande-soeur/run_target_cadence_155.mp3",
-      "duration": 4.201
+      "duration": 4.158
     },
     {
       "id": "run_target_cadence_160",
       "role": "coach",
       "text": "Ta cadence cible, c'est 160. Tu descends pas en dessous, hein !",
       "file": "audio/coaches/grande-soeur/run_target_cadence_160.mp3",
-      "duration": 4.625
+      "duration": 3.777
     },
     {
       "id": "run_target_cadence_165",
       "role": "coach",
       "text": "Ta cadence cible, c'est 165. Tu descends pas en dessous, hein !",
       "file": "audio/coaches/grande-soeur/run_target_cadence_165.mp3",
-      "duration": 4.266
+      "duration": 4.033
     },
     {
       "id": "run_target_cadence_170",
       "role": "coach",
       "text": "Ta cadence cible, c'est 170. Tu descends pas en dessous, hein !",
       "file": "audio/coaches/grande-soeur/run_target_cadence_170.mp3",
-      "duration": 4.397
+      "duration": 4.091
     },
     {
       "id": "run_target_cadence_175",
       "role": "coach",
       "text": "Ta cadence cible, c'est 175. Tu descends pas en dessous, hein !",
       "file": "audio/coaches/grande-soeur/run_target_cadence_175.mp3",
-      "duration": 4.48
+      "duration": 4.102
     },
     {
       "id": "run_target_cadence_180",
       "role": "coach",
       "text": "Ta cadence cible, c'est 180. Tu descends pas en dessous, hein !",
       "file": "audio/coaches/grande-soeur/run_target_cadence_180.mp3",
-      "duration": 4.726
+      "duration": 4.233
     },
     {
       "id": "run_target_cadence_185",
       "role": "coach",
       "text": "Ta cadence cible, c'est 185. Tu descends pas en dessous, hein !",
       "file": "audio/coaches/grande-soeur/run_target_cadence_185.mp3",
-      "duration": 4.399
+      "duration": 4.357
     },
     {
       "id": "run_target_cadence_190",
       "role": "coach",
       "text": "Ta cadence cible, c'est 190. Tu descends pas en dessous, hein !",
       "file": "audio/coaches/grande-soeur/run_target_cadence_190.mp3",
-      "duration": 4.371
+      "duration": 4.021
     },
     {
       "id": "run_target_cadence_195",
       "role": "coach",
       "text": "Ta cadence cible, c'est 195. Tu descends pas en dessous, hein !",
       "file": "audio/coaches/grande-soeur/run_target_cadence_195.mp3",
-      "duration": 4.45
+      "duration": 4.288
     },
     {
       "id": "pace_up",
       "role": "coach",
       "text": "Tu veux plus vite ? D'accord, j'accélère !",
       "file": "audio/coaches/grande-soeur/pace_up.mp3",
-      "duration": 2.879
+      "duration": 2.355
     },
     {
       "id": "pace_down",
       "role": "coach",
       "text": "Bon, je ralentis la musique.",
       "file": "audio/coaches/grande-soeur/pace_down.mp3",
-      "duration": 1.916
+      "duration": 1.63
     },
     {
       "id": "artist_km5",
       "role": "artist",
       "text": "Five K! I'm running with you, don't stop now!",
       "file": "audio/voice/artist_km5.mp3",
-      "duration": 2.69
+      "duration": 2.59
     },
     {
       "id": "friend_cheer",
       "role": "friend",
       "text": "Let's gooo! We're so proud of you!",
       "file": "audio/voice/friend_cheer.mp3",
-      "duration": 2.83
+      "duration": 1.95
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "voice": "kyutai",
+  "voice": "gradium",
   "variant": "coach-speaker-salle",
   "coach": "speaker-salle",
   "lang": "en",
@@ -9,280 +9,280 @@
       "role": "coach",
       "text": "Ladies and gentlemen! The music now follows the champion's steps!",
       "file": "audio/coaches/speaker-salle/welcome.mp3",
-      "duration": 5.34
+      "duration": 3.985
     },
     {
       "id": "countdown_3",
       "role": "countdown",
       "text": "Three!",
       "file": "audio/coaches/speaker-salle/countdown_3.mp3",
-      "duration": 0.644
+      "duration": 0.498
     },
     {
       "id": "countdown_2",
       "role": "countdown",
       "text": "Two!",
       "file": "audio/coaches/speaker-salle/countdown_2.mp3",
-      "duration": 0.538
+      "duration": 0.457
     },
     {
       "id": "countdown_1",
       "role": "countdown",
       "text": "One!",
       "file": "audio/coaches/speaker-salle/countdown_1.mp3",
-      "duration": 0.432
+      "duration": 0.437
     },
     {
       "id": "countdown_go",
       "role": "countdown",
       "text": "Go!",
       "file": "audio/coaches/speaker-salle/countdown_go.mp3",
-      "duration": 0.595
+      "duration": 0.48
     },
     {
       "id": "sprint_end",
       "role": "coach",
       "text": "What a round! The champion is still standing! Breathe!",
       "file": "audio/coaches/speaker-salle/sprint_end.mp3",
-      "duration": 3.454
+      "duration": 3.542
     },
     {
       "id": "recup_start",
       "role": "coach",
       "text": "Recovery round! Breathe in, champion, shoulders down!",
       "file": "audio/coaches/speaker-salle/recup_start.mp3",
-      "duration": 4.21
+      "duration": 3.515
     },
     {
       "id": "recup_end",
       "role": "coach",
       "text": "Back to the center of the ring!",
       "file": "audio/coaches/speaker-salle/recup_end.mp3",
-      "duration": 1.73
+      "duration": 1.233
     },
     {
       "id": "steady",
       "role": "coach",
       "text": "Steady pace from the reigning champion!",
       "file": "audio/coaches/speaker-salle/steady.mp3",
-      "duration": 2.149
+      "duration": 1.805
     },
     {
       "id": "rhythm_warning",
       "role": "coach",
       "text": "The champion is losing the rhythm! Get it back or the beat slows down!",
       "file": "audio/coaches/speaker-salle/rhythm_warning.mp3",
-      "duration": 3.935
+      "duration": 3.729
     },
     {
       "id": "back_on_beat",
       "role": "coach",
       "text": "And the champion is back on the beat!",
       "file": "audio/coaches/speaker-salle/back_on_beat.mp3",
-      "duration": 1.895
+      "duration": 1.726
     },
     {
       "id": "slowing_beat",
       "role": "coach",
       "text": "The tempo slows down!",
       "file": "audio/coaches/speaker-salle/slowing_beat.mp3",
-      "duration": 1.934
+      "duration": 1.24
     },
     {
       "id": "speeding_beat",
       "role": "coach",
       "text": "The champion wants more! Tempo up!",
       "file": "audio/coaches/speaker-salle/speeding_beat.mp3",
-      "duration": 2.764
+      "duration": 2.285
     },
     {
       "id": "gym_countdown",
       "role": "coach",
       "text": "Ten seconds to the opening bell! Fighters, take your corners!",
       "file": "audio/coaches/speaker-salle/gym_countdown.mp3",
-      "duration": 3.806
+      "duration": 3.587
     },
     {
       "id": "gym_set_start",
       "role": "coach",
       "text": "Let's get ready to lift!",
       "file": "audio/coaches/speaker-salle/gym_set_start.mp3",
-      "duration": 1.188
+      "duration": 0.954
     },
     {
       "id": "gym_set_end",
       "role": "coach",
       "text": "Ding ding! End of the round!",
       "file": "audio/coaches/speaker-salle/gym_set_end.mp3",
-      "duration": 1.893
+      "duration": 1.984
     },
     {
       "id": "gym_rest_start",
       "role": "coach",
       "text": "Back to your corner! Water, towel, breathe!",
       "file": "audio/coaches/speaker-salle/gym_rest_start.mp3",
-      "duration": 2.745
+      "duration": 3.128
     },
     {
       "id": "gym_rest_nudge_1",
       "role": "coach",
       "text": "The crowd is chanting the champion's name!",
       "file": "audio/coaches/speaker-salle/gym_rest_nudge_1.mp3",
-      "duration": 3.159
+      "duration": 2.044
     },
     {
       "id": "gym_rest_nudge_2",
       "role": "coach",
       "text": "Nobody has ever taken this belt away!",
       "file": "audio/coaches/speaker-salle/gym_rest_nudge_2.mp3",
-      "duration": 2.133
+      "duration": 1.948
     },
     {
       "id": "gym_rest_nudge_3",
       "role": "coach",
       "text": "The next round could make history!",
       "file": "audio/coaches/speaker-salle/gym_rest_nudge_3.mp3",
-      "duration": 1.997
+      "duration": 1.641
     },
     {
       "id": "gym_rest_10s",
       "role": "coach",
       "text": "Ten seconds to the bell! Out of the corner!",
       "file": "audio/coaches/speaker-salle/gym_rest_10s.mp3",
-      "duration": 3.019
+      "duration": 2.522
     },
     {
       "id": "gym_exercise_done",
       "role": "coach",
       "text": "That round goes to the champion! Next fight!",
       "file": "audio/coaches/speaker-salle/gym_exercise_done.mp3",
-      "duration": 2.557
+      "duration": 2.655
     },
     {
       "id": "gym_session_done",
       "role": "coach",
       "text": "And still! Undisputed! Champion of the gym!",
       "file": "audio/coaches/speaker-salle/gym_session_done.mp3",
-      "duration": 3.615
+      "duration": 3.644
     },
     {
       "id": "gym_pause",
       "role": "coach",
       "text": "Time out called in the ring!",
       "file": "audio/coaches/speaker-salle/gym_pause.mp3",
-      "duration": 2.313
+      "duration": 1.339
     },
     {
       "id": "gym_resume",
       "role": "coach",
       "text": "Time in! Fight!",
       "file": "audio/coaches/speaker-salle/gym_resume.mp3",
-      "duration": 1.467
+      "duration": 1.43
     },
     {
       "id": "run_target_cadence",
       "role": "coach",
       "text": "Tonight's title is on the line! Hold the target to win the belt!",
       "file": "audio/coaches/speaker-salle/run_target_cadence.mp3",
-      "duration": 4.446
+      "duration": 3.573
     },
     {
       "id": "run_target_cadence_150",
       "role": "coach",
       "text": "Target cadence, 150! Do not drop below it, champion!",
       "file": "audio/coaches/speaker-salle/run_target_cadence_150.mp3",
-      "duration": 3.941
+      "duration": 4.371
     },
     {
       "id": "run_target_cadence_155",
       "role": "coach",
       "text": "Target cadence, 155! Do not drop below it, champion!",
       "file": "audio/coaches/speaker-salle/run_target_cadence_155.mp3",
-      "duration": 3.277
+      "duration": 4.608
     },
     {
       "id": "run_target_cadence_160",
       "role": "coach",
       "text": "Target cadence, 160! Do not drop below it, champion!",
       "file": "audio/coaches/speaker-salle/run_target_cadence_160.mp3",
-      "duration": 3.93
+      "duration": 4.653
     },
     {
       "id": "run_target_cadence_165",
       "role": "coach",
       "text": "Target cadence, 165! Do not drop below it, champion!",
       "file": "audio/coaches/speaker-salle/run_target_cadence_165.mp3",
-      "duration": 3.515
+      "duration": 4.512
     },
     {
       "id": "run_target_cadence_170",
       "role": "coach",
       "text": "Target cadence, 170! Do not drop below it, champion!",
       "file": "audio/coaches/speaker-salle/run_target_cadence_170.mp3",
-      "duration": 3.411
+      "duration": 4.716
     },
     {
       "id": "run_target_cadence_175",
       "role": "coach",
       "text": "Target cadence, 175! Do not drop below it, champion!",
       "file": "audio/coaches/speaker-salle/run_target_cadence_175.mp3",
-      "duration": 4.258
+      "duration": 4.474
     },
     {
       "id": "run_target_cadence_180",
       "role": "coach",
       "text": "Target cadence, 180! Do not drop below it, champion!",
       "file": "audio/coaches/speaker-salle/run_target_cadence_180.mp3",
-      "duration": 3.972
+      "duration": 5.01
     },
     {
       "id": "run_target_cadence_185",
       "role": "coach",
       "text": "Target cadence, 185! Do not drop below it, champion!",
       "file": "audio/coaches/speaker-salle/run_target_cadence_185.mp3",
-      "duration": 3.377
+      "duration": 4.886
     },
     {
       "id": "run_target_cadence_190",
       "role": "coach",
       "text": "Target cadence, 190! Do not drop below it, champion!",
       "file": "audio/coaches/speaker-salle/run_target_cadence_190.mp3",
-      "duration": 3.896
+      "duration": 4.364
     },
     {
       "id": "run_target_cadence_195",
       "role": "coach",
       "text": "Target cadence, 195! Do not drop below it, champion!",
       "file": "audio/coaches/speaker-salle/run_target_cadence_195.mp3",
-      "duration": 4.262
+      "duration": 5.01
     },
     {
       "id": "pace_up",
       "role": "coach",
       "text": "The champion wants more! Tempo up!",
       "file": "audio/coaches/speaker-salle/pace_up.mp3",
-      "duration": 2.764
+      "duration": 2.285
     },
     {
       "id": "pace_down",
       "role": "coach",
       "text": "The tempo slows down!",
       "file": "audio/coaches/speaker-salle/pace_down.mp3",
-      "duration": 1.934
+      "duration": 1.24
     },
     {
       "id": "artist_km5",
       "role": "artist",
       "text": "Five K! I'm running with you, don't stop now!",
       "file": "audio/voice/artist_km5.mp3",
-      "duration": 2.69
+      "duration": 2.59
     },
     {
       "id": "friend_cheer",
       "role": "friend",
       "text": "Let's gooo! We're so proud of you!",
       "file": "audio/voice/friend_cheer.mp3",
-      "duration": 2.83
+      "duration": 1.95
     }
   ]
 }

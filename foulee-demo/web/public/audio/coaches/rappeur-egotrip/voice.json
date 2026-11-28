@@ -1,5 +1,5 @@
 {
-  "voice": "kyutai",
+  "voice": "gradium",
   "variant": "coach-rappeur-egotrip",
   "coach": "rappeur-egotrip",
   "lang": "en",
@@ -9,280 +9,280 @@
       "role": "coach",
       "text": "Beat on your feet, you're the hardest in the street!",
       "file": "audio/coaches/rappeur-egotrip/welcome.mp3",
-      "duration": 3.017
+      "duration": 2.438
     },
     {
       "id": "countdown_3",
       "role": "countdown",
       "text": "Three!",
       "file": "audio/coaches/rappeur-egotrip/countdown_3.mp3",
-      "duration": 0.645
+      "duration": 0.477
     },
     {
       "id": "countdown_2",
       "role": "countdown",
       "text": "Two!",
       "file": "audio/coaches/rappeur-egotrip/countdown_2.mp3",
-      "duration": 0.479
+      "duration": 0.414
     },
     {
       "id": "countdown_1",
       "role": "countdown",
       "text": "One!",
       "file": "audio/coaches/rappeur-egotrip/countdown_1.mp3",
-      "duration": 0.64
+      "duration": 0.356
     },
     {
       "id": "countdown_go",
       "role": "countdown",
       "text": "Go!",
       "file": "audio/coaches/rappeur-egotrip/countdown_go.mp3",
-      "duration": 0.634
+      "duration": 0.45
     },
     {
       "id": "sprint_end",
       "role": "coach",
       "text": "You just ran so fast the beat asked for your autograph.",
       "file": "audio/coaches/rappeur-egotrip/sprint_end.mp3",
-      "duration": 2.942
+      "duration": 2.593
     },
     {
       "id": "recup_start",
       "role": "coach",
       "text": "Recovery mode. Even legends gotta breathe.",
       "file": "audio/coaches/rappeur-egotrip/recup_start.mp3",
-      "duration": 2.898
+      "duration": 2.658
     },
     {
       "id": "recup_end",
       "role": "coach",
       "text": "Break's over, back to breaking records!",
       "file": "audio/coaches/rappeur-egotrip/recup_end.mp3",
-      "duration": 2.528
+      "duration": 2.532
     },
     {
       "id": "steady",
       "role": "coach",
       "text": "Smooth like my flow. Keep it that way.",
       "file": "audio/coaches/rappeur-egotrip/steady.mp3",
-      "duration": 4.251
+      "duration": 2.579
     },
     {
       "id": "rhythm_warning",
       "role": "coach",
       "text": "You're off beat, and I don't do off beat. Fix it or I slow it.",
       "file": "audio/coaches/rappeur-egotrip/rhythm_warning.mp3",
-      "duration": 5.869
+      "duration": 3.756
     },
     {
       "id": "back_on_beat",
       "role": "coach",
       "text": "Back on beat, back on top!",
       "file": "audio/coaches/rappeur-egotrip/back_on_beat.mp3",
-      "duration": 2.953
+      "duration": 1.727
     },
     {
       "id": "slowing_beat",
       "role": "coach",
       "text": "Slowing it down, like a ballad. Not my style.",
       "file": "audio/coaches/rappeur-egotrip/slowing_beat.mp3",
-      "duration": 3.311
+      "duration": 3.362
     },
     {
       "id": "speeding_beat",
       "role": "coach",
       "text": "Faster? Say less. Tempo up!",
       "file": "audio/coaches/rappeur-egotrip/speeding_beat.mp3",
-      "duration": 2.383
+      "duration": 2.809
     },
     {
       "id": "gym_countdown",
       "role": "coach",
       "text": "Ten seconds 'til the show. Get in place, superstar.",
       "file": "audio/coaches/rappeur-egotrip/gym_countdown.mp3",
-      "duration": 4.775
+      "duration": 3.245
     },
     {
       "id": "gym_set_start",
       "role": "coach",
       "text": "Mic check. Set starts now!",
       "file": "audio/coaches/rappeur-egotrip/gym_set_start.mp3",
-      "duration": 2.523
+      "duration": 1.978
     },
     {
       "id": "gym_set_end",
       "role": "coach",
       "text": "Set done. Drop the weight like I drop hits.",
       "file": "audio/coaches/rappeur-egotrip/gym_set_end.mp3",
-      "duration": 2.944
+      "duration": 2.591
     },
     {
       "id": "gym_rest_start",
       "role": "coach",
       "text": "Rest. Even platinum needs a polish.",
       "file": "audio/coaches/rappeur-egotrip/gym_rest_start.mp3",
-      "duration": 2.31
+      "duration": 2.517
     },
     {
       "id": "gym_rest_nudge_1",
       "role": "coach",
       "text": "They gonna write songs about this workout.",
       "file": "audio/coaches/rappeur-egotrip/gym_rest_nudge_1.mp3",
-      "duration": 1.872
+      "duration": 1.905
     },
     {
       "id": "gym_rest_nudge_2",
       "role": "coach",
       "text": "You lift heavy, I rap heavy. We the same.",
       "file": "audio/coaches/rappeur-egotrip/gym_rest_nudge_2.mp3",
-      "duration": 3.222
+      "duration": 3.123
     },
     {
       "id": "gym_rest_nudge_3",
       "role": "coach",
       "text": "Get up. Legends don't rest, they reload.",
       "file": "audio/coaches/rappeur-egotrip/gym_rest_nudge_3.mp3",
-      "duration": 3.147
+      "duration": 2.729
     },
     {
       "id": "gym_rest_10s",
       "role": "coach",
       "text": "Ten seconds! Encore incoming!",
       "file": "audio/coaches/rappeur-egotrip/gym_rest_10s.mp3",
-      "duration": 2.008
+      "duration": 2.163
     },
     {
       "id": "gym_exercise_done",
       "role": "coach",
       "text": "That exercise? Certified platinum. Next track!",
       "file": "audio/coaches/rappeur-egotrip/gym_exercise_done.mp3",
-      "duration": 3.054
+      "duration": 3.554
     },
     {
       "id": "gym_session_done",
       "role": "coach",
       "text": "Session done. Number one on the charts, baby!",
       "file": "audio/coaches/rappeur-egotrip/gym_session_done.mp3",
-      "duration": 3.92
+      "duration": 2.865
     },
     {
       "id": "gym_pause",
       "role": "coach",
       "text": "Pause. Intermission for the legend.",
       "file": "audio/coaches/rappeur-egotrip/gym_pause.mp3",
-      "duration": 1.925
+      "duration": 2.193
     },
     {
       "id": "gym_resume",
       "role": "coach",
       "text": "And the legend returns!",
       "file": "audio/coaches/rappeur-egotrip/gym_resume.mp3",
-      "duration": 2.065
+      "duration": 1.232
     },
     {
       "id": "run_target_cadence",
       "role": "coach",
       "text": "Target set. We don't chase goals, goals chase us.",
       "file": "audio/coaches/rappeur-egotrip/run_target_cadence.mp3",
-      "duration": 4.076
+      "duration": 3.603
     },
     {
       "id": "run_target_cadence_150",
       "role": "coach",
       "text": "Cadence 150. Anything less is a flop!",
       "file": "audio/coaches/rappeur-egotrip/run_target_cadence_150.mp3",
-      "duration": 2.457
+      "duration": 3.483
     },
     {
       "id": "run_target_cadence_155",
       "role": "coach",
       "text": "Cadence 155. Anything less is a flop!",
       "file": "audio/coaches/rappeur-egotrip/run_target_cadence_155.mp3",
-      "duration": 2.435
+      "duration": 3.618
     },
     {
       "id": "run_target_cadence_160",
       "role": "coach",
       "text": "Cadence 160. Anything less is a flop!",
       "file": "audio/coaches/rappeur-egotrip/run_target_cadence_160.mp3",
-      "duration": 2.948
+      "duration": 3.455
     },
     {
       "id": "run_target_cadence_165",
       "role": "coach",
       "text": "Cadence 165. Anything less is a flop!",
       "file": "audio/coaches/rappeur-egotrip/run_target_cadence_165.mp3",
-      "duration": 3.258
+      "duration": 3.181
     },
     {
       "id": "run_target_cadence_170",
       "role": "coach",
       "text": "Cadence 170. Anything less is a flop!",
       "file": "audio/coaches/rappeur-egotrip/run_target_cadence_170.mp3",
-      "duration": 2.951
+      "duration": 3.203
     },
     {
       "id": "run_target_cadence_175",
       "role": "coach",
       "text": "Cadence 175. Anything less is a flop!",
       "file": "audio/coaches/rappeur-egotrip/run_target_cadence_175.mp3",
-      "duration": 2.771
+      "duration": 3.397
     },
     {
       "id": "run_target_cadence_180",
       "role": "coach",
       "text": "Cadence 180. Anything less is a flop!",
       "file": "audio/coaches/rappeur-egotrip/run_target_cadence_180.mp3",
-      "duration": 2.893
+      "duration": 3.283
     },
     {
       "id": "run_target_cadence_185",
       "role": "coach",
       "text": "Cadence 185. Anything less is a flop!",
       "file": "audio/coaches/rappeur-egotrip/run_target_cadence_185.mp3",
-      "duration": 2.446
+      "duration": 3.634
     },
     {
       "id": "run_target_cadence_190",
       "role": "coach",
       "text": "Cadence 190. Anything less is a flop!",
       "file": "audio/coaches/rappeur-egotrip/run_target_cadence_190.mp3",
-      "duration": 2.995
+      "duration": 3.019
     },
     {
       "id": "run_target_cadence_195",
       "role": "coach",
       "text": "Cadence 195. Anything less is a flop!",
       "file": "audio/coaches/rappeur-egotrip/run_target_cadence_195.mp3",
-      "duration": 2.788
+      "duration": 3.17
     },
     {
       "id": "pace_up",
       "role": "coach",
       "text": "Faster? Say less. Tempo up!",
       "file": "audio/coaches/rappeur-egotrip/pace_up.mp3",
-      "duration": 2.383
+      "duration": 2.809
     },
     {
       "id": "pace_down",
       "role": "coach",
       "text": "Slowing it down, like a ballad. Not my style.",
       "file": "audio/coaches/rappeur-egotrip/pace_down.mp3",
-      "duration": 3.311
+      "duration": 3.362
     },
     {
       "id": "artist_km5",
       "role": "artist",
       "text": "Five K! I'm running with you, don't stop now!",
       "file": "audio/voice/artist_km5.mp3",
-      "duration": 2.69
+      "duration": 2.59
     },
     {
       "id": "friend_cheer",
       "role": "friend",
       "text": "Let's gooo! We're so proud of you!",
       "file": "audio/voice/friend_cheer.mp3",
-      "duration": 2.83
+      "duration": 1.95
     }
   ]
 }

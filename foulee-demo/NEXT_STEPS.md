@@ -26,7 +26,7 @@ Mis à jour le 28 nov. 2026 (passe v3, lane D). Court et actionnable. Les comman
 
 - **Mode vocal « Hey Deezer »** : parler au coach en courant (« plus de Drake », « coupe le sprint »), via la reconnaissance vocale du navigateur, puis un LLM.
 - **Vrai capteur de cadence** : `DeviceMotionEvent` (accéléromètre du téléphone, permission iOS à demander sur un geste), détection de pics → pas/min, puis remplacer le curseur simulé. Plus tard : montre (HealthKit / Garmin).
-- **Voix Gradium en direct** dès qu'on a la clé : répliques générées à la volée depuis le prompt du coach (`POST /api/coach-lines`), sinon on garde les voix pré-rendues.
+- **Voix Gradium en direct** (la clé est là, toutes les voix pré-rendues sont déjà en Gradium) : répliques générées à la volée depuis le prompt du coach (`POST /api/coach-lines`), sinon on garde les voix pré-rendues.
 - **Titres Deezer complets** : aujourd'hui extraits de 30 s. Il faut l'API ou le SDK partenaire Deezer (lecture complète, droits), et analyser le BPM et les temps forts côté serveur.
 - **Tableau de bord artiste** : agréger anonymement le gain de cadence par titre (« +5 % en moyenne sur 1 200 coureurs »), classement des titres qui font courir, export pour les labels.
 - **Playlists adaptatives** : apprendre des votes, des passages au titre suivant et des titres qui font accélérer, pour la séance suivante comme pendant la séance.
@@ -34,10 +34,7 @@ Mis à jour le 28 nov. 2026 (passe v3, lane D). Court et actionnable. Les comman
 
 ## Commandes utiles
 
-- **Régénérer les voix des coachs avec Gradium** (dès que `GRADIUM_API_KEY` est défini, détails dans `voice/README.md`) :
-  1. Vérifier les `gradiumVoiceId` de `voice/coaches/lines.json` (pris dans la doc Gradium, jamais testés).
-  2. `GRADIUM_API_KEY=... python3 voice/build_coaches.py --engine gradium --force`
-  3. `python3 voice/build_coaches.py --validate`
+- **Régénérer les voix des coachs avec Gradium** : la clé est lue dans `.env` à la racine (`GRADIUM_API_KEY=…`, ignoré par git). `python3 voice/build_coaches.py` (tous les coachs, ~70 s par coach ; ne pas en lancer plus de 3 à la fois), puis `python3 voice/build_coaches.py --validate`. Voix et réglages (`temp`, `padding_bonus`) par coach dans `voice/coaches/lines.json`. Voix partagées (artiste, ami, ancien lecteur) : `cd voice && python3 generate.py --variant gradium --force`.
 - **Rendu hors ligne d'un seul coach** : `python3 voice/build_coaches.py --only zen,mamie`
 - **Préparer une playlist Deezer** (BPM et temps forts calculés avec beat_this) : `cd pipeline && .venv/bin/python deezer_import.py <lien-ou-id-playlist>`.
 - **Tests et typage** : `cd web && npx tsc -b && npx vitest run`

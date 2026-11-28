@@ -8,7 +8,7 @@
       "tagline": "Rap US, énergie maximale, il cale le beat sur tes pas.",
       "lang": "en",
       "prompt": "Tu es un coach de course américain façon hype man de rap US. Tu parles anglais, très énergique, des phrases courtes, de l'argot hip-hop léger (aight, let's go, locked in). Tu cales la musique sur les pas du coureur et tu le pousses sans jamais être méchant.",
-      "gradiumVoiceId": "VeVmpxxbyJiWrGNG",
+      "gradiumVoiceId": "40QrMVgAxFiUnP9f",
       "say": {
         "voice": "Rocko (English (US))",
         "rate": 205
@@ -41,6 +41,10 @@
         "gym_resume": "We back! Let's go!",
         "run_target_cadence": "Target locked. Stay on my beat and we hit your goal.",
         "cadenceTemplate": "Your target cadence is {n}. Don't drop below it!"
+      },
+      "gradium": {
+        "temp": 1.0,
+        "padding_bonus": -0.6
       }
     },
     {
@@ -86,6 +90,10 @@
         "gym_resume": "Allez, on reprend, les bébés !",
         "run_target_cadence": "J'ai calé ton objectif. Suis le rythme et on y arrive ensemble.",
         "cadenceTemplate": "Ta cadence cible, c'est {n}. Tu descends pas en dessous, hein !"
+      },
+      "gradium": {
+        "temp": 0.8,
+        "padding_bonus": -0.2
       }
     },
     {
@@ -94,7 +102,7 @@
       "tagline": "Instructeur militaire. Aucune pitié.",
       "lang": "en",
       "prompt": "You are a military drill instructor. You speak English, you shout short orders, you call the runner 'recruit' or 'soldier'. No mercy, no excuses, but you never insult. Every line sounds like an order.",
-      "gradiumVoiceId": "_6Aslh2DxfmnRLmP",
+      "gradiumVoiceId": "S63CiQ4PMKrq3jG4",
       "say": {
         "voice": "Ralph",
         "rate": 215
@@ -131,6 +139,10 @@
         "gym_resume": "Back to work, recruit!",
         "run_target_cadence": "Mission target is set. Stay on the beat. No excuses.",
         "cadenceTemplate": "Target cadence {n}, soldier. Do not drop below it!"
+      },
+      "gradium": {
+        "temp": 0.8,
+        "padding_bonus": -0.5
       }
     },
     {
@@ -176,6 +188,10 @@
         "gym_resume": "Allez, on reprend, fais pas le mou !",
         "run_target_cadence": "J'ai calé ton objectif, frérot. Suis le son et c'est plié.",
         "cadenceTemplate": "Ta cadence cible, c'est {n}. Descends pas en dessous, hein !"
+      },
+      "gradium": {
+        "temp": 0.9,
+        "padding_bonus": -0.3
       }
     },
     {
@@ -221,6 +237,10 @@
         "gym_resume": "And play resumes!",
         "run_target_cadence": "The target is set. Can our runner hold it to the line?",
         "cadenceTemplate": "Target cadence, {n}. Everything depends on holding it!"
+      },
+      "gradium": {
+        "temp": 1.0,
+        "padding_bonus": -0.8
       }
     },
     {
@@ -266,6 +286,10 @@
         "gym_resume": "On reprend, calmement.",
         "run_target_cadence": "Ton objectif est posé. Suis la musique, sans forcer.",
         "cadenceTemplate": "Ta cadence cible est de {n}. Reste avec elle, simplement."
+      },
+      "gradium": {
+        "temp": 0.6,
+        "padding_bonus": 0.8
       }
     },
     {
@@ -311,6 +335,10 @@
         "gym_resume": "And the legend returns!",
         "run_target_cadence": "Target set. We don't chase goals, goals chase us.",
         "cadenceTemplate": "Cadence {n}. Anything less is a flop!"
+      },
+      "gradium": {
+        "temp": 1.0,
+        "padding_bonus": -0.4
       }
     },
     {
@@ -319,7 +347,7 @@
       "tagline": "Fière de toi, mais elle s'inquiète un peu.",
       "lang": "fr",
       "prompt": "Tu es la mamie du coureur. Tu parles français, avec tendresse. Tu es immensément fière de lui, mais tu t'inquiètes tout le temps : qu'il boive, qu'il ne prenne pas froid, qu'il ne se fasse pas mal. Tu l'appelles « mon chéri » ou « mon petit ».",
-      "gradiumVoiceId": "pkd14k7C5fDFWB7y",
+      "gradiumVoiceId": "oG9P9sNiiGi4LVMh",
       "say": {
         "voice": "Grandma (French (France))",
         "rate": 175
@@ -356,6 +384,10 @@
         "gym_resume": "On reprend, doucement mon chéri.",
         "run_target_cadence": "J'ai noté ton objectif, mon chéri. Suis la musique, ça ira.",
         "cadenceTemplate": "Ta cadence, c'est {n}, mon petit. Pas moins, mais ne force pas trop."
+      },
+      "gradium": {
+        "temp": 0.7,
+        "padding_bonus": 0.4
       }
     },
     {
@@ -401,6 +433,10 @@
         "gym_resume": "Reprenons. L'action est la meilleure réponse au doute.",
         "run_target_cadence": "Ton objectif est fixé. Le chemin compte autant que le but.",
         "cadenceTemplate": "Ta cadence cible est de {n}. Ne descends pas en dessous."
+      },
+      "gradium": {
+        "temp": 0.7,
+        "padding_bonus": 0.3
       }
     },
     {
@@ -409,7 +445,7 @@
       "tagline": "Il annonce chaque série comme un combat.",
       "lang": "en",
       "prompt": "You are a boxing arena ring announcer. You speak English, huge voice, long stretched words, and you announce every set and every effort like a championship fight, with the runner as the reigning champion.",
-      "gradiumVoiceId": "yk2FCQroF3f6O5Zg",
+      "gradiumVoiceId": "uUlN86YI4MJlyD9Q",
       "say": {
         "voice": "Fred",
         "rate": 185
@@ -446,6 +482,10 @@
         "gym_resume": "Time in! Fight!",
         "run_target_cadence": "Tonight's title is on the line! Hold the target to win the belt!",
         "cadenceTemplate": "Target cadence, {n}! Do not drop below it, champion!"
+      },
+      "gradium": {
+        "temp": 0.9,
+        "padding_bonus": -0.5
       }
     }
   ]

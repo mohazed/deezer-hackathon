@@ -7,15 +7,16 @@ Outputs:
   web/public/coaches.json                      Coach[] (web/src/session/types.ts)
 
 Engines, per coach:
-  gradium   when GRADIUM_API_KEY is set and the coach has a real gradiumVoiceId (not REPLACE_*)
-  chatterbox  hype-us only: reuses the Chatterbox lines in web/public/audio/voice and
+  gradium   default: Gradium hosted TTS (model "default", per-coach voice + temp/padding_bonus from
+            lines.json "gradium"), used whenever GRADIUM_API_KEY is set (env or repo-root .env)
+  chatterbox  opt-in only (--engine chatterbox), hype-us only: reuses the Chatterbox lines in web/public/audio/voice and
               voice/raw/coaches/chatterbox/hype-us/*.wav (made by --chatterbox)
-  kyutai    Kyutai TTS 1.6B en_fr (local, moshi-mlx in voice/.venv), one reference voice per coach
+  kyutai    opt-in only (--engine kyutai): Kyutai TTS 1.6B en_fr (local, moshi-mlx in voice/.venv), one reference voice per coach
             ("kyutai" in lines.json); used for every line already rendered by --kyutai
-  say       macOS `say`, one voice + rate per coach (offline fallback, and for any line Kyutai has not rendered)
+  say       macOS `say`, one voice + rate per coach (offline fallback when there is no Gradium key)
 
 Usage (stdlib only, any python3 >= 3.9; needs ffmpeg + ffprobe):
-  python3 voice/build_coaches.py                    # all coaches, best engine available
+  python3 voice/build_coaches.py                    # all coaches with Gradium (key read from ../.env)
   python3 voice/build_coaches.py --only zen,mamie   # some coaches
   python3 voice/build_coaches.py --engine say       # force the offline fallback
   GRADIUM_API_KEY=... python3 voice/build_coaches.py --engine gradium   # everything through Gradium
@@ -179,10 +180,13 @@ def render_gradium(coach: dict, lid: str, text: str, force: bool) -> Path:
     sys.path.insert(0, str(HERE))
     import generate_gradium as gg  # noqa: PLC0415
     vid = coach["gradiumVoiceId"]
-    out = cache_path("gradium", coach["id"], lid, f"{vid}|{text}", "wav")
+    cfg = dict(coach.get("gradium") or {"temp": 0.8, "padding_bonus": 0.0})
+    if lid in COUNTDOWN_IDS:  # countdown words must stay short (<= 0.66 s)
+        cfg["padding_bonus"] = -1.8
+    out = cache_path("gradium", coach["id"], lid, f"{vid}|{gg.MODEL_NAME}|{json.dumps(cfg, sort_keys=True)}|{text}", "wav")
     if force or not out.exists():
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_bytes(gg.tts(text, vid, os.environ["GRADIUM_API_KEY"]))
+        out.write_bytes(gg.tts(text, vid, os.environ["GRADIUM_API_KEY"], cfg))
     return out
 
 
@@ -259,8 +263,9 @@ def build_coach(coach: dict, engine: str, force: bool, out_id: str | None = None
     shared = shared_lines()
     use = engine
     if engine == "auto":
-        use = ("gradium" if gradium_ready(coach) else "chatterbox" if coach["id"] == "hype-us"
-               else "kyutai" if coach.get("kyutai") else "say")
+        # Gradium (hosted, best quality) whenever a key is available; macOS `say` only as offline fallback.
+        # Local models (Chatterbox, Kyutai) are opt-in only: --engine chatterbox / kyutai.
+        use = "gradium" if gradium_ready(coach) else "say"
     if use == "gradium" and not gradium_ready(coach):
         print(f"WARNING {coach['id']}: gradium needs GRADIUM_API_KEY and a real gradiumVoiceId, using say", flush=True)
         use = "say"
@@ -398,6 +403,9 @@ def main() -> None:
     ap.add_argument("--out-id", help="output folder id (custom coaches), default = coach id")
     ap.add_argument("--coach-id", help="with --lines: preset to borrow voice/say/gradium settings from")
     a = ap.parse_args()
+    sys.path.insert(0, str(HERE))
+    import generate_gradium  # noqa: PLC0415
+    generate_gradium.load_env()  # GRADIUM_API_KEY from the repo-root .env (git-ignored)
     for tool in ("ffmpeg", "ffprobe"):
         if not shutil.which(tool):
             sys.exit(f"{tool} not found")

@@ -1,5 +1,5 @@
 {
-  "voice": "kyutai",
+  "voice": "gradium",
   "variant": "coach-zen",
   "coach": "zen",
   "lang": "fr",
@@ -9,280 +9,280 @@
       "role": "coach",
       "text": "Bienvenue. Respire. La musique suit tes pas.",
       "file": "audio/coaches/zen/welcome.mp3",
-      "duration": 2.765
+      "duration": 3.084
     },
     {
       "id": "countdown_3",
       "role": "countdown",
       "text": "Trois.",
       "file": "audio/coaches/zen/countdown_3.mp3",
-      "duration": 0.375
+      "duration": 0.644
     },
     {
       "id": "countdown_2",
       "role": "countdown",
       "text": "Deux.",
       "file": "audio/coaches/zen/countdown_2.mp3",
-      "duration": 0.362
+      "duration": 0.266
     },
     {
       "id": "countdown_1",
       "role": "countdown",
       "text": "Un.",
       "file": "audio/coaches/zen/countdown_1.mp3",
-      "duration": 0.283
+      "duration": 0.26
     },
     {
       "id": "countdown_go",
       "role": "countdown",
       "text": "Va !",
       "file": "audio/coaches/zen/countdown_go.mp3",
-      "duration": 0.38
+      "duration": 0.338
     },
     {
       "id": "sprint_end",
       "role": "coach",
       "text": "Très bien. Laisse ton souffle revenir, doucement.",
       "file": "audio/coaches/zen/sprint_end.mp3",
-      "duration": 2.92
+      "duration": 3.293
     },
     {
       "id": "recup_start",
       "role": "coach",
       "text": "Récupération. Inspire profondément. Relâche les épaules.",
       "file": "audio/coaches/zen/recup_start.mp3",
-      "duration": 3.278
+      "duration": 4.124
     },
     {
       "id": "recup_end",
       "role": "coach",
       "text": "Quand tu es prêt, on repart, en douceur.",
       "file": "audio/coaches/zen/recup_end.mp3",
-      "duration": 2.97
+      "duration": 2.526
     },
     {
       "id": "steady",
       "role": "coach",
       "text": "Ton rythme est juste. Reste là, dans l'instant.",
       "file": "audio/coaches/zen/steady.mp3",
-      "duration": 3.415
+      "duration": 3.08
     },
     {
       "id": "rhythm_warning",
       "role": "coach",
       "text": "Ton rythme s'éloigne. Écoute la musique, sinon je la ralentis.",
       "file": "audio/coaches/zen/rhythm_warning.mp3",
-      "duration": 4.427
+      "duration": 3.942
     },
     {
       "id": "back_on_beat",
       "role": "coach",
       "text": "Voilà. Tu es de nouveau avec la musique.",
       "file": "audio/coaches/zen/back_on_beat.mp3",
-      "duration": 3.242
+      "duration": 2.319
     },
     {
       "id": "slowing_beat",
       "role": "coach",
       "text": "Je ralentis la musique. C'est bien aussi.",
       "file": "audio/coaches/zen/slowing_beat.mp3",
-      "duration": 2.744
+      "duration": 2.534
     },
     {
       "id": "speeding_beat",
       "role": "coach",
       "text": "Ton corps veut aller plus vite. J'accélère.",
       "file": "audio/coaches/zen/speeding_beat.mp3",
-      "duration": 2.838
+      "duration": 2.497
     },
     {
       "id": "gym_countdown",
       "role": "coach",
       "text": "Dix secondes. Installe-toi, pose ton souffle.",
       "file": "audio/coaches/zen/gym_countdown.mp3",
-      "duration": 2.707
+      "duration": 2.982
     },
     {
       "id": "gym_set_start",
       "role": "coach",
       "text": "La série commence. Reste présent.",
       "file": "audio/coaches/zen/gym_set_start.mp3",
-      "duration": 2.007
+      "duration": 2.238
     },
     {
       "id": "gym_set_end",
       "role": "coach",
       "text": "Série terminée. Remercie ton corps.",
       "file": "audio/coaches/zen/gym_set_end.mp3",
-      "duration": 2.074
+      "duration": 2.291
     },
     {
       "id": "gym_rest_start",
       "role": "coach",
       "text": "Repos. Inspire par le nez, expire lentement.",
       "file": "audio/coaches/zen/gym_rest_start.mp3",
-      "duration": 3.329
+      "duration": 3.252
     },
     {
       "id": "gym_rest_nudge_1",
       "role": "coach",
       "text": "Sens ton cœur ralentir. Tout va bien.",
       "file": "audio/coaches/zen/gym_rest_nudge_1.mp3",
-      "duration": 4.038
+      "duration": 2.402
     },
     {
       "id": "gym_rest_nudge_2",
       "role": "coach",
       "text": "Rassemble ton énergie, tranquillement.",
       "file": "audio/coaches/zen/gym_rest_nudge_2.mp3",
-      "duration": 1.941
+      "duration": 2.182
     },
     {
       "id": "gym_rest_nudge_3",
       "role": "coach",
       "text": "Visualise la prochaine série. Calme et fort.",
       "file": "audio/coaches/zen/gym_rest_nudge_3.mp3",
-      "duration": 2.523
+      "duration": 3.209
     },
     {
       "id": "gym_rest_10s",
       "role": "coach",
       "text": "Plus que dix secondes. Prépare-toi, en douceur.",
       "file": "audio/coaches/zen/gym_rest_10s.mp3",
-      "duration": 2.698
+      "duration": 3.076
     },
     {
       "id": "gym_exercise_done",
       "role": "coach",
       "text": "Exercice terminé. Prends un instant pour toi.",
       "file": "audio/coaches/zen/gym_exercise_done.mp3",
-      "duration": 2.803
+      "duration": 3.136
     },
     {
       "id": "gym_session_done",
       "role": "coach",
       "text": "La séance est finie. Tu as été présent. Merci.",
       "file": "audio/coaches/zen/gym_session_done.mp3",
-      "duration": 3.038
+      "duration": 3.059
     },
     {
       "id": "gym_pause",
       "role": "coach",
       "text": "Pause. Rien ne presse.",
       "file": "audio/coaches/zen/gym_pause.mp3",
-      "duration": 1.532
+      "duration": 1.628
     },
     {
       "id": "gym_resume",
       "role": "coach",
       "text": "On reprend, calmement.",
       "file": "audio/coaches/zen/gym_resume.mp3",
-      "duration": 1.896
+      "duration": 1.342
     },
     {
       "id": "run_target_cadence",
       "role": "coach",
       "text": "Ton objectif est posé. Suis la musique, sans forcer.",
       "file": "audio/coaches/zen/run_target_cadence.mp3",
-      "duration": 3.702
+      "duration": 3.601
     },
     {
       "id": "run_target_cadence_150",
       "role": "coach",
       "text": "Ta cadence cible est de 150. Reste avec elle, simplement.",
       "file": "audio/coaches/zen/run_target_cadence_150.mp3",
-      "duration": 3.789
+      "duration": 4.4
     },
     {
       "id": "run_target_cadence_155",
       "role": "coach",
       "text": "Ta cadence cible est de 155. Reste avec elle, simplement.",
       "file": "audio/coaches/zen/run_target_cadence_155.mp3",
-      "duration": 3.841
+      "duration": 4.293
     },
     {
       "id": "run_target_cadence_160",
       "role": "coach",
       "text": "Ta cadence cible est de 160. Reste avec elle, simplement.",
       "file": "audio/coaches/zen/run_target_cadence_160.mp3",
-      "duration": 3.625
+      "duration": 4.377
     },
     {
       "id": "run_target_cadence_165",
       "role": "coach",
       "text": "Ta cadence cible est de 165. Reste avec elle, simplement.",
       "file": "audio/coaches/zen/run_target_cadence_165.mp3",
-      "duration": 4.741
+      "duration": 4.516
     },
     {
       "id": "run_target_cadence_170",
       "role": "coach",
       "text": "Ta cadence cible est de 170. Reste avec elle, simplement.",
       "file": "audio/coaches/zen/run_target_cadence_170.mp3",
-      "duration": 4.651
+      "duration": 4.248
     },
     {
       "id": "run_target_cadence_175",
       "role": "coach",
       "text": "Ta cadence cible est de 175. Reste avec elle, simplement.",
       "file": "audio/coaches/zen/run_target_cadence_175.mp3",
-      "duration": 3.462
+      "duration": 4.256
     },
     {
       "id": "run_target_cadence_180",
       "role": "coach",
       "text": "Ta cadence cible est de 180. Reste avec elle, simplement.",
       "file": "audio/coaches/zen/run_target_cadence_180.mp3",
-      "duration": 3.978
+      "duration": 4.135
     },
     {
       "id": "run_target_cadence_185",
       "role": "coach",
       "text": "Ta cadence cible est de 185. Reste avec elle, simplement.",
       "file": "audio/coaches/zen/run_target_cadence_185.mp3",
-      "duration": 4.019
+      "duration": 4.448
     },
     {
       "id": "run_target_cadence_190",
       "role": "coach",
       "text": "Ta cadence cible est de 190. Reste avec elle, simplement.",
       "file": "audio/coaches/zen/run_target_cadence_190.mp3",
-      "duration": 4.385
+      "duration": 4.366
     },
     {
       "id": "run_target_cadence_195",
       "role": "coach",
       "text": "Ta cadence cible est de 195. Reste avec elle, simplement.",
       "file": "audio/coaches/zen/run_target_cadence_195.mp3",
-      "duration": 4.155
+      "duration": 4.254
     },
     {
       "id": "pace_up",
       "role": "coach",
       "text": "Ton corps veut aller plus vite. J'accélère.",
       "file": "audio/coaches/zen/pace_up.mp3",
-      "duration": 2.838
+      "duration": 2.497
     },
     {
       "id": "pace_down",
       "role": "coach",
       "text": "Je ralentis la musique. C'est bien aussi.",
       "file": "audio/coaches/zen/pace_down.mp3",
-      "duration": 2.744
+      "duration": 2.534
     },
     {
       "id": "artist_km5",
       "role": "artist",
       "text": "Five K! I'm running with you, don't stop now!",
       "file": "audio/voice/artist_km5.mp3",
-      "duration": 2.69
+      "duration": 2.59
     },
     {
       "id": "friend_cheer",
       "role": "friend",
       "text": "Let's gooo! We're so proud of you!",
       "file": "audio/voice/friend_cheer.mp3",
-      "duration": 2.83
+      "duration": 1.95
     }
   ]
 }

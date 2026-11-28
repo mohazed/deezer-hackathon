@@ -1,125 +1,125 @@
 {
-  "voice": "chatterbox",
-  "variant": "cb-0.75",
+  "voice": "gradium",
+  "variant": "gradium",
   "lines": [
     {
       "id": "welcome",
       "role": "coach",
       "text": "Let's go! I'm locking the beat to your steps.",
       "file": "audio/voice/welcome.mp3",
-      "duration": 3.238
+      "duration": 2.692
     },
     {
       "id": "countdown_3",
       "role": "countdown",
       "text": "Three!",
       "file": "audio/voice/countdown_3.mp3",
-      "duration": 0.622
+      "duration": 0.438
     },
     {
       "id": "countdown_2",
       "role": "countdown",
       "text": "Two!",
       "file": "audio/voice/countdown_2.mp3",
-      "duration": 0.351
+      "duration": 0.436
     },
     {
       "id": "countdown_1",
       "role": "countdown",
       "text": "One!",
       "file": "audio/voice/countdown_1.mp3",
-      "duration": 0.55
+      "duration": 0.459
     },
     {
       "id": "countdown_go",
       "role": "countdown",
       "text": "Go!",
       "file": "audio/voice/countdown_go.mp3",
-      "duration": 0.432
+      "duration": 0.476
     },
     {
       "id": "sprint_end",
       "role": "coach",
       "text": "Yeah! That's what I'm talking about. Now breathe.",
       "file": "audio/voice/sprint_end.mp3",
-      "duration": 3.289
+      "duration": 2.693
     },
     {
       "id": "recup_start",
       "role": "coach",
       "text": "Recovery time. Breathe in, shake out those shoulders.",
       "file": "audio/voice/recup_start.mp3",
-      "duration": 3.329
+      "duration": 3.237
     },
     {
       "id": "recup_end",
       "role": "coach",
       "text": "Alright, let's get back in it!",
       "file": "audio/voice/recup_end.mp3",
-      "duration": 1.224
+      "duration": 1.297
     },
     {
       "id": "steady",
       "role": "coach",
       "text": "Hold that pace, you're locked in.",
       "file": "audio/voice/steady.mp3",
-      "duration": 1.707
+      "duration": 1.859
     },
     {
       "id": "rhythm_warning",
       "role": "coach",
       "text": "You're losing your rhythm... imma slow the beat if you don't bring it back.",
       "file": "audio/voice/rhythm_warning.mp3",
-      "duration": 3.051
+      "duration": 3.341
     },
     {
       "id": "back_on_beat",
       "role": "coach",
       "text": "There it is! Back on the beat.",
       "file": "audio/voice/back_on_beat.mp3",
-      "duration": 1.344
+      "duration": 1.778
     },
     {
       "id": "slowing_beat",
       "role": "coach",
       "text": "Aight, I'm slowing the beat.",
       "file": "audio/voice/slowing_beat.mp3",
-      "duration": 1.927
+      "duration": 1.237
     },
     {
       "id": "speeding_beat",
       "role": "coach",
       "text": "Oh, you want it faster? Speeding it up!",
       "file": "audio/voice/speeding_beat.mp3",
-      "duration": 1.932
+      "duration": 1.931
     },
     {
       "id": "pace_up",
       "role": "coach",
       "text": "Oh, you want it faster? Speeding it up!",
       "file": "audio/voice/pace_up.mp3",
-      "duration": 1.932
+      "duration": 1.931
     },
     {
       "id": "pace_down",
       "role": "coach",
       "text": "Aight, I'm slowing the beat.",
       "file": "audio/voice/pace_down.mp3",
-      "duration": 1.927
+      "duration": 1.237
     },
     {
       "id": "artist_km5",
       "role": "artist",
       "text": "Five K! I'm running with you, don't stop now!",
       "file": "audio/voice/artist_km5.mp3",
-      "duration": 2.69
+      "duration": 2.59
     },
     {
       "id": "friend_cheer",
       "role": "friend",
       "text": "Let's gooo! We're so proud of you!",
       "file": "audio/voice/friend_cheer.mp3",
-      "duration": 2.83
+      "duration": 1.95
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "voice": "kyutai",
+  "voice": "gradium",
   "variant": "coach-sergent",
   "coach": "sergent",
   "lang": "en",
@@ -9,280 +9,280 @@
       "role": "coach",
       "text": "Listen up, recruit! The beat follows your boots. Move!",
       "file": "audio/coaches/sergent/welcome.mp3",
-      "duration": 3.887
+      "duration": 5.109
     },
     {
       "id": "countdown_3",
       "role": "countdown",
       "text": "Three!",
       "file": "audio/coaches/sergent/countdown_3.mp3",
-      "duration": 0.56
+      "duration": 0.493
     },
     {
       "id": "countdown_2",
       "role": "countdown",
       "text": "Two!",
       "file": "audio/coaches/sergent/countdown_2.mp3",
-      "duration": 0.649
+      "duration": 0.652
     },
     {
       "id": "countdown_1",
       "role": "countdown",
       "text": "One!",
       "file": "audio/coaches/sergent/countdown_1.mp3",
-      "duration": 0.514
+      "duration": 0.513
     },
     {
       "id": "countdown_go",
       "role": "countdown",
       "text": "Go!",
       "file": "audio/coaches/sergent/countdown_go.mp3",
-      "duration": 0.384
+      "duration": 0.6
     },
     {
       "id": "sprint_end",
       "role": "coach",
       "text": "Outstanding, soldier! Now breathe. That is an order.",
       "file": "audio/coaches/sergent/sprint_end.mp3",
-      "duration": 3.694
+      "duration": 4.165
     },
     {
       "id": "recup_start",
       "role": "coach",
       "text": "Recovery. Breathe in. Shoulders down. Do not stop moving.",
       "file": "audio/coaches/sergent/recup_start.mp3",
-      "duration": 4.954
+      "duration": 4.863
     },
     {
       "id": "recup_end",
       "role": "coach",
       "text": "Break is over! Back in formation!",
       "file": "audio/coaches/sergent/recup_end.mp3",
-      "duration": 3.44
+      "duration": 2.601
     },
     {
       "id": "steady",
       "role": "coach",
       "text": "Hold that pace, soldier. Do not break rank.",
       "file": "audio/coaches/sergent/steady.mp3",
-      "duration": 3.046
+      "duration": 3.385
     },
     {
       "id": "rhythm_warning",
       "role": "coach",
       "text": "You are losing the rhythm, recruit! Fix it or I slow the beat.",
       "file": "audio/coaches/sergent/rhythm_warning.mp3",
-      "duration": 4.15
+      "duration": 4.704
     },
     {
       "id": "back_on_beat",
       "role": "coach",
       "text": "Better! Back in step!",
       "file": "audio/coaches/sergent/back_on_beat.mp3",
-      "duration": 1.421
+      "duration": 1.814
     },
     {
       "id": "slowing_beat",
       "role": "coach",
       "text": "Pathetic. Slowing the beat.",
       "file": "audio/coaches/sergent/slowing_beat.mp3",
-      "duration": 1.923
+      "duration": 2.271
     },
     {
       "id": "speeding_beat",
       "role": "coach",
       "text": "You want it faster? Faster you get!",
       "file": "audio/coaches/sergent/speeding_beat.mp3",
-      "duration": 3.507
+      "duration": 2.465
     },
     {
       "id": "gym_countdown",
       "role": "coach",
       "text": "Ten seconds, recruit! Get in position!",
       "file": "audio/coaches/sergent/gym_countdown.mp3",
-      "duration": 3.008
+      "duration": 3.388
     },
     {
       "id": "gym_set_start",
       "role": "coach",
       "text": "Set starts now! Move!",
       "file": "audio/coaches/sergent/gym_set_start.mp3",
-      "duration": 1.963
+      "duration": 1.542
     },
     {
       "id": "gym_set_end",
       "role": "coach",
       "text": "Set complete. Drop it.",
       "file": "audio/coaches/sergent/gym_set_end.mp3",
-      "duration": 1.746
+      "duration": 1.707
     },
     {
       "id": "gym_rest_start",
       "role": "coach",
       "text": "Rest. Hydrate. Do not get comfortable.",
       "file": "audio/coaches/sergent/gym_rest_start.mp3",
-      "duration": 2.907
+      "duration": 3.587
     },
     {
       "id": "gym_rest_nudge_1",
       "role": "coach",
       "text": "Pain is weakness leaving the body, soldier.",
       "file": "audio/coaches/sergent/gym_rest_nudge_1.mp3",
-      "duration": 2.889
+      "duration": 2.797
     },
     {
       "id": "gym_rest_nudge_2",
       "role": "coach",
       "text": "I do not hear you breathing. Focus!",
       "file": "audio/coaches/sergent/gym_rest_nudge_2.mp3",
-      "duration": 2.509
+      "duration": 2.764
     },
     {
       "id": "gym_rest_nudge_3",
       "role": "coach",
       "text": "Stand up! No one sits in my gym!",
       "file": "audio/coaches/sergent/gym_rest_nudge_3.mp3",
-      "duration": 2.419
+      "duration": 2.667
     },
     {
       "id": "gym_rest_10s",
       "role": "coach",
       "text": "Ten seconds! Back to your station!",
       "file": "audio/coaches/sergent/gym_rest_10s.mp3",
-      "duration": 1.998
+      "duration": 2.648
     },
     {
       "id": "gym_exercise_done",
       "role": "coach",
       "text": "Exercise complete. Next drill, recruit!",
       "file": "audio/coaches/sergent/gym_exercise_done.mp3",
-      "duration": 2.801
+      "duration": 3.375
     },
     {
       "id": "gym_session_done",
       "role": "coach",
       "text": "Session complete. You earned it, soldier. Dismissed!",
       "file": "audio/coaches/sergent/gym_session_done.mp3",
-      "duration": 3.794
+      "duration": 3.455
     },
     {
       "id": "gym_pause",
       "role": "coach",
       "text": "Pause. Thirty seconds. Not one more.",
       "file": "audio/coaches/sergent/gym_pause.mp3",
-      "duration": 2.705
+      "duration": 3.434
     },
     {
       "id": "gym_resume",
       "role": "coach",
       "text": "Back to work, recruit!",
       "file": "audio/coaches/sergent/gym_resume.mp3",
-      "duration": 1.378
+      "duration": 1.966
     },
     {
       "id": "run_target_cadence",
       "role": "coach",
       "text": "Mission target is set. Stay on the beat. No excuses.",
       "file": "audio/coaches/sergent/run_target_cadence.mp3",
-      "duration": 3.816
+      "duration": 4.294
     },
     {
       "id": "run_target_cadence_150",
       "role": "coach",
       "text": "Target cadence 150, soldier. Do not drop below it!",
       "file": "audio/coaches/sergent/run_target_cadence_150.mp3",
-      "duration": 3.556
+      "duration": 4.895
     },
     {
       "id": "run_target_cadence_155",
       "role": "coach",
       "text": "Target cadence 155, soldier. Do not drop below it!",
       "file": "audio/coaches/sergent/run_target_cadence_155.mp3",
-      "duration": 4.161
+      "duration": 5.06
     },
     {
       "id": "run_target_cadence_160",
       "role": "coach",
       "text": "Target cadence 160, soldier. Do not drop below it!",
       "file": "audio/coaches/sergent/run_target_cadence_160.mp3",
-      "duration": 4.419
+      "duration": 5.165
     },
     {
       "id": "run_target_cadence_165",
       "role": "coach",
       "text": "Target cadence 165, soldier. Do not drop below it!",
       "file": "audio/coaches/sergent/run_target_cadence_165.mp3",
-      "duration": 4.141
+      "duration": 5.122
     },
     {
       "id": "run_target_cadence_170",
       "role": "coach",
       "text": "Target cadence 170, soldier. Do not drop below it!",
       "file": "audio/coaches/sergent/run_target_cadence_170.mp3",
-      "duration": 3.813
+      "duration": 5.439
     },
     {
       "id": "run_target_cadence_175",
       "role": "coach",
       "text": "Target cadence 175, soldier. Do not drop below it!",
       "file": "audio/coaches/sergent/run_target_cadence_175.mp3",
-      "duration": 4.152
+      "duration": 5.226
     },
     {
       "id": "run_target_cadence_180",
       "role": "coach",
       "text": "Target cadence 180, soldier. Do not drop below it!",
       "file": "audio/coaches/sergent/run_target_cadence_180.mp3",
-      "duration": 3.604
+      "duration": 4.935
     },
     {
       "id": "run_target_cadence_185",
       "role": "coach",
       "text": "Target cadence 185, soldier. Do not drop below it!",
       "file": "audio/coaches/sergent/run_target_cadence_185.mp3",
-      "duration": 3.326
+      "duration": 5.144
     },
     {
       "id": "run_target_cadence_190",
       "role": "coach",
       "text": "Target cadence 190, soldier. Do not drop below it!",
       "file": "audio/coaches/sergent/run_target_cadence_190.mp3",
-      "duration": 3.525
+      "duration": 4.37
     },
     {
       "id": "run_target_cadence_195",
       "role": "coach",
       "text": "Target cadence 195, soldier. Do not drop below it!",
       "file": "audio/coaches/sergent/run_target_cadence_195.mp3",
-      "duration": 4.094
+      "duration": 4.829
     },
     {
       "id": "pace_up",
       "role": "coach",
       "text": "You want it faster? Faster you get!",
       "file": "audio/coaches/sergent/pace_up.mp3",
-      "duration": 3.507
+      "duration": 2.465
     },
     {
       "id": "pace_down",
       "role": "coach",
       "text": "Pathetic. Slowing the beat.",
       "file": "audio/coaches/sergent/pace_down.mp3",
-      "duration": 1.923
+      "duration": 2.271
     },
     {
       "id": "artist_km5",
       "role": "artist",
       "text": "Five K! I'm running with you, don't stop now!",
       "file": "audio/voice/artist_km5.mp3",
-      "duration": 2.69
+      "duration": 2.59
     },
     {
       "id": "friend_cheer",
       "role": "friend",
       "text": "Let's gooo! We're so proud of you!",
       "file": "audio/voice/friend_cheer.mp3",
-      "duration": 2.83
+      "duration": 1.95
     }
   ]
 }

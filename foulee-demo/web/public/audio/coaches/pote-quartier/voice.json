@@ -1,5 +1,5 @@
 {
-  "voice": "kyutai",
+  "voice": "gradium",
   "variant": "coach-pote-quartier",
   "coach": "pote-quartier",
   "lang": "fr",
@@ -9,280 +9,280 @@
       "role": "coach",
       "text": "Wesh frérot ! Vas-y, je cale le son sur tes pas.",
       "file": "audio/coaches/pote-quartier/welcome.mp3",
-      "duration": 3.497
+      "duration": 2.918
     },
     {
       "id": "countdown_3",
       "role": "countdown",
       "text": "Trois !",
       "file": "audio/coaches/pote-quartier/countdown_3.mp3",
-      "duration": 0.627
+      "duration": 0.395
     },
     {
       "id": "countdown_2",
       "role": "countdown",
       "text": "Deux !",
       "file": "audio/coaches/pote-quartier/countdown_2.mp3",
-      "duration": 0.517
+      "duration": 0.327
     },
     {
       "id": "countdown_1",
       "role": "countdown",
       "text": "Un !",
       "file": "audio/coaches/pote-quartier/countdown_1.mp3",
-      "duration": 0.562
+      "duration": 0.225
     },
     {
       "id": "countdown_go",
       "role": "countdown",
       "text": "Go !",
       "file": "audio/coaches/pote-quartier/countdown_go.mp3",
-      "duration": 0.643
+      "duration": 0.302
     },
     {
       "id": "sprint_end",
       "role": "coach",
       "text": "Ah ouais ! Là t'as envoyé. Respire maintenant.",
       "file": "audio/coaches/pote-quartier/sprint_end.mp3",
-      "duration": 3.761
+      "duration": 2.764
     },
     {
       "id": "recup_start",
       "role": "coach",
       "text": "Tranquille, récup. Tu respires, tu fais pas le malin.",
       "file": "audio/coaches/pote-quartier/recup_start.mp3",
-      "duration": 3.3
+      "duration": 2.922
     },
     {
       "id": "recup_end",
       "role": "coach",
       "text": "Allez, on repart, fais pas genre t'es fatigué !",
       "file": "audio/coaches/pote-quartier/recup_end.mp3",
-      "duration": 3.365
+      "duration": 2.585
     },
     {
       "id": "steady",
       "role": "coach",
       "text": "C'est carré, frérot, garde ça.",
       "file": "audio/coaches/pote-quartier/steady.mp3",
-      "duration": 2.411
+      "duration": 1.874
     },
     {
       "id": "rhythm_warning",
       "role": "coach",
       "text": "T'es sérieux là ? Tu perds le rythme. Je ralentis le son si tu rattrapes pas.",
       "file": "audio/coaches/pote-quartier/rhythm_warning.mp3",
-      "duration": 5.001
+      "duration": 4.138
     },
     {
       "id": "back_on_beat",
       "role": "coach",
       "text": "Ah voilà ! T'es revenu sur le temps.",
       "file": "audio/coaches/pote-quartier/back_on_beat.mp3",
-      "duration": 3.036
+      "duration": 2.008
     },
     {
       "id": "slowing_beat",
       "role": "coach",
       "text": "Bon, je ralentis le son, t'es cuit.",
       "file": "audio/coaches/pote-quartier/slowing_beat.mp3",
-      "duration": 2.252
+      "duration": 2.061
     },
     {
       "id": "speeding_beat",
       "role": "coach",
       "text": "Oh, monsieur veut plus vite ? J'accélère !",
       "file": "audio/coaches/pote-quartier/speeding_beat.mp3",
-      "duration": 2.748
+      "duration": 2.265
     },
     {
       "id": "gym_countdown",
       "role": "coach",
       "text": "Dix secondes, frérot. Mets-toi en place.",
       "file": "audio/coaches/pote-quartier/gym_countdown.mp3",
-      "duration": 2.647
+      "duration": 2.061
     },
     {
       "id": "gym_set_start",
       "role": "coach",
       "text": "Vas-y, envoie la série !",
       "file": "audio/coaches/pote-quartier/gym_set_start.mp3",
-      "duration": 1.81
+      "duration": 1.005
     },
     {
       "id": "gym_set_end",
       "role": "coach",
       "text": "Série finie. Pas mal, pas mal.",
       "file": "audio/coaches/pote-quartier/gym_set_end.mp3",
-      "duration": 2.27
+      "duration": 2.035
     },
     {
       "id": "gym_rest_start",
       "role": "coach",
       "text": "Repos. Bois un coup, fais pas le fier.",
       "file": "audio/coaches/pote-quartier/gym_rest_start.mp3",
-      "duration": 2.248
+      "duration": 2.013
     },
     {
       "id": "gym_rest_nudge_1",
       "role": "coach",
       "text": "Regarde-toi, t'es en train de devenir une machine.",
       "file": "audio/coaches/pote-quartier/gym_rest_nudge_1.mp3",
-      "duration": 4.073
+      "duration": 2.692
     },
     {
       "id": "gym_rest_nudge_2",
       "role": "coach",
       "text": "On se remotive, frérot, c'est pas fini.",
       "file": "audio/coaches/pote-quartier/gym_rest_nudge_2.mp3",
-      "duration": 2.671
+      "duration": 2.24
     },
     {
       "id": "gym_rest_nudge_3",
       "role": "coach",
       "text": "Lâche ton téléphone, on y retourne bientôt.",
       "file": "audio/coaches/pote-quartier/gym_rest_nudge_3.mp3",
-      "duration": 2.234
+      "duration": 2.196
     },
     {
       "id": "gym_rest_10s",
       "role": "coach",
       "text": "Plus que dix secondes, on se remotive !",
       "file": "audio/coaches/pote-quartier/gym_rest_10s.mp3",
-      "duration": 1.957
+      "duration": 2.155
     },
     {
       "id": "gym_exercise_done",
       "role": "coach",
       "text": "Exercice plié. Au suivant, champion.",
       "file": "audio/coaches/pote-quartier/gym_exercise_done.mp3",
-      "duration": 2.871
+      "duration": 2.277
     },
     {
       "id": "gym_session_done",
       "role": "coach",
       "text": "Séance terminée ! Franchement, respect frérot.",
       "file": "audio/coaches/pote-quartier/gym_session_done.mp3",
-      "duration": 3.483
+      "duration": 2.661
     },
     {
       "id": "gym_pause",
       "role": "coach",
       "text": "Pause. Prends ton temps, je bouge pas.",
       "file": "audio/coaches/pote-quartier/gym_pause.mp3",
-      "duration": 2.026
+      "duration": 1.935
     },
     {
       "id": "gym_resume",
       "role": "coach",
       "text": "Allez, on reprend, fais pas le mou !",
       "file": "audio/coaches/pote-quartier/gym_resume.mp3",
-      "duration": 2.309
+      "duration": 1.751
     },
     {
       "id": "run_target_cadence",
       "role": "coach",
       "text": "J'ai calé ton objectif, frérot. Suis le son et c'est plié.",
       "file": "audio/coaches/pote-quartier/run_target_cadence.mp3",
-      "duration": 5.311
+      "duration": 3.591
     },
     {
       "id": "run_target_cadence_150",
       "role": "coach",
       "text": "Ta cadence cible, c'est 150. Descends pas en dessous, hein !",
       "file": "audio/coaches/pote-quartier/run_target_cadence_150.mp3",
-      "duration": 4.316
+      "duration": 3.75
     },
     {
       "id": "run_target_cadence_155",
       "role": "coach",
       "text": "Ta cadence cible, c'est 155. Descends pas en dessous, hein !",
       "file": "audio/coaches/pote-quartier/run_target_cadence_155.mp3",
-      "duration": 3.658
+      "duration": 3.796
     },
     {
       "id": "run_target_cadence_160",
       "role": "coach",
       "text": "Ta cadence cible, c'est 160. Descends pas en dessous, hein !",
       "file": "audio/coaches/pote-quartier/run_target_cadence_160.mp3",
-      "duration": 4.621
+      "duration": 3.538
     },
     {
       "id": "run_target_cadence_165",
       "role": "coach",
       "text": "Ta cadence cible, c'est 165. Descends pas en dessous, hein !",
       "file": "audio/coaches/pote-quartier/run_target_cadence_165.mp3",
-      "duration": 3.645
+      "duration": 3.276
     },
     {
       "id": "run_target_cadence_170",
       "role": "coach",
       "text": "Ta cadence cible, c'est 170. Descends pas en dessous, hein !",
       "file": "audio/coaches/pote-quartier/run_target_cadence_170.mp3",
-      "duration": 5.171
+      "duration": 3.166
     },
     {
       "id": "run_target_cadence_175",
       "role": "coach",
       "text": "Ta cadence cible, c'est 175. Descends pas en dessous, hein !",
       "file": "audio/coaches/pote-quartier/run_target_cadence_175.mp3",
-      "duration": 3.92
+      "duration": 4.081
     },
     {
       "id": "run_target_cadence_180",
       "role": "coach",
       "text": "Ta cadence cible, c'est 180. Descends pas en dessous, hein !",
       "file": "audio/coaches/pote-quartier/run_target_cadence_180.mp3",
-      "duration": 4.532
+      "duration": 3.603
     },
     {
       "id": "run_target_cadence_185",
       "role": "coach",
       "text": "Ta cadence cible, c'est 185. Descends pas en dessous, hein !",
       "file": "audio/coaches/pote-quartier/run_target_cadence_185.mp3",
-      "duration": 4.642
+      "duration": 3.746
     },
     {
       "id": "run_target_cadence_190",
       "role": "coach",
       "text": "Ta cadence cible, c'est 190. Descends pas en dessous, hein !",
       "file": "audio/coaches/pote-quartier/run_target_cadence_190.mp3",
-      "duration": 4.657
+      "duration": 3.616
     },
     {
       "id": "run_target_cadence_195",
       "role": "coach",
       "text": "Ta cadence cible, c'est 195. Descends pas en dessous, hein !",
       "file": "audio/coaches/pote-quartier/run_target_cadence_195.mp3",
-      "duration": 4.73
+      "duration": 4.064
     },
     {
       "id": "pace_up",
       "role": "coach",
       "text": "Oh, monsieur veut plus vite ? J'accélère !",
       "file": "audio/coaches/pote-quartier/pace_up.mp3",
-      "duration": 2.748
+      "duration": 2.265
     },
     {
       "id": "pace_down",
       "role": "coach",
       "text": "Bon, je ralentis le son, t'es cuit.",
       "file": "audio/coaches/pote-quartier/pace_down.mp3",
-      "duration": 2.252
+      "duration": 2.061
     },
     {
       "id": "artist_km5",
       "role": "artist",
       "text": "Five K! I'm running with you, don't stop now!",
       "file": "audio/voice/artist_km5.mp3",
-      "duration": 2.69
+      "duration": 2.59
     },
     {
       "id": "friend_cheer",
       "role": "friend",
       "text": "Let's gooo! We're so proud of you!",
       "file": "audio/voice/friend_cheer.mp3",
-      "duration": 2.83
+      "duration": 1.95
     }
   ]
 }
