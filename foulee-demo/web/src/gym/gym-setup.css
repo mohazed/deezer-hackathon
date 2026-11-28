@@ -1,0 +1,114 @@
+/* Gym setup, design board hybrid (cadence-deezer-variants.html, section "Gym setup"):
+   top = variant 2 "Natif + identité Cadence" (common settings card with three steppers),
+   list = variant 3 "Natif immersif" (Deezer track rows: 48 px cover, title, line, grip).
+   Every selector starts with .gs (on .gym-root) so it wins over gym.css and natif.css, whatever the load order. */
+.gym-root.gs {
+  --gs-bg: var(--n-bg, #0F0D13);
+  --gs-s1: var(--n-s1, #1C1922);
+  --gs-s2: var(--n-s2, #2A2535);
+  --gs-s3: var(--n-s3, #3A3446);
+  --gs-mu: var(--n-mu, #A9A4B4);
+  --gs-p: var(--n-p, #A238FF);
+  gap: 0;
+  padding-bottom: 8px;
+}
+.gs button { font-family: inherit; }
+
+/* ---- saved programmes (Deezer filter chips) ---- */
+.gs .gs-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.gs .gs-chip {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 99px;
+  background: var(--gs-s2); color: #fff; font-size: 14px; font-weight: 700; padding: 8px 14px; min-height: 36px;
+}
+.gs .gs-chip > button { border: 0; background: none; color: inherit; font: inherit; padding: 0; }
+.gs .gs-chip.on { background: #fff; color: var(--gs-bg); }
+.gs .gs-chip-x { opacity: .6; font-size: 16px !important; line-height: 1; }
+.gs .gs-saved { margin-bottom: 14px; }
+
+/* ---- programme name + Muscu / Hyrox ---- */
+.gs .gs-name { display: flex; align-items: center; gap: 12px; }
+.gs .gs-title {
+  flex: 1; min-width: 0; border: 0; background: none; color: #fff; padding: 4px 0;
+  font: 800 22px/1.2 var(--n-ui, inherit); letter-spacing: -.02em;
+}
+.gs .gs-title::placeholder { color: var(--gs-mu); }
+.gs .gs-title:focus { outline: none; box-shadow: 0 2px 0 var(--gs-p); }
+.gs .gs-seg { display: flex; flex: none; background: var(--gs-s1); border-radius: 99px; padding: 4px; }
+.gs .gs-seg button {
+  border: 0; background: none; border-radius: 99px; padding: 7px 12px; min-height: 0;
+  font-size: 13.5px; font-weight: 800; color: var(--gs-mu);
+}
+.gs .gs-seg button.on { background: #fff; color: var(--gs-bg); }
+
+/* ---- section headings (board .sh) ---- */
+.gs .gs-sh { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 26px 0 12px; }
+.gs .gs-sh h3 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -.01em; color: #fff; }
+.gs .gs-sh small { font-size: 14px; font-weight: 700; color: var(--gs-mu); white-space: nowrap; }
+
+/* ---- variant 2: "Pour tous les exercices" card ---- */
+.gs .gs-card { background: var(--gs-s1); border-radius: 10px; padding: 12px; }
+.gs .gs-tri { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.gs .gs-cell { display: grid; gap: 8px; justify-items: center; }
+.gs .gs-cell small { color: var(--gs-mu); font-weight: 700; font-size: 12.5px; }
+.gs .gs-cell b { font-size: 26px; font-weight: 800; line-height: 1.1; white-space: nowrap; }
+.gs .gs-stp { display: flex; align-items: center; gap: 6px; }
+.gs .gs-step {
+  width: 28px; height: 28px; border: 0; border-radius: 50%; padding: 0; display: grid; place-items: center;
+  background: var(--gs-s2); color: #fff; font-size: 18px; font-weight: 600; line-height: 1;
+}
+.gs .gs-step:active { background: var(--gs-s3); }
+.gs .gs-step:disabled { opacity: .35; }
+.gs .gs-card-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--gs-s2);
+  font-size: 14.5px; font-weight: 600;
+}
+.gs .gs-card-row .gs-stp { gap: 10px; }
+.gs .gs-card-row .gs-stp b { min-width: 44px; text-align: center; font-size: 15.5px; font-weight: 800; }
+
+/* ---- variant 3: exercise rows (board .rows li) ---- */
+.gs .gym-ex-list.gs-rows { margin: 0; gap: 0; }
+.gs .gym-ex.gs-ex, .gs .gym-ex.gs-ex.run { background: var(--gs-bg); border: 0; border-radius: 0; box-shadow: none; outline: 0; }
+.gs .gym-ex.gs-ex.dragging { box-shadow: 0 10px 30px rgb(0 0 0 / .5); border-radius: 6px; }
+.gs .gym-ex.gs-ex .gym-ex-delete { align-items: center; padding: 0 16px; border-radius: 4px; background: #C8323C; }
+.gs .gs-li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.gs .gs-main {
+  display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; align-items: center;
+  border: 0; background: none; color: #fff; text-align: left; padding: 7px 0; min-width: 0;
+}
+.gs .gs-main.swipeable { touch-action: pan-y pinch-zoom; }
+.gs .gs-cov {
+  width: 48px; height: 48px; border-radius: 4px; background: var(--ex, var(--gs-p)); color: #0F0D13;
+  display: flex; align-items: flex-end; padding: 0 0 4px 6px;
+  font-family: var(--n-cond, 'Archivo', sans-serif); font-stretch: 70%; font-weight: 850; font-size: 22px; line-height: 1;
+}
+.gs .gs-txt { display: grid; min-width: 0; gap: 2px; }
+.gs .gs-txt b { font-size: 15.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gs .gs-txt small { font-size: 13.5px; color: var(--gs-mu); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gs .gs-own { color: var(--gs-p); font-weight: 700; }
+.gs .gym-ex.open .gs-txt b { color: var(--gs-p); }
+.gs .gs-grip {
+  width: 40px; align-self: stretch; border: 0; background: none; color: var(--gs-mu); padding: 0;
+  display: grid; place-items: center; touch-action: none; cursor: grab;
+}
+.gs .gym-ex.gs-ex .gym-ex-edit { margin: 4px 0 10px; }
+
+/* ---- quick add (board .qadd) ---- */
+.gs .gs-add { display: grid; gap: 12px; margin-top: 14px; }
+.gs .gs-qadd { display: flex; gap: 8px; align-items: center; }
+.gs .gs-qadd input {
+  flex: 1; min-width: 0; border: 0; border-radius: 99px; background: var(--gs-s2); color: #fff;
+  padding: 11px 16px; font: 600 14.5px var(--n-ui, inherit);
+}
+.gs .gs-qadd input::placeholder { color: var(--gs-mu); }
+.gs .gs-qadd input:focus { outline: 2px solid var(--gs-p); outline-offset: 0; }
+.gs .gs-btn {
+  flex: none; border: 0; border-radius: 99px; background: var(--gs-p); color: #fff;
+  padding: 8px 14px; min-height: 36px; font-size: 14px; font-weight: 800;
+}
+.gs .gs-btn:disabled { opacity: .45; }
+.gs .gs-btn.soft { background: var(--gs-s2); }
+.gs .gs-chip.add { font-size: 13.5px; padding: 7px 12px; min-height: 32px; }
+.gs .gs-hyrox-add { display: flex; gap: 8px; margin-top: 14px; }
+.gs .gs-hyrox-add .gs-btn { flex: 1; }
+.gs .gym-save-wrap { margin-top: 18px; }

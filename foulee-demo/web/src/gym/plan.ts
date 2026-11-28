@@ -137,6 +137,14 @@ export function exerciseSummary(e: ExercisePlan): string {
   return `${e.sets} ${word} · ${setLabel(e)}`;
 }
 
+/** Board-style row line: "4 × 8, 60 kg", "3 × 45 s", "1000 m", "4 × AMRAP". */
+export function rowSummary(e: ExercisePlan): string {
+  const reps = e.reps != null && `${e.reps}`.trim() !== '' ? `${e.reps}`.replace(/\s+/g, '') : null;
+  const what = e.distanceLabel ?? (e.durationSec ? fmtDur(e.durationSec) : reps);
+  const head = what ? (e.sets > 1 ? `${e.sets} × ${what}` : what) : `${e.sets} ${e.sets > 1 ? 'séries' : 'série'}`;
+  return e.loadKg ? `${head}, ${fmtKg(e.loadKg)} kg` : head;
+}
+
 /** Rough seconds one set takes (for the duration estimate only). */
 export function estimateSetSec(e: ExercisePlan): number {
   if (e.durationSec) return e.durationSec;

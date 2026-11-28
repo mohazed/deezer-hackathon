@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ExercisePlan, GymProgram } from '../session/types';
 import { type GymEffect, type GymState, gymStats, initGymState, primaryAction, remainingSec, step } from './machine';
-import { estimateDurationSec, exerciseSummary, resolvePlan, setLabel, withPlan } from './plan';
+import { estimateDurationSec, exerciseSummary, resolvePlan, rowSummary, setLabel, withPlan } from './plan';
 import { STORAGE_KEY, TEMPLATES, deleteSavedProgram, loadSavedPrograms, programFromTemplate, saveProgram } from './templates';
 
 const base: GymProgram = { style: 'muscu', exercises: 2, setsPerExercise: 2, restBetweenSetsSec: 90, restBetweenExercisesSec: 180 };
@@ -198,5 +198,15 @@ describe('machine with a plan', () => {
     expect(st.setsDone).toBe(1);
     expect(st.exercisesDone).toBe(0);
     expect(st.perExercise).toHaveLength(1);
+  });
+});
+
+describe('rowSummary', () => {
+  it('reads like the design board rows', () => {
+    expect(rowSummary(ex({ sets: 4, reps: 8, loadKg: 60 }))).toBe('4 × 8, 60 kg');
+    expect(rowSummary(ex({ sets: 4, reps: 'AMRAP' }))).toBe('4 × AMRAP');
+    expect(rowSummary(ex({ sets: 1, distanceLabel: '1000 m' }))).toBe('1000 m');
+    expect(rowSummary(ex({ sets: 3, durationSec: 45 }))).toMatch(/^3 × /);
+    expect(rowSummary(ex({ sets: 2 }))).toBe('2 séries');
   });
 });
