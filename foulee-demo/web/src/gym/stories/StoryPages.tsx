@@ -6,7 +6,7 @@ import { Cover } from '../../ui/parts';
 import { type GymState, elapsedSec, exerciseAt, remainingSec, sessionSec, setsOf } from '../machine';
 import { exerciseSummary, setLabel, totalPlanSets } from '../plan';
 import { STORY_PAGES, type StoryPage } from './pages';
-import { exColor } from '../colors';
+import { exAlbum, exColor } from '../colors';
 import { CadenceMark } from '../../ui/brand';
 
 export function mmss(sec: number): string {
@@ -77,11 +77,11 @@ const CheckIcon = () => (
 
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 
-/** Numbered tag in the exercise colour. */
+/** The exercise's album cover (one famous album per exercise). */
 function ExTag({ i }: { i: number }) {
   return (
     <span className="gst-tag" style={{ background: exColor(i) }} aria-hidden="true">
-      {i + 1}
+      <img src={exAlbum(i).cover} alt="" loading="lazy" />
     </span>
   );
 }
@@ -224,7 +224,7 @@ export function PageExercise({ m }: { m: StoryModel }) {
           const state = done || doneSets >= it.sets || i < cur ? 'done' : i === cur ? 'current' : 'next';
           return (
             <div key={it.id} className={`gst-item ${state}`}>
-              <span className="gst-dot" style={{ ['--ex' as string]: exColor(i) }}>{state === 'done' ? <CheckIcon /> : i + 1}</span>
+              <span className="gst-dot" style={{ ['--ex' as string]: exColor(i) }}>{state === 'done' ? <CheckIcon /> : <img src={exAlbum(i).cover} alt="" loading="lazy" />}</span>
               <span className="gst-item-name">{it.name}</span>
               <span className="gst-item-meta">
                 {state === 'current' && it.sets > 1 ? `${doneSets}/${it.sets} · ` : ''}

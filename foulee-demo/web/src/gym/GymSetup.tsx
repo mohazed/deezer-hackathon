@@ -13,7 +13,7 @@ import {
   withPlan,
 } from './plan';
 import { type SavedProgram, deleteSavedProgram, loadSavedPrograms, saveProgram } from './templates';
-import { exColor } from './colors';
+import { exAlbum, exColor } from './colors';
 import './gym.css';
 import './gym-setup.css';
 
@@ -563,7 +563,7 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
                         setOpen(isOpen ? null : e.id);
                       }}
                     >
-                      <span className="gs-cov" aria-hidden="true">{i + 1}</span>
+                      <span className="gs-cov" aria-hidden="true"><img src={exAlbum(i).cover} alt="" loading="lazy" /></span>
                       <span className="gs-txt">
                         <b>{e.name || 'Nouvel exercice'}</b>
                         <small>

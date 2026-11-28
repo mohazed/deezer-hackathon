@@ -112,3 +112,5 @@
 .gs .gs-hyrox-add { display: flex; gap: 8px; margin-top: 14px; }
 .gs .gs-hyrox-add .gs-btn { flex: 1; }
 .gs .gym-save-wrap { margin-top: 18px; }
+.gs .gs-cov { padding: 0; overflow: hidden; }
+.gs .gs-cov img { width: 100%; height: 100%; object-fit: cover; display: block; }
