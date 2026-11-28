@@ -1,0 +1,40 @@
+/* Run player: the bottom cadence pill opens a compact panel with every pace control (imported after natif.css). */
+.pace { position: relative; margin-top: 18px; }
+.pace.open { z-index: 31; }
+.pace .pl-cad.pace-pill { margin-top: 0; width: 100%; text-align: left; font: inherit; font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, .78);
+  padding-right: 14px; transition: background-color .15s ease; -webkit-tap-highlight-color: transparent; }
+.pace .pl-cad.pace-pill:active,
+.pace.open .pl-cad.pace-pill { background: rgba(255, 255, 255, .2); }
+.pace-tgt { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: none; white-space: nowrap; font-size: 12px; font-weight: 700; color: rgba(255, 255, 255, .8); }
+.pace-tgt b { font-size: 16px; font-weight: 800; color: #fff; }
+.pace-tgt svg { transition: transform .2s ease; }
+.pace.open .pace-tgt svg { transform: rotate(180deg); }
+
+.pace-scrim { position: fixed; inset: 0; z-index: -1; background: rgba(0, 0, 0, .35); animation: pace-fade .2s ease both; }
+
+.pace-panel { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 1; touch-action: none;
+  background: #1F1C25; border-radius: 20px; padding: 8px 16px 14px; box-shadow: 0 18px 40px -12px rgba(0, 0, 0, .7);
+  transform-origin: 50% 100%; opacity: 0; transform: translateY(16px) scale(.96); visibility: hidden; pointer-events: none;
+  transition: transform .2s cubic-bezier(.34, 1.4, .64, 1), opacity .15s ease, visibility 0s linear .2s; }
+.pace.open .pace-panel { opacity: 1; transform: none; visibility: visible; pointer-events: auto;
+  transition: transform .2s cubic-bezier(.34, 1.4, .64, 1), opacity .15s ease, visibility 0s; }
+.pace-grab { display: block; width: 36px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .25); margin: 0 auto 8px; }
+.pace-h { font-size: 12px; font-weight: 700; color: rgba(255, 255, 255, .62); text-align: center; text-transform: uppercase; letter-spacing: .04em; }
+.pace-step { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.pace-step > button { width: 48px; height: 48px; flex: none; border-radius: 50%; background: rgba(255, 255, 255, .14); color: #fff; font-size: 24px; font-weight: 600; line-height: 1; }
+.pace-step > button:active:not(:disabled) { background: rgba(255, 255, 255, .3); }
+.pace-step > button:disabled { opacity: .4; }
+.pace-v { display: grid; text-align: center; font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, .7); line-height: 1.2; }
+.pace-v b { font-size: 26px; font-weight: 800; color: #fff; }
+.pace-opts { display: flex; gap: 8px; margin-top: 12px; }
+.pace-opts > button { flex: 1; min-height: 40px; border-radius: 999px; background: rgba(255, 255, 255, .1); color: #fff; font-size: 13px; font-weight: 700; padding: 8px 10px; }
+.pace-opts > button[aria-pressed='true'] { background: #fff; color: #0F0D13; opacity: 1; }
+.pace-opts > button:disabled { cursor: default; }
+
+@keyframes pace-fade { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pace-panel, .pace.open .pace-panel { transform: none; transition: opacity .01s linear, visibility 0s; }
+  .pace-scrim { animation: none; }
+  .pace-tgt svg { transition: none; }
+}

@@ -7,6 +7,7 @@ import { countdownGlyph, fmtAllure, fmtKm, fmtTime, rev2, VOICE_WHO } from './fo
 import { ArtistInsight, BeatGrid, Cover, Icon, Journal, PreviewLane, Simulator, type PaceSource } from './parts';
 import { useCadenceSensor } from '../sensor/useCadenceSensor';
 import { CadenceMark } from './brand';
+import { PaceSheet } from './PaceSheet';
 import { IconNext, IconPrev } from './home/icons';
 import { loadTaste, tasteOf, vote } from '../stats';
 
@@ -44,7 +45,7 @@ export interface LecteurProps {
 /** The Foulée run screen: a Deezer full-screen player. `engine` is null while audio loads. */
 export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtitle, coachName, noCoach, goal, stats, demo }: LecteurProps) {
   const s = useEngineState(engine);
-  // the engine holds the live target (the − / + below change it); the caller's target is the run-goal default
+  // the engine holds the live target (the cadence panel below changes it); the caller's target is the run-goal default
   const target = s.targetCadence ?? targetCadence ?? null;
   const ready = !!engine;
   const live = ready && s.playing;
@@ -124,13 +125,11 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
   const goalPct = goal && goal.distanceKm > 0 ? Math.min(100, (run.km / goal.distanceKm) * 100) : null;
   const trackPct = shown && s.current ? Math.min(100, (s.positionSec / (s.current.duration || 30)) * 100) : 0;
   const isLiked = !!(s.current && (liked[s.current.id] ?? tasteOf(taste, s.current.id) === 'like'));
-  /** − / + on the player: the music's cadence (and the coach's target) moves by 2 pas/min from the target, or from the live stride. */
+  /** − / + in the cadence panel: the music's cadence (and the coach's target) moves by 2 pas/min from the target, or from the live stride. */
   const nudgeTarget = (d: number) => {
     const base = s.targetCadence ?? target ?? Math.round(s.pace);
     engine?.setTargetCadence(Math.min(TARGET_MAX, Math.max(TARGET_MIN, Math.round(base + d))));
   };
-  /** Back to the run-goal target when there is one, else the music follows the stride again. */
-  const resetTarget = () => engine?.setTargetCadence(targetCadence ?? null);
 
   return (
     <div className="fl player" style={{ ['--tint' as string]: tint } as CSSProperties}>
@@ -263,7 +262,15 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
           </div>
         )}
 
-        <div className={`pl-cad tnum${warning ? ' warn' : ''}`}>
+        <PaceSheet
+          warn={warning}
+          ready={ready}
+          target={target}
+          start={targetCadence ?? null}
+          step={TARGET_STEP}
+          onNudge={nudgeTarget}
+          onSet={(v) => engine?.setTargetCadence(v)}
+        >
           <CadenceMark size={30} />
           <span className="pl-cad-v">
             <span>
@@ -271,29 +278,7 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
             </span>
             <small>{musicCadence !== null ? `musique ${musicCadence}` : 'ta foulée'}</small>
           </span>
-          <div className="pl-tgt" role="group" aria-label="Cadence de la musique">
-            <button aria-label="Cadence cible : moins" disabled={!ready} onClick={() => nudgeTarget(-TARGET_STEP)}>
-              −
-            </button>
-            <button
-              className="pl-tgt-v"
-              aria-label={target !== null ? 'Revenir à la cadence de départ' : 'La musique suit ta foulée'}
-              onClick={resetTarget}
-              disabled={!ready || s.targetCadence === (targetCadence ?? null)}
-            >
-              {target !== null ? (
-                <>
-                  <b>{Math.round(target)}</b> cible
-                </>
-              ) : (
-                'ta foulée'
-              )}
-            </button>
-            <button aria-label="Cadence cible : plus" disabled={!ready} onClick={() => nudgeTarget(TARGET_STEP)}>
-              +
-            </button>
-          </div>
-        </div>
+        </PaceSheet>
         {live && s.next && (
           <div className="pl-next">
             <span>À suivre</span>

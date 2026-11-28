@@ -511,7 +511,7 @@ body { font-family: var(--n-ui); background: var(--n-bg); }
 .pls-toast span { flex: 1; min-width: 0; }
 .pls-toast button { color: var(--n-p); font-weight: 800; }
 
-/* run player: Deezer transport (previous, play, next), modes, music cadence stepper, "À suivre" */
+/* run player: Deezer transport (previous, play, next), modes, "À suivre" (cadence panel: pace-sheet.css) */
 .pl-ctrl { justify-content: center; gap: 40px; margin-top: 12px; }
 .pl-skip { width: 48px; height: 48px; margin: 0; }
 .pl-skip:disabled { opacity: .4; }
@@ -520,12 +520,6 @@ body { font-family: var(--n-ui); background: var(--n-bg); }
 .pl-cad { padding-right: 6px; }
 .pl-cad-v { display: grid; line-height: 1.15; min-width: 0; }
 .pl-cad-v small { font-size: 11.5px; color: rgba(255, 255, 255, .62); white-space: nowrap; }
-.pl-tgt { margin-left: auto; display: flex; align-items: center; gap: 4px; flex: none; }
-.pl-tgt > button:not(.pl-tgt-v) { width: 32px; height: 32px; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; font-size: 19px; font-weight: 600; line-height: 1; }
-.pl-tgt > button:not(.pl-tgt-v):active:not(:disabled) { background: rgba(255, 255, 255, .3); }
-.pl-tgt-v { min-width: 66px; text-align: center; font-size: 12px; font-weight: 700; color: rgba(255, 255, 255, .8); white-space: nowrap; }
-.pl-tgt-v b { font-size: 16px; font-weight: 800; color: #fff; }
-.pl-tgt-v:disabled { opacity: 1; cursor: default; }
 .pl-next { margin-top: 12px; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: baseline; font-size: 13px; color: rgba(255, 255, 255, .72); }
 .pl-next span { grid-row: span 2; font-weight: 800; color: #fff; font-size: 12px; background: rgba(255, 255, 255, .14); border-radius: 999px; padding: 3px 9px; align-self: center; }
 .pl-next b { font-size: 14px; color: #fff; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
