@@ -207,6 +207,8 @@ function ExerciseEditor({
         />
       </div>
 
+      <details className="gym-more">
+        <summary>Plus d'options</summary>
       <label className="gym-field">
         <span>Notes</span>
         <input className="gym-input" value={e.notes ?? ''} placeholder="Tempo, prise, réglage machine…" onChange={(ev) => onChange({ notes: ev.target.value || undefined })} />
@@ -217,6 +219,7 @@ function ExerciseEditor({
         <span className="gym-switch-ui" aria-hidden="true" />
         <span>Chanson surprise sur cet exercice</span>
       </label>
+      </details>
 
       <div className="gym-row end">
         <button type="button" className="gym-btn gym-soft small" onClick={onDuplicate}>
@@ -227,6 +230,31 @@ function ExerciseEditor({
         </button>
       </div>
     </div>
+  );
+}
+
+/** The programme as a step grid (DA Cadence): one column per exercise, one dot per set. */
+function SetGrid({ plan, max = 6, onPick, active }: { plan: ExercisePlan[]; max?: number; onPick?: (id: string) => void; active?: string | null }) {
+  const rows = Math.min(max, Math.max(...plan.map((e) => e.sets), 1));
+  return (
+    <span className={`gym-grid-seq${onPick ? ' big' : ''}`} aria-hidden={onPick ? undefined : true}>
+      {plan.map((e) => {
+        const col = (
+          <>
+            {Array.from({ length: rows }, (_, r) => (
+              <i key={r} className={r < Math.min(e.sets, rows) ? (e.kind === 'run' ? 'run' : 'on') : ''} />
+            ))}
+          </>
+        );
+        return onPick ? (
+          <button key={e.id} type="button" className={`gym-grid-col${active === e.id ? ' sel' : ''}`} aria-label={e.name || 'Exercice'} onClick={() => onPick(e.id)}>
+            {col}
+          </button>
+        ) : (
+          <span key={e.id} className="gym-grid-col">{col}</span>
+        );
+      })}
+    </span>
   );
 }
 
@@ -386,7 +414,7 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
         ))}
       </datalist>
 
-      <div className="gym-sec-title">Modèles</div>
+      <div className="gym-sec-h">Séances prêtes</div>
       <div className="gym-tpls" role="list">
         {TEMPLATES.map((t) => (
           <button
@@ -396,6 +424,7 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
             className={`gym-tpl${activeTpl === t.id ? ' on' : ''}${t.style === 'hyrox' ? ' hyrox' : ''}`}
             onClick={() => applyProgram(programFromTemplate(t.id), t.name)}
           >
+            <SetGrid plan={t.plan.map((e, j) => ({ ...e, id: `${t.id}-${j}` }))} max={5} />
             <b>{t.name}</b>
             <span>{t.blurb}</span>
           </button>
@@ -404,7 +433,7 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
 
       {saved.length > 0 && (
         <>
-          <div className="gym-sec-title">Mes programmes</div>
+          <div className="gym-sec-h">Mes programmes</div>
           <div className="gym-chips">
             {saved.map((sp) => (
               <span key={sp.id} className={`gym-chip saved${p.name === sp.name && !activeTpl ? ' on' : ''}`}>
@@ -437,17 +466,13 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
             ))}
           </div>
         </div>
-        <div className="gym-summary-stats">
+        <div className="gym-hero">
+          <b className="tnum">≈ {Math.max(1, Math.round(duration / 60))} min</b>
           <span>
-            <b>{plan.length}</b> {hyrox ? 'blocs' : 'exos'}
-          </span>
-          <span>
-            <b>{sets}</b> {hyrox ? 'rounds' : 'séries'}
-          </span>
-          <span>
-            <b>≈ {Math.max(1, Math.round(duration / 60))}</b> min
+            {plan.length} {hyrox ? 'blocs' : 'exercices'} · {sets} {hyrox ? 'rounds' : 'séries'}
           </span>
         </div>
+        <SetGrid plan={plan} max={8} active={open} onPick={(id) => setOpen(open === id ? null : id)} />
       </div>
 
       <div className="gym-ex-list" ref={listRef}>
@@ -503,6 +528,9 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
                           {e.name || 'Nouvel exercice'}
                           {e.surprise && <i className="gym-ex-flag">surprise</i>}
                         </b>
+                        <span className="gym-ex-dots" aria-hidden="true">
+                          {Array.from({ length: Math.min(e.sets, 10) }, (_, k) => <i key={k} />)}
+                        </span>
                         <span>
                           {exerciseSummary(e)}
                           {e.sets > 1 ? ` · repos ${fmtRest(e.restAfterSetSec)}` : ''}
@@ -560,6 +588,8 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
         )}
       </div>
 
+      <details className="gym-more gym-save-wrap">
+        <summary>Enregistrer ce programme</summary>
       <div className="gym-save">
         <input
           className="gym-input"
@@ -583,6 +613,7 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
           Enregistrer
         </button>
       </div>
+      </details>
 
       {toast && (
         <div className="gym-toast" role="status">

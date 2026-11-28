@@ -54,7 +54,9 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
   const cd = s.countdown !== undefined ? s.countdown : countdownGlyph(s.voice);
   const r = rev2(s);
   const walkman = live && r.transition === 'walkman';
-  const tint = useCoverTint(shown ? s.current?.cover : null);
+  // before Lecture: show the first track the engine is about to play (its cover, its colour)
+  const art = shown ? s.current : (s.next ?? null);
+  const tint = useCoverTint(art?.cover);
   const [source, setSource] = useState<PaceSource>(defaultSource);
   const { sensor, enable: enableSensor, disable: disableSensor } = useCadenceSensor((v) => engine?.setPace(v));
   const chooseSource = (src: PaceSource) => {
@@ -131,7 +133,7 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
 
         {interval}
         <div {...(live ? swipe : {})} onDragStart={(e) => e.preventDefault()} style={{ touchAction: 'pan-y pinch-zoom' }} className={`cover-box pl-cover${walkman ? ` walkman ${slowing ? 'slow' : 'fast'}` : ''}`}>
-          <Cover track={shown ? s.current : null} className="cover" big />
+          <Cover track={art} className="cover" big />
           {walkman && (
             <>
               <div className="tracking" aria-hidden="true" />

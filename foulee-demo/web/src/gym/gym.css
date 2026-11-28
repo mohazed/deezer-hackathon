@@ -1216,3 +1216,36 @@
     max-height: 32dvh;
   }
 }
+
+/* ================= Setup, DA Cadence: programme as a step grid ================= */
+.gym-sec-h { font-family: var(--display, 'Space Grotesk'), sans-serif; font-size: 17px; font-weight: 700; letter-spacing: -.01em; margin: 6px 0 -2px; }
+.gym-tpl { display: grid; gap: 2px; align-content: start; }
+.gym-tpl b { margin-top: 8px; font-family: var(--display, 'Space Grotesk'), sans-serif; letter-spacing: -.01em; }
+.gym-grid-seq { display: flex; gap: 3px; align-items: flex-start; }
+.gym-grid-col { display: grid; gap: 3px; padding: 0; background: none; border-radius: 6px; }
+.gym-grid-col i { width: 7px; height: 7px; border-radius: 50%; background: #2A2535; display: block; }
+.gym-grid-col i.on { background: var(--gym-accent); }
+.gym-grid-col i.run { background: #8A6BB8; }
+.gym-grid-seq.big { gap: 6px; flex-wrap: wrap; padding-top: 4px; }
+.gym-grid-seq.big .gym-grid-col { gap: 5px; padding: 6px 4px; transition: background .15s; }
+.gym-grid-seq.big .gym-grid-col i { width: 12px; height: 12px; }
+.gym-grid-seq.big .gym-grid-col.sel { background: #2A2535; }
+.gym-grid-seq.big .gym-grid-col.sel i.on { background: #fff; box-shadow: 0 0 8px rgba(162,56,255,.8); }
+.gym-summary { min-width: 0; overflow: hidden; }
+.gym-summary-top { min-width: 0; }
+.gym-summary-top .gym-input.title { min-width: 0; flex: 1; }
+.gym-hero { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.gym-hero b { font-family: var(--display, 'Space Grotesk'), sans-serif; font-size: 38px; font-weight: 700; letter-spacing: -.035em; line-height: 1; }
+.gym-hero span { color: var(--gym-muted); font-size: 14px; font-weight: 600; }
+.gym-ex-dots { display: flex; gap: 4px; margin: 4px 0 2px; }
+.gym-ex-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--gym-accent); }
+.gym-ex.run .gym-ex-dots i { background: #8A6BB8; }
+.gym-more { border-top: 1px solid #2A2535; padding-top: 10px; }
+.gym-more > summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--gym-muted); list-style: none; padding: 4px 0; }
+.gym-more > summary::-webkit-details-marker { display: none; }
+.gym-more > summary::before { content: '+ '; color: var(--gym-accent); }
+.gym-more[open] > summary::before { content: '− '; }
+.gym-more[open] { display: grid; gap: 12px; }
+.gym-save-wrap { border-top: 0; }
+/* the swipeable templates row must not widen the whole setup (was cutting the summary on phones) */
+.en-program, .gym-setup, .gym-setup > * { min-width: 0; max-width: 100%; }
