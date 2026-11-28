@@ -21,7 +21,7 @@ import { playCoachLine, stopPreview } from './coachPreview';
 import { RunProgramEditor } from './RunProgramEditor';
 import { DeezerImport, mergePool, type ImportedInfo } from './DeezerImport';
 import { deList, likedArtists, loadTaste } from '../../stats';
-import { IconBack, IconCheck, IconGear, IconPlay } from './icons';
+import { IconBack, IconCheck, IconClose, IconGear, IconPlay, IconSearch } from './icons';
 import { CadenceLogo, CadenceMark } from '../brand';
 import { MixCover } from './MixCover';
 
@@ -58,7 +58,6 @@ export const DEFAULT_DRAFT: EntryDraft = {
   mix: null,
 };
 
-const EXAMPLES = ['R&B hip-hop années 2000', 'Rap US qui motive', 'Classiques 90s pour me détendre'];
 
 /** A coach card in the carousel (presets + the user's own coach once written). */
 export interface CoachCard {
@@ -423,35 +422,34 @@ export function Entry({
         </section>
       ) : (
         <section className="en-music" aria-label="Musique">
-          <div className="en-bot">
-            {reply && (
-              <>
-                <div className="en-bubble me">{reply.q}</div>
-                <div className="en-bubble bot">{reply.a}</div>
-              </>
+          <form
+            className="en-search"
+            role="search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void ask(chat);
+            }}
+          >
+            <IconSearch />
+            <input
+              type="search"
+              value={chat}
+              onChange={(e) => setChat(e.target.value)}
+              placeholder="Artistes, genres, ambiances"
+              aria-label="Rechercher de la musique"
+              enterKeyHint="search"
+            />
+            {chatBusy ? (
+              <span className="en-search-busy" aria-label="Recherche en cours" />
+            ) : (
+              chat && (
+                <button type="button" className="en-search-x" aria-label="Effacer la recherche" onClick={() => setChat('')}>
+                  <IconClose />
+                </button>
+              )
             )}
-            <form
-              className="en-ask"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void ask(chat);
-              }}
-            >
-              <input value={chat} onChange={(e) => setChat(e.target.value)} placeholder="ex. R&B hip-hop années 2000" aria-label="Dis-moi ce que tu veux écouter" />
-              <button className="en-send" disabled={chatBusy || !chat.trim()}>
-                {chatBusy ? '…' : 'Envoyer'}
-              </button>
-            </form>
-            {!reply && (
-              <div className="en-examples">
-                {EXAMPLES.map((x) => (
-                  <button key={x} onClick={() => void ask(x)}>
-                    {x}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          </form>
+          {reply && <p className="en-search-r">{reply.a}</p>}
           <CoverRow
             title="Genres"
             opts={options.genres}
