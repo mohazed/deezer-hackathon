@@ -85,7 +85,6 @@ const COACH_EMOJIS: Readonly<Record<string, string>> = {
   'prof-philo': '📚',
   'speaker-salle': '🥊',
   [CUSTOM_COACH]: '✨',
-  [NO_COACH]: '🚫',
 };
 
 export function coachEmoji(id: string): string | undefined {

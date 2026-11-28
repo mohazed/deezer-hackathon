@@ -5,6 +5,7 @@ import type { RunGoal } from '../session/types';
 import { useCoverTint, useEngineState, usePulseOnChange, useRunStats } from './hooks';
 import { countdownGlyph, fmtAllure, fmtKm, fmtTime, rev2, VOICE_WHO } from './format';
 import { ArtistInsight, BeatGrid, Cover, Icon, Journal, PreviewLane, Simulator } from './parts';
+import { IconNoCoach } from './home/icons';
 
 export interface LecteurProps {
   engine: Engine | null;
@@ -108,7 +109,10 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
           </button>
           <div className="pl-title">
             <span>Foulée · Run</span>
-            <b>{coachAvatar && <span aria-hidden="true">{coachAvatar} </span>}{coachName ?? subtitle ?? 'Course libre'}</b>
+            <b>
+              {noCoach ? <IconNoCoach /> : coachAvatar && <span aria-hidden="true">{coachAvatar} </span>}
+              {coachName ?? subtitle ?? 'Course libre'}
+            </b>
           </div>
           <button className="pl-icon" aria-label="Contrôles démo" aria-expanded={drawer} onClick={() => setDrawer((d) => !d)}>
             <Icon.more />

@@ -24,7 +24,7 @@ import { playCoachLine, stopPreview } from './coachPreview';
 import { RunProgramEditor } from './RunProgramEditor';
 import { DeezerImport, mergePool, type ImportedInfo } from './DeezerImport';
 import { deList, likedArtists, loadTaste } from '../../stats';
-import { IconBack, IconCheck, IconDumbbell, IconGear, IconPlay } from './icons';
+import { IconBack, IconCheck, IconDumbbell, IconGear, IconNoCoach, IconPlay } from './icons';
 
 export interface Session {
   config: SessionConfig;
@@ -108,6 +108,33 @@ function Chips({ title, opts, value, onChange }: { title: string; opts: Option[]
         ))}
       </div>
     </div>
+  );
+}
+
+function GenreTiles({ options, tracks, selected, onChange }: {
+  options: Option[];
+  tracks: Track[];
+  selected: string[];
+  onChange: (genres: string[]) => void;
+}) {
+  return (
+    <section className="en-genres" aria-labelledby="playlist-genres">
+      <h2 id="playlist-genres">Genres</h2>
+      <div className="en-genre-grid">
+        {options.map(({ id, label }) => {
+          const cover = tracks.find((track) => track.genre === id && track.cover)?.cover;
+          const active = selected.includes(id);
+          return (
+            <button key={id} type="button" className="en-genre-tile" data-genre={id} aria-pressed={active}
+              onClick={() => onChange(toggle(selected, id))}>
+              {cover && <img key={cover} src={cover} alt="" decoding="async" onError={(event) => { event.currentTarget.hidden = true; }} />}
+              <span className="en-genre-label">{label}</span>
+              {active && <span className="en-genre-check" aria-hidden="true"><IconCheck /></span>}
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -204,6 +231,8 @@ export function Entry({
   const [chatBusy, setChatBusy] = useState(false);
   const [catalog, setCatalog] = useState<Track[] | null>(null);
   const pool = useMemo(() => mergePool(extra, catalog ? buildPlaylistSync(prefs, catalog) : []), [extra, prefs, catalog]);
+  const artwork = [...new Set(pool.map((track) => track.cover).filter(Boolean))].slice(0, 4);
+  const mixName = draft.imported?.name ?? playlistName(prefs, labels);
   const [taste] = useState(loadTaste);
   const tasteN = Object.keys(taste.likes).length + Object.keys(taste.skips).length;
   const favArtists = likedArtists(taste);
@@ -350,7 +379,7 @@ export function Entry({
       tracks,
       voiceUrl,
       coachName: noCoach ? 'Sans coach' : custom && generated ? 'Mon coach' : (voiceCoach?.name ?? 'Coach'),
-      playlistName: draft.imported?.name ?? playlistName(prefs, labels),
+      playlistName: mixName,
     });
   };
 
@@ -366,9 +395,57 @@ export function Entry({
         </button>
       </header>
 
-      <h1 className="en-title">Quelle musique pour ta playlist ?</h1>
+      <h1 className="en-title en-music-title">Ta playlist</h1>
 
       <section className="en-music" aria-label="Musique">
+        <details className="en-mix">
+          <summary>
+            <span className="en-mix-art" aria-hidden="true">
+              {Array.from({ length: 4 }, (_, i) => {
+                const cover = artwork[i];
+                return (
+                  <span key={i}>
+                    {cover && <img key={cover} src={cover} alt="" decoding="async" onError={(event) => { event.currentTarget.hidden = true; }} />}
+                  </span>
+                );
+              })}
+            </span>
+            <span className="en-mix-info">
+              <strong>{mixName}</strong>
+              <small>{catalog === null ? 'Chargement du catalogue…' : `${pool.length} titres · Voir la sélection`}</small>
+            </span>
+            <span className="en-mix-chevron" aria-hidden="true">⌄</span>
+          </summary>
+          <div className="en-pl en-mix-tracks">
+            <p className="en-adapt">
+              <span className="en-adapt-b">Adaptative</span>
+              <span>
+                La playlist suit ton allure
+                {tasteN ? ` et tient compte de tes ${tasteN} vote${tasteN > 1 ? 's' : ''}${favArtists.length ? ` (plus de ${deList(favArtists, ', ')})` : ''}.` : '.'}
+              </span>
+            </p>
+            <ul>
+              {pool.slice(0, 8).map((t) => (
+                <li key={t.id}>
+                  {t.cover ? <img src={t.cover} alt="" loading="lazy" /> : <i />}
+                  <span className="en-pl-m">
+                    <b>{t.title}</b>
+                    <span>{t.artist}</span>
+                  </span>
+                  {extra.some((x) => x.id === t.id) ? (
+                    <span className="en-pl-x">Deezer</span>
+                  ) : (
+                    <span className="en-pl-b">{Math.round(t.bpm)} BPM</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </details>
+        <GenreTiles options={options.genres} tracks={catalog ?? []} selected={prefs.genres}
+          onChange={(genres) => set({ prefs: { ...prefs, genres } })} />
+        <Chips title="Époques" opts={options.eras} value={prefs.eras} onChange={(eras) => set({ prefs: { ...prefs, eras } })} />
+        <Chips title="Ambiance" opts={options.moods} value={prefs.moods} onChange={(moods) => set({ prefs: { ...prefs, moods } })} />
         <div className="en-bot">
           {reply && (
             <>
@@ -398,11 +475,8 @@ export function Entry({
             </div>
           )}
         </div>
-        <Chips title="Genres" opts={options.genres} value={prefs.genres} onChange={(genres) => set({ prefs: { ...prefs, genres } })} />
-        <Chips title="Époques" opts={options.eras} value={prefs.eras} onChange={(eras) => set({ prefs: { ...prefs, eras } })} />
-        <Chips title="Ambiance" opts={options.moods} value={prefs.moods} onChange={(moods) => set({ prefs: { ...prefs, moods } })} />
         <details className="en-music-details">
-          <summary>Importer des titres ou voir la playlist · {catalog === null ? '…' : `${pool.length} titres`}</summary>
+          <summary>Importer de la musique depuis Deezer</summary>
           <DeezerImport
             extra={extra}
             imported={draft.imported ?? null}
@@ -411,41 +485,11 @@ export function Entry({
               onDraft({ ...draftRef.current, imported: info, extra: mergePool(ts, draftRef.current.extra ?? []) })
             }
           />
-          <div className="en-pl">
-            <div className="en-pl-h">
-              <b>{draft.imported ? draft.imported.name : playlistName(prefs, labels)}</b>
-              <span>{pool.length} morceaux</span>
-            </div>
-            <p className="en-adapt">
-              <span className="en-adapt-b">Adaptative</span>
-              <span>
-                Générée pour toi : elle se cale sur ton allure en direct
-                {tasteN ? `, et apprend de tes ${tasteN} vote${tasteN > 1 ? 's' : ''}${favArtists.length ? ` (plus ${deList(favArtists, ', ')})` : ''}` : ', et apprend de tes J\'aime / Moins de ça'}.
-              </span>
-            </p>
-            <ul>
-              {pool.slice(0, 8).map((t) => (
-                <li key={t.id}>
-                  {t.cover ? <img src={t.cover} alt="" /> : <i />}
-                  <span className="en-pl-m">
-                    <b>{t.title}</b>
-                    <span>{t.artist}</span>
-                  </span>
-                  {extra.some((x) => x.id === t.id) ? (
-                    <span className="en-pl-x">Deezer</span>
-                  ) : (
-                    <span className="en-pl-b">{Math.round(t.bpm)} BPM</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-            {extra.length > 0 && (
-              <button className="en-mini" onClick={() => onDraft({ ...draftRef.current, extra: [], imported: null })}>
-                Retirer les titres ajoutés
-              </button>
-            )}
-            {catalog === null && <p className="en-muted">Chargement du catalogue…</p>}
-          </div>
+          {extra.length > 0 && (
+            <button className="en-mini" onClick={() => onDraft({ ...draftRef.current, extra: [], imported: null })}>
+              Retirer les titres ajoutés
+            </button>
+          )}
         </details>
       </section>
 
@@ -473,7 +517,7 @@ export function Entry({
                 )}
               </span>
               <span className="en-avatar" aria-hidden="true">
-                {coachEmoji(c.id) ?? coachInitials(c.id, c.name)}
+                {c.id === NO_COACH ? <IconNoCoach /> : coachEmoji(c.id) ?? coachInitials(c.id, c.name)}
               </span>
               <span className="en-card-b">
                 <span className="en-card-n">{c.name}</span>

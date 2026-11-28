@@ -1,6 +1,8 @@
 // Inline stroke icons for the lane 1 screens (match design/*.dc.html).
 const S = { fill: 'none', stroke: 'currentColor', 'aria-hidden': true } as const;
 
+export const IconNoCoach = () => <i className="no-coach-icon" aria-hidden="true" />;
+
 export const IconBack = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" strokeWidth="2.2" {...S}>
     <path d="M15 5l-7 7 7 7" />

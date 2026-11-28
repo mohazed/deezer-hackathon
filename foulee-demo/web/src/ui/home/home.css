@@ -130,8 +130,45 @@
 .en-run-pace legend { padding: 0; color: var(--dz-mute); font-size: 13px; font-weight: 700; }
 .en-interval-field { display: grid; gap: 4px; min-width: 0; color: var(--dz-mute); font-size: 13px; font-weight: 700; }
 .en-interval-field .gym-input { width: 100%; min-width: 0; }
-.en-music { display: grid; gap: 14px; }
-.en-music-details > summary { color: var(--dz-mute); cursor: pointer; font-size: 14px; font-weight: 700; }
+.en .en-music-title { margin-bottom: 12px; }
+.en-music { display: grid; gap: 18px; }
+.en-mix > summary {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 13px; padding: 12px; cursor: pointer;
+  border: 1px solid rgb(201 156 255 / 24%); border-radius: 18px;
+  background: radial-gradient(ellipse at 0 0, #563176, transparent 76%), #261a39;
+}
+.en-mix > summary::-webkit-details-marker { display: none; }
+.en-mix[open] > summary { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.en-mix-art { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; width: clamp(62px, 22vw, 92px); aspect-ratio: 1; overflow: hidden; border-radius: 10px; background: #46256b; }
+.en-mix-art > span { min-width: 0; min-height: 0; background: linear-gradient(145deg, #bc66e8, #482968); }
+.en-mix-art > span:nth-child(even) { background: linear-gradient(145deg, #794ccc, #32335d); }
+.en-mix-art img { width: 100%; height: 100%; object-fit: cover; vertical-align: top; }
+.en-mix-info { min-width: 0; display: grid; gap: 5px; }
+.en-mix-info strong { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: clamp(17px, 4.7vw, 22px); font-weight: 800; line-height: 1.14; overflow-wrap: anywhere; }
+.en-mix-info small { color: #e8d9fa; font-size: 12px; }
+.en-mix-chevron { font-size: 24px; line-height: 1; }
+.en-mix[open] .en-mix-chevron { transform: rotate(180deg); }
+.en-mix .en-mix-tracks { border-radius: 0 0 18px 18px; }
+.en-genres { display: grid; gap: 9px; }
+.en-genres h2 { font-size: 19px; }
+.en-genre-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.en-genre-tile {
+  grid-column: span 2; display: flex; align-items: flex-end; min-height: 80px; padding: 9px; position: relative; isolation: isolate; overflow: hidden;
+  border: 2px solid transparent; border-radius: 12px; background: var(--tile, #4c3183); text-align: left; color: white;
+}
+.en-genre-tile:nth-child(-n+2) { grid-column: span 3; min-height: 94px; }
+.en-genre-tile[data-genre="rap-us"] { --tile: #48378a; }
+.en-genre-tile[data-genre="rnb"] { --tile: #862b63; }
+.en-genre-tile[data-genre="pop"] { --tile: #a63249; }
+.en-genre-tile[data-genre="electro"] { --tile: #166859; }
+.en-genre-tile[data-genre="rock"] { --tile: #904327; }
+.en-genre-tile[aria-pressed=true] { border-color: #ead1ff; }
+.en-genre-tile img { position: absolute; z-index: -2; top: 1px; right: -8px; width: min(82%, 106px); aspect-ratio: 1; object-fit: cover; border-radius: 8px; transform: rotate(11deg); }
+.en-genre-tile::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(to top, rgb(13 8 21 / 75%), transparent 73%); }
+.en-genre-label { font-size: 15px; font-weight: 800; line-height: 1.15; }
+.en-genre-check { position: absolute; top: 5px; right: 5px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #f4e8ff; color: #442462; }
+.en-genre-check svg { width: 14px; height: 14px; }
+.en-music-details > summary { color: #e3d2f5; cursor: pointer; font-size: 14px; font-weight: 700; }
 .en-music-details[open] > * + * { margin-top: 12px; }
 .en-coach-title { margin-top: 24px; font-size: 22px; }
 
