@@ -2,8 +2,9 @@ import { type MouseEvent, type ReactNode, useCallback, useEffect, useMemo, useRe
 import { findCoach, loadCoaches } from '../coach';
 import type { Track } from '../engine/types';
 import type { SessionConfig } from '../session/types';
-import { CUSTOM_COACH, coachEmoji, coachGradient } from '../ui/home/logic';
+
 import { useTrackSwipe } from '../ui/useTrackSwipe';
+import { useCoverTint } from '../ui/hooks';
 import { GymAudio } from './audio';
 import {
   DEFAULT_GYM_PROGRAM,
@@ -74,6 +75,8 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
   const [primed, setPrimed] = useState(false);
   const [voiceSource, setVoiceSource] = useState<'coach' | 'speech'>('speech');
   const [track, setTrack] = useState<Track | null>(null);
+  /** Deezer full-screen player: the set page takes the colour of the current cover. */
+  const tint = useCoverTint(track?.cover);
   const [subtitle, setSubtitle] = useState<string | null>(null);
   /** Demo panel: long-press the header, or open with `?surprise` (empty value). */
   const [debug, setDebug] = useState(() => {
@@ -92,7 +95,7 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
   const [coachLook, setCoachLook] = useState<CoachLook>(() => ({
     name: 'Ton coach',
     color: coachColor(config.coachId),
-    avatar: coachEmoji(config.coachPrompt ? CUSTOM_COACH : config.coachId) ?? 'C',
+    avatar: 'C',
   }));
   useEffect(() => {
     if (noCoach) return;
@@ -103,11 +106,10 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
         if (!alive || !c) return;
         const custom = !!config.coachPrompt;
         const name = custom ? 'Mon coach' : c.name;
-        const avatarId = custom ? CUSTOM_COACH : c.id;
         setCoachLook({
           name,
           color: coachColor(c.id),
-          avatar: coachEmoji(avatarId) ?? coachInitials(name),
+          avatar: coachInitials(name),
         });
       })
       .catch(() => {});
@@ -451,12 +453,13 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
     }
   }
   if (canSwipe && !hint) hint = '← Glisse pour changer de titre';
+
   if (page === 5) hint = 'Musique baissée pendant que le coach parle';
 
   return (
     <div
       className={`gym-root gym-session gst-root gst-p${page} phase-${s.phase}`}
-      style={page === 5 ? coachGradient(coachLook.color) : undefined}
+      style={{ ['--tint' as string]: tint, ...(page === 5 ? { background: coachLook.color } : {}) }}
       onPointerDownCapture={arm}
     >
       <div className="gst-frame">

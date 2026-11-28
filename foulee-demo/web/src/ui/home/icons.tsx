@@ -78,3 +78,25 @@ export const IconSearch = () => (
     <path d="M20 20l-4-4" />
   </svg>
 );
+export const IconBell = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" strokeWidth="2" {...S}>
+    <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4" />
+  </svg>
+);
+export const IconMore = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <circle cx="5" cy="12" r="1.8" />
+    <circle cx="12" cy="12" r="1.8" />
+    <circle cx="19" cy="12" r="1.8" />
+  </svg>
+);
+export const IconShare = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" strokeWidth="2" {...S}>
+    <path d="M12 15V4m-4 4 4-4 4 4M5 13v6h14v-6" />
+  </svg>
+);
+export const IconPause = ({ size = 24 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" />
+  </svg>
+);

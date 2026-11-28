@@ -9,8 +9,6 @@ import { GymSetup, primeGymAudio } from '../../gym';
 import {
   CUSTOM_COACH,
   coachColor,
-  coachEmoji,
-  coachGradient,
   coachInitials,
   normOptions,
   playlistName,
@@ -24,7 +22,7 @@ import { playCoachLine, stopPreview } from './coachPreview';
 import { RunProgramEditor } from './RunProgramEditor';
 import { DeezerImport, mergePool, type ImportedInfo } from './DeezerImport';
 import { deList, likedArtists, loadTaste } from '../../stats';
-import { IconBack, IconCheck, IconDumbbell, IconGear, IconPlay } from './icons';
+import { IconBack, IconCheck, IconGear, IconPlay } from './icons';
 import { CadenceLogo } from '../brand';
 
 export interface Session {
@@ -140,13 +138,10 @@ export function WorkoutSetup({
       <h1 className="en-title">Ta séance</h1>
 
       <div className="en-rows">
-        <div className="en-row">
-          <span className="en-row-i">
-            <IconDumbbell />
-          </span>
+        <div className="en-row en-row-seg">
           <div className="en-seg" role="radiogroup" aria-label="Type de séance">
             <button role="radio" aria-checked={mode === 'run'} onClick={() => set({ mode: 'run' })}>
-              Run
+              Course
             </button>
             <button role="radio" aria-checked={mode === 'gym'} onClick={() => set({ mode: 'gym' })}>
               Muscu / Hyrox
@@ -498,7 +493,7 @@ export function Entry({
               role="option"
               aria-selected={on}
               className={`en-card${on ? ' on' : ''}`}
-              style={coachGradient(color)}
+              style={{ background: color }}
               onClick={() => tapCard(i)}
             >
               <span className="en-card-top">
@@ -510,7 +505,7 @@ export function Entry({
                 )}
               </span>
               <span className="en-avatar" aria-hidden="true">
-                {coachEmoji(c.id) ?? coachInitials(c.id, c.name)}
+                {coachInitials(c.id, c.name)}
               </span>
               <span className="en-card-b">
                 <span className="en-card-n">{c.name}</span>

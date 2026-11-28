@@ -61,21 +61,21 @@ export const DAILY_SPECS: DailySpec[] = [
   {
     tagline: 'Rap FR énergie',
     description: 'Du rap français qui cogne, pour garder le rythme quand ça pique.',
-    color: '#1F6F8B',
+    color: '#2F6BDF',
     prefs: { genres: ['rap-fr'], eras: [], moods: ['energie'] },
     score: (t) => (t.genre === 'rap-fr' ? 2 + t.energy + (has(t, 'energie') || has(t, 'motivation') ? 0.5 : 0) : 0),
   },
   {
     tagline: 'Années 2000',
     description: 'Les tubes des années 2000, pop, R&B et rap : la nostalgie qui fait avancer.',
-    color: '#8F6B3E',
+    color: '#D9A300',
     prefs: { genres: [], eras: ['2000s'], moods: [] },
     score: (t) => (t.era === '2000s' ? 2 + 0.5 * t.energy : 0),
   },
   {
     tagline: 'Chill & récup',
     description: 'Des titres plus posés pour les footings tranquilles, les récups et le retour au calme.',
-    color: '#2F7D5B',
+    color: '#0E9F74',
     prefs: { genres: [], eras: [], moods: ['detente'] },
     score: (t) => {
       const calmish = t.calm || has(t, 'detente') || t.energy < 0.45;
@@ -85,14 +85,14 @@ export const DAILY_SPECS: DailySpec[] = [
   {
     tagline: 'R&B & Pop fun',
     description: 'R&B et pop qui donnent le sourire : un mélange léger et dansant.',
-    color: '#B5446E',
+    color: '#E8418C',
     prefs: { genres: ['rnb', 'pop'], eras: [], moods: ['fun'] },
     score: (t) => (t.genre === 'rnb' || t.genre === 'pop' ? 1 + (has(t, 'fun') ? 1.5 : 0) + 0.3 * t.energy : 0),
   },
   {
     tagline: 'Électro sprint',
     description: 'Électro rapide et intense, taillé pour les fractionnés et les fins de séance.',
-    color: '#7E3FBF',
+    color: '#8C52FF',
     prefs: { genres: ['electro'], eras: [], moods: ['energie'] },
     score: (t) => (t.genre === 'electro' ? 2 + t.energy + (cadenceOf(t) >= 165 ? 0.5 : 0) : 0),
   },

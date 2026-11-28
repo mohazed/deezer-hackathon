@@ -6,6 +6,7 @@ import { useCoverTint, useEngineState, usePulseOnChange, useRunStats } from './h
 import { countdownGlyph, fmtAllure, fmtKm, fmtTime, rev2, VOICE_WHO } from './format';
 import { ArtistInsight, BeatGrid, Cover, Icon, Journal, PreviewLane, Simulator, type PaceSource } from './parts';
 import { useCadenceSensor } from '../sensor/useCadenceSensor';
+import { CadenceMark } from './brand';
 
 // phones default to the accelerometer, laptops to the slider
 const defaultSource = (): PaceSource =>
@@ -23,6 +24,7 @@ export interface LecteurProps {
   subtitle?: string;
   /** Coach display name for the header. */
   coachName?: string;
+  /** @deprecated emoji avatars are gone from the player; kept so callers still compile */
   coachAvatar?: string;
   noCoach?: boolean;
   /** Run goal, for the progress bar. */
@@ -34,7 +36,7 @@ export interface LecteurProps {
 }
 
 /** The Foulée run screen: a Deezer full-screen player. `engine` is null while audio loads. */
-export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtitle, coachName, coachAvatar, noCoach, goal, stats, demo }: LecteurProps) {
+export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtitle, coachName, noCoach, goal, stats, demo }: LecteurProps) {
   const s = useEngineState(engine);
   const target = targetCadence ?? s.targetCadence ?? null;
   const ready = !!engine;
@@ -124,7 +126,7 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
           </button>
           <div className="pl-title">
             <span>Cadence · Run</span>
-            <b>{coachAvatar && <span aria-hidden="true">{coachAvatar} </span>}{coachName ?? subtitle ?? 'Course libre'}</b>
+            <b>{coachName ?? subtitle ?? 'Course libre'}</b>
           </div>
           <button className="pl-icon" aria-label="Contrôles démo" aria-expanded={drawer} onClick={() => setDrawer((d) => !d)}>
             <Icon.more />
@@ -162,8 +164,6 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
           )}
         </div>
 
-        {live && <small>← Glisse sur la pochette pour changer de titre</small>}
-
         <div className="pl-np">
           <div className="pl-np-l">
             <div className="pl-np-t">
@@ -171,7 +171,7 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
             </div>
             <div className="pl-np-a">
               {shown && s.current
-                ? `${s.current.artist}${bpm !== null ? ` · ${bpm} BPM` : ''}`
+                ? s.current.artist
                 : ready
                   ? 'La musique se cale sur ta foulée'
                   : 'Extraits Deezer et analyse des temps'}
@@ -188,23 +188,6 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
           </button>
         </div>
 
-        <div className="pl-stats tnum">
-          <div className={warning ? 'warn' : ''}>
-            <span>Cadence</span>
-            <b>{s.pace}</b>
-          </div>
-          <div>
-            <span>{target !== null ? 'Cible' : 'Musique'}</span>
-            <b>{target !== null ? Math.round(target) : musicCadence ?? '—'}</b>
-          </div>
-          <div>
-            <span>Allure</span>
-            <b>{fmtAllure(s.pace)}</b>
-          </div>
-        </div>
-
-        {top}
-
         <div className="pl-prog tnum">
           <div className="pl-bar">
             <i style={{ width: `${goalPct ?? trackPct}%` }} />
@@ -218,8 +201,6 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
             </span>
           </div>
         </div>
-
-        <div className="pl-spacer" />
 
         <nav className={`pl-ctrl${interval ? ' programmed' : ''}`} aria-label="Commandes">
           {!interval && (
@@ -255,6 +236,21 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
             </button>
           )}
         </nav>
+
+        <div className={`pl-cad tnum${warning ? ' warn' : ''}`} aria-label="Ta foulée et la musique">
+          <CadenceMark size={30} />
+          <span className="pl-cad-v">
+            <b>{s.pace}</b> pas/min
+          </span>
+          <span className="pl-cad-m">
+            {target !== null ? `cible ${Math.round(target)}` : musicCadence !== null ? `musique ${musicCadence}` : 'musique —'}
+          </span>
+          <span className="pl-cad-r">{fmtAllure(s.pace)} /km</span>
+        </div>
+        {live && <small className="pl-swipe">Glisse sur la pochette pour changer de titre</small>}
+
+        {top}
+        <div className="pl-spacer" />
         {!ready && <p className="pl-hint">Chargement…</p>}
         {ready && !live && !starting && s.events.length === 0 && <p className="pl-hint">Appuie sur lecture pour démarrer la course</p>}
       </div>

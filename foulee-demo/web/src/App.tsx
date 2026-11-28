@@ -15,6 +15,7 @@ import { Summary } from './ui/home/Summary';
 import { loadCoachPrefs, NO_COACH, saveCoachPrefs, type CoachPrefs } from './ui/home/logic';
 import './ui/foulee.css';
 import './ui/home/home.css';
+import './ui/natif.css';
 
 type Screen =
   | { name: 'home' }

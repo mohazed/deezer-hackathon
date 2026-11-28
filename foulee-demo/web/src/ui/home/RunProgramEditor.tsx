@@ -16,22 +16,22 @@ interface Preset {
   sub: string;
   /** big typographic mark on the card */
   tag: string;
-  /** card colours (gradient from → to) */
+  /** flat cover colour (Deezer playlist tile) */
   from: string;
   to: string;
   program: RunProgram;
 }
 
 export const RUN_PRESETS: Preset[] = [
-  { id: 'footing', tag: '30′', from: '#3D8BFF', to: '#2EE6A6', name: 'Footing', sub: '30 min tranquille', program: { warmupSec: 0, warmupSpeedKmh: kmh(400), cooldownSec: 0, cooldownSpeedKmh: kmh(420), groups: [g(1, { effortSec: 1800, effortSpeedKmh: kmh(360) })] } },
-  { id: 'fractionne', tag: '10×1′', from: '#FF4FA3', to: '#FF8A3D', name: 'Fractionné', sub: '10 × 1 min vite', program: { warmupSec: 600, warmupSpeedKmh: kmh(400), cooldownSec: 300, cooldownSpeedKmh: kmh(420), groups: [g(1, { repeats: 10, effortSec: 60, effortSpeedKmh: kmh(255), recoverySec: 60 })] } },
-  { id: 'pyramide', tag: '1-2-3', from: '#FF8A3D', to: '#FFD23F', name: 'Pyramide', sub: '1-2-3-2-1 min', program: { warmupSec: 600, warmupSpeedKmh: kmh(400), cooldownSec: 300, cooldownSpeedKmh: kmh(420), groups: [
+  { id: 'footing', tag: '30′', from: '#0E9F74', to: '#0E9F74', name: 'Footing', sub: '30 min tranquille', program: { warmupSec: 0, warmupSpeedKmh: kmh(400), cooldownSec: 0, cooldownSpeedKmh: kmh(420), groups: [g(1, { effortSec: 1800, effortSpeedKmh: kmh(360) })] } },
+  { id: 'fractionne', tag: '10×1′', from: '#A238FF', to: '#A238FF', name: 'Fractionné', sub: '10 × 1 min vite', program: { warmupSec: 600, warmupSpeedKmh: kmh(400), cooldownSec: 300, cooldownSpeedKmh: kmh(420), groups: [g(1, { repeats: 10, effortSec: 60, effortSpeedKmh: kmh(255), recoverySec: 60 })] } },
+  { id: 'pyramide', tag: '1-2-3', from: '#2F6BDF', to: '#2F6BDF', name: 'Pyramide', sub: '1-2-3-2-1 min', program: { warmupSec: 600, warmupSpeedKmh: kmh(400), cooldownSec: 300, cooldownSpeedKmh: kmh(420), groups: [
     g(1, { effortSec: 60, effortSpeedKmh: kmh(255), recoverySec: 60 }), g(2, { effortSec: 120, effortSpeedKmh: kmh(265), recoverySec: 60 }), g(3, { effortSec: 180, effortSpeedKmh: kmh(275), recoverySec: 90 }),
     g(4, { effortSec: 120, effortSpeedKmh: kmh(265), recoverySec: 60 }), g(5, { effortSec: 60, effortSpeedKmh: kmh(255), recoverySec: 0 }),
   ] } },
-  { id: '10k', tag: '10K', from: '#A238FF', to: '#FF4FA3', name: '10 km', sub: 'objectif 50 min', program: { warmupSec: 0, warmupSpeedKmh: kmh(400), cooldownSec: 0, cooldownSpeedKmh: kmh(420), groups: [g(1, { effortUnit: 'distance', effortKm: 10, effortSec: 3000, effortSpeedKmh: kmh(300) })] } },
-  { id: 'seuil', tag: '3×8′', from: '#2EE6A6', to: '#3D8BFF', name: 'Seuil', sub: '3 × 8 min soutenu', program: { warmupSec: 900, warmupSpeedKmh: kmh(400), cooldownSec: 600, cooldownSpeedKmh: kmh(420), groups: [g(1, { repeats: 3, effortSec: 480, effortSpeedKmh: kmh(290), recoverySec: 120 })] } },
-  { id: 'longue', tag: '1h15', from: '#FFD23F', to: '#2EE6A6', name: 'Sortie longue', sub: '1 h 15 en endurance', program: { warmupSec: 0, warmupSpeedKmh: kmh(400), cooldownSec: 0, cooldownSpeedKmh: kmh(420), groups: [g(1, { effortSec: 4500, effortSpeedKmh: kmh(380) })] } },
+  { id: '10k', tag: '10K', from: '#F2752B', to: '#F2752B', name: '10 km', sub: 'objectif 50 min', program: { warmupSec: 0, warmupSpeedKmh: kmh(400), cooldownSec: 0, cooldownSpeedKmh: kmh(420), groups: [g(1, { effortUnit: 'distance', effortKm: 10, effortSec: 3000, effortSpeedKmh: kmh(300) })] } },
+  { id: 'seuil', tag: '3×8′', from: '#E8418C', to: '#E8418C', name: 'Seuil', sub: '3 × 8 min soutenu', program: { warmupSec: 900, warmupSpeedKmh: kmh(400), cooldownSec: 600, cooldownSpeedKmh: kmh(420), groups: [g(1, { repeats: 3, effortSec: 480, effortSpeedKmh: kmh(290), recoverySec: 120 })] } },
+  { id: 'longue', tag: '1h15', from: '#D9A300', to: '#D9A300', name: 'Sortie longue', sub: '1 h 15 en endurance', program: { warmupSec: 0, warmupSpeedKmh: kmh(400), cooldownSec: 0, cooldownSpeedKmh: kmh(420), groups: [g(1, { effortSec: 4500, effortSpeedKmh: kmh(380) })] } },
 ];
 
 // ------------------------------------------------------------------ formatting
@@ -49,11 +49,6 @@ const fmtPace = (kmh?: number) => {
 };
 const fmtKm = (km: number) => `${km.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km`;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-/** Mix two #rrggbb colours (t = 0 → a, 1 → b). */
-const mix = (a: string, b: string, t: number) => {
-  const c = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
-  return `rgb(${[0, 1, 2].map((i) => Math.round(c(a, i) + (c(b, i) - c(a, i)) * t)).join(',')})`;
-};
 const snap = (v: number, step: number) => Math.round(v / step) * step;
 
 function groupSummary(gr: RunIntervalGroup): string {
@@ -150,13 +145,14 @@ export function RunProgramEditor({ value, onChange }: { value: RunProgram; onCha
             role="radio"
             aria-checked={preset === p.id}
             className="rp-preset"
-            style={{ background: `linear-gradient(140deg, ${p.from}, ${p.to})` }}
             onClick={() => {
               onChange(structuredClone(p.program));
               setSel(p.program.groups[0].id);
             }}
           >
-            <em className="tnum">{p.tag}</em>
+            <span className="rp-preset-c" style={{ background: p.from }}>
+              <em className="tnum">{p.tag}</em>
+            </span>
             <b>{p.name}</b>
             <span>{p.sub}</span>
           </button>
@@ -174,8 +170,8 @@ export function RunProgramEditor({ value, onChange }: { value: RunProgram; onCha
             const sec = ph.unit === 'time' ? ph.amount : (3600 * ph.amount) / (ph.speedKmh || 10);
             const owner: Sel = ph.kind === 'warmup' ? 'warmup' : ph.kind === 'cooldown' ? 'cooldown' : groups[(ph.round?.group ?? 1) - 1].id;
             const h = ph.kind === 'recovery' ? 18 : clamp(((ph.speedKmh ?? 8) - 6) / 10, 0.22, 1) * 100;
-            const hot = clamp(((ph.speedKmh ?? 10) - 10) / 5, 0, 1); // 6:00 /km → violet, 4:00 /km → pink
-            const color = ph.kind === 'effort' ? mix('#A238FF', '#FF4FA3', hot) : ph.kind === 'recovery' ? '#2EE6A6' : '#3D8BFF';
+            // Deezer purple for the efforts (height = pace), greys for the easy parts
+            const color = ph.kind === 'effort' ? '#A238FF' : ph.kind === 'recovery' ? '#4A4458' : '#7A7289';
             return (
               <button
                 key={i}

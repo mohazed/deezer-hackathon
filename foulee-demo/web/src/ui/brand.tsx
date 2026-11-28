@@ -14,7 +14,22 @@ const GRID = ['.PPP.', 'P....', 'P....', 'P....', '.PPW.'];
 const STRIP = ['#A238FF', '#FF4FA3', '#3D8BFF', '#2EE6A6', '#FF8A3D', '#FFD23F'];
 
 /** App icon: the step grid in a rounded dark tile. `animated`: the playhead walks the C. */
-export function CadenceMark({ size = 32, animated = false, tile = true }: { size?: number; animated?: boolean; tile?: boolean }) {
+export function CadenceMark({
+  size = 32,
+  animated = false,
+  tile = true,
+  on = P,
+  off = '#2A2535',
+  head = W,
+}: {
+  size?: number;
+  animated?: boolean;
+  tile?: boolean;
+  /** cell colours, for the mark on a coloured field (e.g. white steps on Deezer purple) */
+  on?: string;
+  off?: string;
+  head?: string;
+}) {
   const cell = 20;
   const pad = 14;
   const box = pad * 2 + cell * 5;
@@ -35,7 +50,7 @@ export function CadenceMark({ size = 32, animated = false, tile = true }: { size
             cx={pad + k * cell + cell / 2}
             cy={pad + r * cell + cell / 2}
             r={cell * 0.36}
-            fill={c === 'P' ? P : c === 'W' ? W : '#2A2535'}
+            fill={c === 'P' ? on : c === 'W' ? head : off}
             className={c === 'W' ? 'cad-head' : c === 'P' ? 'cad-on' : undefined}
           />
         )),

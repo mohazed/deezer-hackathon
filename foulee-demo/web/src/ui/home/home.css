@@ -359,51 +359,7 @@
 .rp-link.danger { color: #ff8a8a; }
 @media (prefers-reduced-motion: reduce) { .rp-panel { animation: none; } .rp-pad i { transition: none; } }
 
-/* ================= Home playlists: Daily / Flow tiles and the playlist page ================= */
-.dz-daily-i { flex: none; width: 120px; display: flex; flex-direction: column; gap: 6px; text-align: left; color: inherit; transition: transform .1s ease-out; }
-.dz-daily-i:active { transform: scale(.97); }
-.dz-daily-i > b { font-size: 13px; font-weight: 800; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dz-daily-i > small { font-size: 12px; color: var(--dz-mute); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.dz-daily-i:focus-visible, .dz-genre:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 10px; }
-
-.pl { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); gap: 18px; }
-.pl .en-top { padding-top: 4px; }
-.pl-hero { display: grid; gap: 16px; justify-items: center; text-align: center; padding: 20px 12px 18px; border-radius: 18px;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--pl-c, #A238FF) 55%, transparent), transparent 90%); }
-.pl-cover { position: relative; width: 196px; height: 196px; border-radius: 10px; overflow: hidden; display: flex; align-items: flex-end; padding: 14px; box-shadow: 0 16px 40px rgba(0,0,0,.5); }
-.pl-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.pl-cover:has(img)::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.6), transparent 55%); }
-.pl-cover span { position: relative; z-index: 1; font-family: var(--display, 'Space Grotesk'), sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -.02em; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
-.pl-meta { display: grid; gap: 6px; justify-items: center; min-width: 0; }
-.pl-kind { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--dz-mute); }
-.pl-meta h1 { font-family: var(--display, 'Space Grotesk'), sans-serif; font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
-.pl-meta p { margin: 0; font-size: 14px; line-height: 1.4; color: #D8D2E3; max-width: 320px; }
-.pl-count { font-size: 12px; color: var(--dz-mute); font-weight: 600; }
-.pl-actions { display: flex; gap: 10px; align-items: stretch; }
-.pl-run { flex: 1; min-width: 0; }
-.pl-gym { flex: none; display: flex; align-items: center; gap: 6px; padding: 0 18px; border-radius: 999px; border: 1.5px solid var(--dz-line2); font-weight: 800; font-size: 15px; color: #fff; transition: transform .1s ease-out; }
-.pl-gym svg { width: 20px; height: 20px; }
-.pl-gym:active { transform: scale(.97); }
-.pl-note { margin: -6px 0 0; font-size: 12px; color: var(--dz-mute); text-align: center; line-height: 1.4; }
-.pl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.pl-row { width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 4px; border-radius: 10px; text-align: left; color: inherit; }
-.pl-row:active { background: var(--dz-s1); }
-.pl-row.on { background: var(--dz-s1); }
-.pl-row.on .en-pl-m b { color: var(--c-mint, #2EE6A6); }
-.pl-n { width: 18px; flex: none; font-size: 12px; color: var(--dz-mute); text-align: right; font-variant-numeric: tabular-nums; }
-.pl-thumb { position: relative; width: 44px; height: 44px; flex: none; border-radius: 4px; overflow: hidden; background: var(--dz-line2); }
-.pl-thumb img, .pl-thumb > i { width: 100%; height: 100%; object-fit: cover; display: block; }
-.pl-play { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.35); color: #fff; opacity: 0; transition: opacity .15s; }
-.pl-row:hover .pl-play, .pl-row.on .pl-play { opacity: 1; }
-.pl-eq { display: flex; align-items: flex-end; gap: 2px; height: 14px; }
-.pl-eq i { width: 3px; background: var(--c-mint, #2EE6A6); border-radius: 1px; animation: pl-eq .8s ease-in-out infinite; }
-.pl-eq i:nth-child(2) { animation-delay: -.3s; }
-.pl-eq i:nth-child(3) { animation-delay: -.55s; }
-@keyframes pl-eq { 0%, 100% { height: 4px; } 50% { height: 14px; } }
-.pl-bpm { flex: none; display: grid; justify-items: end; gap: 1px; }
-.pl-bpm b { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.pl-bpm span { font-size: 11px; color: var(--dz-mute); }
-@media (prefers-reduced-motion: reduce) { .pl-eq i { animation: none; height: 10px; } }
+/* Home playlists and the playlist page: see ui/natif.css (.dz-shelf, .dzc, .pls-*) */
 
 /* entry: chosen mix instead of the music chat */
 .en-mix { display: flex; align-items: center; gap: 12px; background: var(--dz-s2); border-radius: 14px; padding: 12px; }
