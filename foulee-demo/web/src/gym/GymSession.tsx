@@ -140,6 +140,7 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
   const runEffects = useCallback((effects: GymEffect[]) => {
     const a = audioRef.current;
     if (!a) return;
+    a.setProgress(stateRef.current.completedSets / Math.max(1, totalSets(program)));
     for (const e of effects) {
       if (e.type === 'beep') {
         if (!noCoach || e.long || stateRef.current.lastBeepSec <= 3) a.beep(e.long);
@@ -159,7 +160,7 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
     if ('mediaSession' in navigator) {
       navigator.mediaSession.playbackState = stateRef.current.phase === 'paused' ? 'paused' : 'playing';
     }
-  }, [noCoach]);
+  }, [noCoach, program]);
 
   const dispatch = useCallback(
     (action: GymAction) => {

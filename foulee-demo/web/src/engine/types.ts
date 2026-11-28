@@ -104,4 +104,7 @@ export interface Engine {
   addLines?(lines: { key: string; text: string; role: 'coach' | 'artist'; buffer: AudioBuffer }[]): void;
   /** Play a script line on the next downbeat (e.g. `km_3`). False when it is not rendered. */
   cue?(key: string): boolean;
+  // --- Revision 4: track length follows the session
+  /** Where the session is (0..1) and whether this is an effort (true), a recovery (false) or neither (null). */
+  setSessionContext?(c: { progress?: number | null; effort?: boolean | null }): void;
 }

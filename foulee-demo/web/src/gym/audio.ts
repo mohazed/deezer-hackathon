@@ -189,6 +189,12 @@ export class GymAudio {
     if (next && next.id !== id) this.crossfadeTo(next, this.mode);
   }
 
+  /** 0..1 through the session (sets done / total), for track lengths. */
+  private progress: number | null = null;
+  setProgress(p: number | null): void {
+    this.progress = p == null ? null : Math.max(0, Math.min(1, p));
+  }
+
   private pick(mode: 'set' | 'rest', avoidId?: number): Track | null {
     if (mode === 'set') {
       const r = pickNext(this.setPool, this.setCursor, avoidId);
@@ -206,7 +212,9 @@ export class GymAudio {
     this.active = 1 - this.active;
     const inc = this.decks[this.active];
     inc.track = track;
-    inc.loop = chooseLoop(track, track.duration, targetLength(track));
+    // loops: a banger plays longer during a set and near the end, rest tracks stay medium, with jitter
+    const target = targetLength(track, { phase: mode === 'set' ? 'effort' : 'recup', progress: this.progress, rand: Math.random });
+    inc.loop = chooseLoop(track, track.duration, target);
     inc.loopsLeft = inc.loop?.repeats ?? 0;
     this.deckMode = mode;
     const start = startOffset(track, mode);

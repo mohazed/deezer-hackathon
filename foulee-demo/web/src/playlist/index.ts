@@ -8,6 +8,17 @@ import type { FouleeTrack } from '../deezer/types';
 
 export { buildPlaylist, buildPlaylistSync, cadenceOf, scoreTrack, CADENCE_BINS, MIN_TRACKS } from './build';
 export {
+  dailyMixes,
+  flowMix,
+  mixPool,
+  mixName,
+  mixDuration,
+  fmtMixDuration,
+  paceHint,
+  dayKey,
+  type Mix,
+} from './mixes';
+export {
   calibrateStride,
   goalPaceMinPerKm,
   goalSpeedMps,

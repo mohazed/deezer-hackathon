@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Track } from '../../engine';
 import type { Coach, GymProgram, MusicPrefs, RunProgram, SessionConfig } from '../../session/types';
 import { DEFAULT_RUN_PROGRAM, validRunProgram } from '../../session/runProgram';
-import { MUSIC_OPTIONS, buildPlaylistSync, loadCatalog, parseMusicPrompt } from '../../playlist';
+import { MUSIC_OPTIONS, buildPlaylistSync, fmtMixDuration, loadCatalog, mixDuration, mixName, mixPool, parseMusicPrompt, type Mix } from '../../playlist';
 import { DEFAULT_COACH_ID, closestCoach, coachLinesAvailable, loadCoaches, prepareCoach } from '../../coach';
 import { GymSetup, primeGymAudio } from '../../gym';
 import {
@@ -45,6 +45,8 @@ export interface EntryDraft {
   /** Tracks added by hand (Deezer search) or from an imported Deezer playlist, put first in the pool. */
   extra?: Track[];
   imported?: ImportedInfo | null;
+  /** Daily / Flow mix chosen on the home: the session plays exactly these tracks (plus cadence fills). */
+  mix?: Mix | null;
 }
 
 export const DEFAULT_DRAFT: EntryDraft = {
@@ -55,6 +57,7 @@ export const DEFAULT_DRAFT: EntryDraft = {
   gym: { style: 'muscu', exercises: 4, setsPerExercise: 4, restBetweenSetsSec: 90, restBetweenExercisesSec: 180 },
   extra: [],
   imported: null,
+  mix: null,
 };
 
 const EXAMPLES = ['R&B hip-hop années 2000', 'Rap US qui motive', 'Classiques 90s pour me détendre'];
@@ -162,7 +165,7 @@ export function WorkoutSetup({
       </div>
 
       <div className="en-cta">
-        <button className="en-go" onClick={onContinue} disabled={mode === 'run' && !validRunProgram(runProgram)}>Choisir la musique</button>
+        <button className="en-go" onClick={onContinue} disabled={mode === 'run' && !validRunProgram(runProgram)}>{draft.mix ? 'Choisir le coach' : 'Choisir la musique'}</button>
       </div>
     </div>
   );
@@ -204,7 +207,11 @@ export function Entry({
   const [chat, setChat] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
   const [catalog, setCatalog] = useState<Track[] | null>(null);
-  const pool = useMemo(() => mergePool(extra, catalog ? buildPlaylistSync(prefs, catalog) : []), [extra, prefs, catalog]);
+  const mix = draft.mix ?? null;
+  const pool = useMemo(
+    () => (mix ? mixPool(mix.tracks, catalog ?? []) : mergePool(extra, catalog ? buildPlaylistSync(prefs, catalog) : [])),
+    [mix, extra, prefs, catalog],
+  );
   const [taste] = useState(loadTaste);
   const tasteN = Object.keys(taste.likes).length + Object.keys(taste.skips).length;
   const favArtists = likedArtists(taste);
@@ -351,7 +358,7 @@ export function Entry({
       tracks,
       voiceUrl,
       coachName: noCoach ? 'Sans coach' : custom && generated ? 'Mon coach' : (voiceCoach?.name ?? 'Coach'),
-      playlistName: draft.imported?.name ?? playlistName(prefs, labels),
+      playlistName: mix ? mixName(mix) : (draft.imported?.name ?? playlistName(prefs, labels)),
     });
   };
 
@@ -367,88 +374,117 @@ export function Entry({
         </button>
       </header>
 
-      <h1 className="en-title">Quelle musique pour ta playlist ?</h1>
+      <h1 className="en-title">{mix ? 'Ta playlist' : 'Quelle musique pour ta playlist ?'}</h1>
 
-      <section className="en-music" aria-label="Musique">
-        <div className="en-bot">
-          {reply && (
-            <>
-              <div className="en-bubble me">{reply.q}</div>
-              <div className="en-bubble bot">{reply.a}</div>
-            </>
-          )}
-          <form
-            className="en-ask"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void ask(chat);
-            }}
-          >
-            <input value={chat} onChange={(e) => setChat(e.target.value)} placeholder="ex. R&B hip-hop années 2000" aria-label="Dis-moi ce que tu veux écouter" />
-            <button className="en-send" disabled={chatBusy || !chat.trim()}>
-              {chatBusy ? '…' : 'Envoyer'}
-            </button>
-          </form>
-          {!reply && (
-            <div className="en-examples">
-              {EXAMPLES.map((x) => (
-                <button key={x} onClick={() => void ask(x)}>
-                  {x}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        <Chips title="Genres" opts={options.genres} value={prefs.genres} onChange={(genres) => set({ prefs: { ...prefs, genres } })} />
-        <Chips title="Époques" opts={options.eras} value={prefs.eras} onChange={(eras) => set({ prefs: { ...prefs, eras } })} />
-        <Chips title="Ambiance" opts={options.moods} value={prefs.moods} onChange={(moods) => set({ prefs: { ...prefs, moods } })} />
-        <details className="en-music-details">
-          <summary>Importer des titres ou voir la playlist · {catalog === null ? '…' : `${pool.length} titres`}</summary>
-          <DeezerImport
-            extra={extra}
-            imported={draft.imported ?? null}
-            onAdd={(ts) => onDraft({ ...draftRef.current, extra: mergePool(draftRef.current.extra ?? [], ts) })}
-            onImported={(info, ts) =>
-              onDraft({ ...draftRef.current, imported: info, extra: mergePool(ts, draftRef.current.extra ?? []) })
-            }
-          />
-          <div className="en-pl">
-            <div className="en-pl-h">
-              <b>{draft.imported ? draft.imported.name : playlistName(prefs, labels)}</b>
-              <span>{pool.length} morceaux</span>
-            </div>
-            <p className="en-adapt">
-              <span className="en-adapt-b">Adaptative</span>
+      {mix ? (
+        <section className="en-music" aria-label="Musique">
+          <div className="en-mix">
+            <span className="en-mix-c" style={{ background: mix.color }}>
+              {mix.cover && <img src={mix.cover} alt="" />}
+            </span>
+            <span className="en-mix-m">
+              <b>{mixName(mix)}</b>
               <span>
-                Générée pour toi : elle se cale sur ton allure en direct
-                {tasteN ? `, et apprend de tes ${tasteN} vote${tasteN > 1 ? 's' : ''}${favArtists.length ? ` (plus ${deList(favArtists, ', ')})` : ''}` : ', et apprend de tes J\'aime / Moins de ça'}.
+                {mix.tracks.length} titres · {fmtMixDuration(mixDuration(mix.tracks))} · {mix.artists}
               </span>
-            </p>
-            <ul>
-              {pool.slice(0, 8).map((t) => (
-                <li key={t.id}>
-                  {t.cover ? <img src={t.cover} alt="" /> : <i />}
-                  <span className="en-pl-m">
-                    <b>{t.title}</b>
-                    <span>{t.artist}</span>
-                  </span>
-                  {extra.some((x) => x.id === t.id) ? (
-                    <span className="en-pl-x">Deezer</span>
-                  ) : (
-                    <span className="en-pl-b">{Math.round(t.bpm)} BPM</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-            {extra.length > 0 && (
-              <button className="en-mini" onClick={() => onDraft({ ...draftRef.current, extra: [], imported: null })}>
-                Retirer les titres ajoutés
-              </button>
-            )}
-            {catalog === null && <p className="en-muted">Chargement du catalogue…</p>}
+            </span>
+            <button className="en-mini" onClick={() => set({ mix: null })}>
+              Changer
+            </button>
           </div>
-        </details>
-      </section>
+          <p className="en-adapt">
+            <span className="en-adapt-b">Adaptative</span>
+            <span>
+              Cadence pioche dans ce mix le titre au BPM de ta foulée
+              {pool.length > mix.tracks.length
+                ? ` (+${pool.length - mix.tracks.length} titre${pool.length - mix.tracks.length > 1 ? 's' : ''} du même genre pour couvrir toutes les allures)`
+                : ''}
+              .
+            </span>
+          </p>
+        </section>
+      ) : (
+        <section className="en-music" aria-label="Musique">
+          <div className="en-bot">
+            {reply && (
+              <>
+                <div className="en-bubble me">{reply.q}</div>
+                <div className="en-bubble bot">{reply.a}</div>
+              </>
+            )}
+            <form
+              className="en-ask"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void ask(chat);
+              }}
+            >
+              <input value={chat} onChange={(e) => setChat(e.target.value)} placeholder="ex. R&B hip-hop années 2000" aria-label="Dis-moi ce que tu veux écouter" />
+              <button className="en-send" disabled={chatBusy || !chat.trim()}>
+                {chatBusy ? '…' : 'Envoyer'}
+              </button>
+            </form>
+            {!reply && (
+              <div className="en-examples">
+                {EXAMPLES.map((x) => (
+                  <button key={x} onClick={() => void ask(x)}>
+                    {x}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <Chips title="Genres" opts={options.genres} value={prefs.genres} onChange={(genres) => set({ prefs: { ...prefs, genres } })} />
+          <Chips title="Époques" opts={options.eras} value={prefs.eras} onChange={(eras) => set({ prefs: { ...prefs, eras } })} />
+          <Chips title="Ambiance" opts={options.moods} value={prefs.moods} onChange={(moods) => set({ prefs: { ...prefs, moods } })} />
+          <details className="en-music-details">
+            <summary>Importer des titres ou voir la playlist · {catalog === null ? '…' : `${pool.length} titres`}</summary>
+            <DeezerImport
+              extra={extra}
+              imported={draft.imported ?? null}
+              onAdd={(ts) => onDraft({ ...draftRef.current, extra: mergePool(draftRef.current.extra ?? [], ts) })}
+              onImported={(info, ts) =>
+                onDraft({ ...draftRef.current, imported: info, extra: mergePool(ts, draftRef.current.extra ?? []) })
+              }
+            />
+            <div className="en-pl">
+              <div className="en-pl-h">
+                <b>{draft.imported ? draft.imported.name : playlistName(prefs, labels)}</b>
+                <span>{pool.length} morceaux</span>
+              </div>
+              <p className="en-adapt">
+                <span className="en-adapt-b">Adaptative</span>
+                <span>
+                  Générée pour toi : elle se cale sur ton allure en direct
+                  {tasteN ? `, et apprend de tes ${tasteN} vote${tasteN > 1 ? 's' : ''}${favArtists.length ? ` (plus ${deList(favArtists, ', ')})` : ''}` : ', et apprend de tes J\'aime / Moins de ça'}.
+                </span>
+              </p>
+              <ul>
+                {pool.slice(0, 8).map((t) => (
+                  <li key={t.id}>
+                    {t.cover ? <img src={t.cover} alt="" /> : <i />}
+                    <span className="en-pl-m">
+                      <b>{t.title}</b>
+                      <span>{t.artist}</span>
+                    </span>
+                    {extra.some((x) => x.id === t.id) ? (
+                      <span className="en-pl-x">Deezer</span>
+                    ) : (
+                      <span className="en-pl-b">{Math.round(t.bpm)} BPM</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {extra.length > 0 && (
+                <button className="en-mini" onClick={() => onDraft({ ...draftRef.current, extra: [], imported: null })}>
+                  Retirer les titres ajoutés
+                </button>
+              )}
+              {catalog === null && <p className="en-muted">Chargement du catalogue…</p>}
+            </div>
+          </details>
+        </section>
+      )}
 
       <h2 className="en-title en-coach-title">Qui te coache aujourd'hui ?</h2>
 

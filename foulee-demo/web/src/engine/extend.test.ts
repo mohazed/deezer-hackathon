@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseLoop, extendTrack, targetLength, toBufferTime } from './extend';
+import { baseLength, chooseLoop, extendTrack, hypeScore, targetLength, toBufferTime, MAX_LENGTH, MIN_LENGTH } from './extend';
 import type { Track } from './types';
 
 // 30 s preview at 120 BPM: a beat every 0.5 s, a bar (downbeat) every 2 s
@@ -32,10 +32,70 @@ describe('extended mix', () => {
     expect(toBufferTime(58, lp)).toBeCloseTo(26); // tail
   });
 
-  it('gives tracks different lengths between 40 s and 1 min 30', () => {
-    const lens = new Set(Array.from({ length: 30 }, (_, i) => targetLength({ id: 1000 + i * 7919, energy: 0.5 })));
-    expect(lens.size).toBeGreaterThan(3);
-    for (const l of lens) expect(l >= 40 && l <= 90).toBe(true);
+  it('gives tracks different lengths within bounds', () => {
+    const lens = new Set(Array.from({ length: 30 }, (_, i) => targetLength({ id: 1000 + i * 7919, energy: 0.3 + (i % 7) * 0.1 })));
+    expect(lens.size).toBeGreaterThan(8);
+    for (const l of lens) expect(l >= MIN_LENGTH && l <= MAX_LENGTH).toBe(true);
+  });
+
+  it('is deterministic per track without a rand', () => {
+    expect(targetLength({ id: 42, energy: 0.8 })).toBe(targetLength({ id: 42, energy: 0.8 }));
+  });
+
+  const mid = () => 0.5; // no jitter
+  it('length follows the hype: bangers long, mid tracks medium, weak tracks short', () => {
+    const banger = targetLength({ id: 1, energy: 0.95, hookStart: 8, moods: ['energie'] }, { rand: mid });
+    const midT = targetLength({ id: 2, energy: 0.6 }, { rand: mid });
+    const weak = targetLength({ id: 3, energy: 0.2, calm: true }, { rand: mid });
+    expect(banger).toBeGreaterThanOrEqual(75);
+    expect(banger).toBeLessThanOrEqual(110);
+    expect(midT).toBeGreaterThanOrEqual(50);
+    expect(midT).toBeLessThanOrEqual(70);
+    expect(weak).toBeGreaterThanOrEqual(35);
+    expect(weak).toBeLessThanOrEqual(45);
+    expect(baseLength(0)).toBe(35);
+    expect(baseLength(1)).toBe(110);
+    expect(hypeScore({ energy: 0.5, calm: true })).toBeLessThan(hypeScore({ energy: 0.5, hookStart: 9, moods: ['motivation'] }));
+  });
+
+  it('efforts keep hype tracks longer and cut weak ones', () => {
+    const hype = { id: 5, energy: 0.85 };
+    const weak = { id: 6, energy: 0.3 };
+    expect(targetLength(hype, { phase: 'effort', rand: mid })).toBeGreaterThan(targetLength(hype, { rand: mid }));
+    expect(targetLength(weak, { phase: 'effort', rand: mid })).toBeLessThan(targetLength(weak, { rand: mid }));
+  });
+
+  it('recovery gives calmer medium lengths', () => {
+    const banger = targetLength({ id: 7, energy: 1 }, { phase: 'recup', rand: mid });
+    const weak = targetLength({ id: 8, energy: 0.1 }, { phase: 'recup', rand: mid });
+    expect(banger).toBeLessThanOrEqual(70);
+    expect(weak).toBeGreaterThanOrEqual(40);
+    expect(banger).toBeGreaterThan(weak);
+  });
+
+  it('the strongest tracks play longer near the end of the session', () => {
+    const t = { id: 9, energy: 0.9 };
+    expect(targetLength(t, { progress: 1, rand: mid })).toBeGreaterThan(targetLength(t, { progress: 0.2, rand: mid }));
+    const meh = { id: 10, energy: 0.5 };
+    expect(targetLength(meh, { progress: 1, rand: mid })).toBe(targetLength(meh, { progress: 0.2, rand: mid }));
+  });
+
+  it('jitter makes the same track vary (never periodic)', () => {
+    const t = { id: 11, energy: 0.7 };
+    const lo = targetLength(t, { rand: () => 0 });
+    const hi = targetLength(t, { rand: () => 0.999 });
+    expect(hi - lo).toBeGreaterThanOrEqual(10);
+  });
+
+  it('loops stay on downbeats for every target length', () => {
+    for (const target of [36, 45, 60, 80, 110]) {
+      const lp = chooseLoop(track, 30, target);
+      if (!lp) continue;
+      expect(downbeats).toContain(lp.start);
+      expect(downbeats).toContain(lp.end);
+      const { track: x } = extendTrack(track, 30, target);
+      expect(Math.abs(x.duration - target)).toBeLessThanOrEqual(8); // within half an 8-bar phrase
+    }
   });
 
   it('leaves short or irregular tracks alone', () => {

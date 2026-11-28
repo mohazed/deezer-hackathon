@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useEngine } from './ui/hooks';
 import { Lecteur } from './ui/Lecteur';
 import { Home } from './ui/home/Home';
+import { PlaylistScreen } from './ui/home/PlaylistScreen';
+import type { Mix } from './playlist';
 import { DEFAULT_DRAFT, Entry, WorkoutSetup, type EntryDraft, type Session } from './ui/home/Entry';
 import { CoachSettings } from './ui/home/CoachSettings';
 import { RunScreen, type SummaryData } from './ui/home/RunScreen';
@@ -16,6 +18,7 @@ import './ui/home/home.css';
 
 type Screen =
   | { name: 'home' }
+  | { name: 'playlist'; mix: Mix }
   | { name: 'entry' }
   | { name: 'music' }
   | { name: 'coaches' }
@@ -60,13 +63,29 @@ export default function App() {
     case 'home':
       return (
         <Home
-          onFoulee={() => setScreen({ name: 'entry' })}
-          onGenre={(prefs) => {
-            setDraft((d) => ({ ...d, prefs, reply: null }));
+          onFoulee={() => {
+            setDraft((d) => ({ ...d, mix: null }));
             setScreen({ name: 'entry' });
           }}
+          onMix={(mix) => setScreen({ name: 'playlist', mix })}
         />
       );
+    case 'playlist': {
+      // The session draws its tracks from this mix only (Entry: mixPool), the engine still picks by BPM in it.
+      const start = (mode: 'run' | 'gym') => {
+        const mix = screen.mix;
+        setDraft((d) => ({ ...d, mode, mix, prefs: mix.prefs, reply: null, extra: [], imported: null }));
+        setScreen({ name: 'entry' });
+      };
+      return (
+        <PlaylistScreen
+          mix={screen.mix}
+          onBack={() => setScreen({ name: 'home' })}
+          onRun={() => start('run')}
+          onGym={() => start('gym')}
+        />
+      );
+    }
     case 'entry':
       return (
         <WorkoutSetup

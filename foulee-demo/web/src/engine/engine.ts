@@ -29,7 +29,7 @@ import {
   type GridBeat,
 } from './timing';
 import type { Engine, EngineEvent, EngineState, Mode, Track, TransitionKind, VoiceLine } from './types';
-import { extendTrack, toBufferTime, type TrackLoop } from './extend';
+import { extendTrack, targetLength, toBufferTime, type LengthContext, type TrackLoop } from './extend';
 import { planWalkman, scheduleWalkman, type WalkmanConfig, type WalkmanDir } from './walkman';
 
 // ---------------------------------------------------------------- constants to tune
@@ -131,6 +131,8 @@ const MAX_EVENTS = 50;
 interface LoadedTrack {
   /** the track in "virtual" time (extended mix: beats/downbeats/duration include the loop repeats) */
   track: Track;
+  /** the track as analysed (30 s preview), before the extended mix */
+  base: Track;
   buffer: AudioBuffer;
   /** phrase repeated to make the track longer than its 30 s preview (null = played as is) */
   loop: TrackLoop | null;
@@ -182,11 +184,12 @@ interface PlannedTx {
 
 const wall = () => performance.now() / 1000;
 
-function prepTrack(d: DecodedTrack): LoadedTrack {
-  const { track, loop } = extendTrack(d.track, d.buffer.duration);
+function prepTrack(d: DecodedTrack, target?: number): LoadedTrack {
+  const { track, loop } = extendTrack(d.track, d.buffer.duration, target ?? targetLength(d.track));
   const realEnd = Math.min(d.track.duration || d.buffer.duration, d.buffer.duration);
   return {
     track,
+    base: d.track,
     buffer: d.buffer,
     loop,
     isDown: markDownbeats(track),
@@ -264,7 +267,7 @@ export class FouleeEngine implements Engine {
     voiceSource: 'voice' | 'fallback' | 'partial',
     opts: LoadEngineOptions = {},
   ) {
-    this.catalog = tracks.map(prepTrack);
+    this.catalog = tracks.map((d) => prepTrack(d));
     this.trackIds = opts.trackIds?.length ? [...opts.trackIds] : null;
     this.voiceUrl = opts.voiceUrl === null ? null : (opts.voiceUrl || 'voice.json');
     this.voiceLang = opts.voiceLang;
@@ -830,7 +833,30 @@ export class FouleeEngine implements Engine {
       this.catalog.map((l) => l.track),
       { targetPace, mode, recent: this.recent, excludeId, rand: Math.random },
     );
-    return this.catalog.find((l) => l.track === t) ?? this.catalog[0];
+    const lt = this.catalog.find((l) => l.track === t) ?? this.catalog[0];
+    return this.sized(lt, mode);
+  }
+
+  /** Session context for track lengths (Revision 4): set by the run screen from the programme. */
+  private session: { progress: number | null; effort: boolean | null } = { progress: null, effort: null };
+
+  setSessionContext(c: { progress?: number | null; effort?: boolean | null }): void {
+    this.session = { ...this.session, ...c };
+  }
+
+  /**
+   * The extended mix re-cut for this moment of the session: a banger plays longer in an effort or near
+   * the end, a recovery gets medium lengths, with some jitter (see targetLength).
+   */
+  private sized(lt: LoadedTrack, mode: Mode): LoadedTrack {
+    const effort = mode === 'sprint' || this.session.effort === true;
+    const recup = mode === 'recup' || this.session.effort === false;
+    const ctx: LengthContext = {
+      phase: effort ? 'effort' : recup ? 'recup' : 'steady',
+      progress: this.session.progress,
+      rand: Math.random,
+    };
+    return prepTrack({ track: lt.base, buffer: lt.buffer }, targetLength(lt.base, ctx));
   }
 
   private predictNext(): LoadedTrack | null {
@@ -1379,7 +1405,7 @@ export class FouleeEngine implements Engine {
   async addTracks(tracks: Track[]): Promise<void> {
     const fresh = await decodeTracks(tracks, new Set(this.catalog.map((l) => l.track.id)));
     if (!fresh.length) return;
-    this.catalog = [...this.catalog, ...fresh.map(prepTrack)];
+    this.catalog = [...this.catalog, ...fresh.map((d) => prepTrack(d))];
     if (this.trackIds) this.trackIds = this.catalog.map((l) => l.track.id);
     this.lockPool();
     this.pushEvent('start', `Playlist +${fresh.length} tracks (${this.catalog.length})`);
@@ -1536,7 +1562,7 @@ export class FouleeEngine implements Engine {
         const have = this.catalogSource === 'catalog' ? new Set(this.catalog.map((l) => l.track.id)) : new Set<number>();
         const real = await loadRealCatalog(have, this.trackIds);
         if (real && real.tracks.length) {
-          const added = real.tracks.map(prepTrack);
+          const added = real.tracks.map((d) => prepTrack(d));
           if (this.catalogSource === 'dev') this.catalog = added;
           else this.catalog = [...this.catalog, ...added];
           this.catalogSource = 'catalog';

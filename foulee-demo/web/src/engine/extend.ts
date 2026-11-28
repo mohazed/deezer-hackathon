@@ -1,7 +1,8 @@
 // Longer tracks from 30 s previews: an "extended mix" made by repeating a 4- or 8-bar phrase around the
 // hook, cut exactly on downbeats so the loop is seamless and stays on the beat grid. No audio is copied:
 // the run engine loops the AudioBufferSource (loopStart/loopEnd), the gym player jumps back one loop.
-// Each track gets its own length (40 s to 1 min 30) so the session doesn't feel like a 30 s carousel.
+// Each track gets its own length (≈ 35 s to 2 min) from its hype and the moment of the session (targetLength),
+// so the session doesn't feel like a 30 s carousel.
 //
 // "Virtual" time = time in the extended track (what the engine schedules against).
 // "Buffer" time  = time in the real preview file.
@@ -15,13 +16,69 @@ export interface TrackLoop {
   repeats: number;
 }
 
-/** Length the track should play for (s): varies per track, a bit longer for high-energy tracks. */
-export function targetLength(t: Pick<Track, 'id' | 'energy'>): number {
-  const steps = [40, 50, 60, 70, 80, 90];
-  const h = Math.abs(Math.imul(t.id | 0, 2654435761)) >>> 0;
-  const i = h % steps.length;
-  const boost = (t.energy ?? 0.5) >= 0.75 && i < steps.length - 1 ? 1 : 0;
-  return steps[i + boost];
+/** Where the session is when a track starts: shapes how long that track plays. */
+export interface LengthContext {
+  /** 'effort' = sprint / interval effort / gym set, 'recup' = recovery / warm-up / cool-down / gym rest */
+  phase?: 'effort' | 'recup' | 'steady';
+  /** 0..1 through the session (null/undefined = unknown, e.g. a free run) */
+  progress?: number | null;
+  /** jitter source; default: a per-track hash, so the same call gives the same length */
+  rand?: () => number;
+}
+
+type HypeFields = Pick<Track, 'energy'> & Partial<Pick<Track, 'hookStart' | 'moods' | 'calm'>>;
+
+/** 0..1 "hype" of a track: energy first, a clear hook and pump-up moods add, calm tracks lose. */
+export function hypeScore(t: HypeFields): number {
+  let h = t.energy ?? 0.5;
+  if ((t.hookStart ?? 0) > 0) h += 0.05;
+  const moods = t.moods ?? [];
+  if (moods.includes('energie') || moods.includes('motivation')) h += 0.05;
+  if (t.calm) h -= 0.15;
+  return Math.max(0, Math.min(1, h));
+}
+
+const lerp = (a: number, b: number, x: number) => a + (b - a) * Math.max(0, Math.min(1, x));
+
+/** Base length (s) from hype alone: weak 35–45 s, mid 50–70 s, bangers 75–110 s. */
+export function baseLength(hype: number): number {
+  if (hype < 0.45) return lerp(35, 45, hype / 0.45);
+  if (hype < 0.75) return lerp(50, 70, (hype - 0.45) / 0.3);
+  return lerp(75, 110, (hype - 0.75) / 0.25);
+}
+
+function hashRand(id: number): () => number {
+  let h = Math.abs(Math.imul(id | 0, 2654435761)) >>> 0;
+  return () => {
+    h = (Math.imul(h ^ (h >>> 15), 2246822519) + 0x9e3779b9) >>> 0;
+    return h / 4294967296;
+  };
+}
+
+/** Shortest and longest track the engine will make (s). */
+export const MIN_LENGTH = 32;
+export const MAX_LENGTH = 120;
+
+/**
+ * Length the track should play for (s). Depends on the music (hype), on the session (a banger stays longer
+ * during an effort and near the end, a recovery settles on calmer medium lengths) and on some jitter so the
+ * changes never feel periodic, like a TikTok feed.
+ */
+export function targetLength(t: Pick<Track, 'id' | 'energy'> & Partial<HypeFields>, ctx: LengthContext = {}): number {
+  const hype = hypeScore(t);
+  let len = baseLength(hype);
+  if (ctx.phase === 'effort') {
+    // keep the energy: hype tracks ride the whole effort, weak ones make way quickly
+    len *= hype >= 0.6 ? 1.15 : 0.85;
+  } else if (ctx.phase === 'recup') {
+    // calmer and medium: pull everything towards ~55 s, no 2-minute banger in a recovery
+    len = Math.min(70, 0.5 * len + 0.5 * 55);
+  }
+  const p = ctx.progress;
+  if (p != null && p >= 0.75 && hype >= 0.7 && ctx.phase !== 'recup') len *= 1 + 0.6 * (p - 0.75); // up to +15 % at the end
+  const r = (ctx.rand ?? hashRand(t.id))();
+  len *= 0.88 + 0.24 * r; // ±12 %
+  return Math.round(Math.max(MIN_LENGTH, Math.min(MAX_LENGTH, len)));
 }
 
 /** Pick the phrase to loop: 8 bars (else 4) starting at the hook's downbeat, ending ≥ 1 bar before the end. */
@@ -55,7 +112,7 @@ export function toBufferTime(v: number, lp: TrackLoop | null | undefined): numbe
 }
 
 /** The extended track (beats, downbeats, duration in virtual time) and its loop, or the track as is. */
-export function extendTrack(track: Track, bufferDur: number, target = targetLength(track)): { track: Track; loop: TrackLoop | null } {
+export function extendTrack(track: Track, bufferDur: number, target: number = targetLength(track)): { track: Track; loop: TrackLoop | null } {
   const lp = chooseLoop(track, bufferDur, target);
   if (!lp) return { track, loop: null };
   const L = lp.end - lp.start;

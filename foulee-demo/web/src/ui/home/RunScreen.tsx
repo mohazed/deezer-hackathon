@@ -69,10 +69,12 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
     if (!engine || !s.playing || !phase || appliedPhase.current === phaseIndex) return;
     appliedPhase.current = phaseIndex;
     const effort = phase.kind === 'effort';
+    // track lengths: bangers ride efforts and the end of the session, recoveries stay medium
+    engine.setSessionContext?.({ progress: phaseIndex / Math.max(1, phases.length - 1), effort });
     const changesMode = (engine.getState().mode === 'recup') === effort;
     engine.setRecup(!effort);
     if (!changesMode || session.voiceUrl === null) engine.signalRunPhase(effort);
-  }, [engine, s.playing, phase, phaseIndex, session.voiceUrl]);
+  }, [engine, s.playing, phase, phaseIndex, phases.length, session.voiceUrl]);
   const [played, setPlayed] = useState<number[]>([]);
   const [target, setTarget] = useState<{ cadence: number; strideM: number } | null>(null);
   const calibrating = !!goal && !target;
