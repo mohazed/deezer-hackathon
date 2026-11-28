@@ -121,7 +121,7 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
             <Icon.chevron />
           </button>
           <div className="pl-title">
-            <span>Foulée · Run</span>
+            <span>Cadence · Run</span>
             <b>{coachAvatar && <span aria-hidden="true">{coachAvatar} </span>}{coachName ?? subtitle ?? 'Course libre'}</b>
           </div>
           <button className="pl-icon" aria-label="Contrôles démo" aria-expanded={drawer} onClick={() => setDrawer((d) => !d)}>

@@ -328,9 +328,9 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
     const e = exerciseAt(s);
     const where = s.phase === 'done' ? PHASE_LABEL.done : `${PHASE_LABEL[s.phase]} · ${e.name} ${setLabel(e)}`;
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: track ? track.title : 'Foulée Muscu',
+      title: track ? track.title : 'Cadence Muscu',
       artist: track ? `${track.artist} · ${where}` : where,
-      album: 'Foulée · Deezer',
+      album: 'Cadence · Deezer',
       artwork: track?.cover ? [{ src: track.cover, sizes: '250x250', type: 'image/jpeg' }] : [],
     });
   }, [track, state.phase, state.exercise]);

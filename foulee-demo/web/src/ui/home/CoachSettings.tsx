@@ -105,7 +105,7 @@ export function CoachSettings({
           <IconBack />
         </button>
         <div className="cs-tt">
-          <span>Réglages › Foulée</span>
+          <span>Réglages › Cadence</span>
           <h1>Mes coachs</h1>
         </div>
       </header>

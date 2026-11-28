@@ -1,9 +1,10 @@
-// Fake Deezer home (design/FinalHome.dc.html): greeting, Foulée banner, Flow by genre, "Fait pour toi".
+// Fake Deezer home (design/FinalHome.dc.html): greeting, Cadence banner, Flow by genre, "Fait pour toi".
 import { useEffect, useState } from 'react';
 import type { Track } from '../../engine';
 import type { MusicPrefs } from '../../session/types';
 import { loadCatalog } from '../../playlist';
 import { IconExplore, IconHeart, IconHome, IconPlay, IconSearch } from './icons';
+import { CadenceLogo, SequencerStrip, TAGLINE } from '../brand';
 
 /** Flow genre tiles: tapping one opens the entry screen with these music prefs. */
 const FLOW_TILES: { label: string; color: string; prefs: Pick<MusicPrefs, 'genres' | 'eras'> }[] = [
@@ -35,16 +36,10 @@ export function Home({ onFoulee, onGenre }: { onFoulee: () => void; onGenre: (pr
       </header>
 
       <section className="dz-banner">
-        <svg className="dz-banner-rings" width="200" height="200" viewBox="0 0 220 220" aria-hidden="true">
-          <g fill="none" stroke="#fff" strokeWidth="3">
-            <circle cx="110" cy="110" r="40" />
-            <circle cx="110" cy="110" r="70" />
-            <circle cx="110" cy="110" r="100" />
-          </g>
-        </svg>
+        <SequencerStrip className="dz-banner-seq" cols={7} rows={3} head={3} />
         <span className="dz-new">Nouveau</span>
-        <span className="dz-banner-t">Foulée</span>
-        <span className="dz-banner-s">La musique suit tes pas. Ton coach te parle sur le temps.</span>
+        <CadenceLogo size={40} className="dz-banner-t" />
+        <span className="dz-banner-s">{TAGLINE} Ton coach et ton DJ, calés sur tes pas.</span>
         <div className="dz-banner-row">
           <button className="dz-start" onClick={onFoulee}>
             Commencer

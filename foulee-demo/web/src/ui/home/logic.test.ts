@@ -19,8 +19,8 @@ describe('home logic', () => {
     expect(fmtMinPerKm(4.999)).toBe('5:00');
   });
   it('names playlists', () => {
-    expect(playlistName({ genres: ['rnb'], eras: ['2000s'], moods: [] }, { rnb: 'R&B' })).toBe('Foulée · R&B · 2000s');
-    expect(playlistName({ genres: [], eras: [], moods: [] })).toBe('Foulée · Mix du moment');
+    expect(playlistName({ genres: ['rnb'], eras: ['2000s'], moods: [] }, { rnb: 'R&B' })).toBe('Cadence · R&B · 2000s');
+    expect(playlistName({ genres: [], eras: [], moods: [] })).toBe('Cadence · Mix du moment');
   });
   it('resolves voice files', () => {
     expect(resolveVoiceFile('/audio/coaches/zen/voice.json', 'audio/coaches/zen/welcome.mp3')).toBe('/audio/coaches/zen/welcome.mp3');

@@ -14,7 +14,12 @@ Mis à jour le 28 nov. 2026 (passe v3, lane D). Court et actionnable. Les comman
 - [ ] Téléphone : luminosité au max, mode Ne pas déranger, volume vérifié, écouteurs Bluetooth appairés (Play/Pause sur l'écouteur = GO en muscu).
 - [ ] `cd web && npx tsc -b && npx vitest run` passe avant la prise.
 
-## Musique : catalogue et durée
+## DA Cadence (nouveau nom)
+
+- L'appli s'appelle **Cadence** (« Ta musique suit ta foulée. » / « Le DJ qui court à ton rythme »). Logo : grille de séquenceur 5×5 qui dessine un C, tête de lecture blanche (`web/src/ui/brand.tsx`, `public/favicon.svg`).
+- Palette : #A238FF (violet Deezer), #0F0D13 (fond), #2A2535 (surfaces), #FFFFFF ; titres et chiffres en Space Grotesk Bold, texte en Figtree (proche de Deezer).
+- Le code et les dossiers gardent le nom technique `foulee` (pas de renommage de fichiers avant la démo).
+ et durée
 
 - Catalogue élargi depuis 14 playlists éditoriales Deezer (`pipeline/import_editorial.sh`), nouveau genre **Rap FR** (bouton, tuile d'accueil, chatbot). Les titres grossiers sont filtrés : le DJ lit les titres à voix haute.
 - **Plus de « TikTok »** : chaque extrait de 30 s devient une version longue (40 s à 1 min 30 selon le morceau) en rejouant 8 ou 4 mesures autour du refrain, calées sur les temps forts (`web/src/engine/extend.ts`, Run et muscu). Les vrais titres complets demandent le SDK Deezer (Premium + connexion), voir le kit dans `deezer-kit/`.

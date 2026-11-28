@@ -1,10 +1,10 @@
 /* Gym mode (lane 3). Deezer dark, mobile first. Selectors are prefixed .gym- / .gst- to stay out of other lanes' styles. */
 .gym-root {
-  --gym-bg: #121216;
-  --gym-surface: #1e1e24;
-  --gym-surface-2: #29282d;
+  --gym-bg: #0F0D13;
+  --gym-surface: #1B1722;
+  --gym-surface-2: #2A2535;
   --gym-fg: #ffffff;
-  --gym-muted: #a2a2ad;
+  --gym-muted: #A69EB6;
   --gym-accent: #a238ff;
   color: var(--gym-fg);
   font-family: Figtree, system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -46,7 +46,7 @@
 }
 .gym-seg-btn.on {
   background: #fff;
-  color: #121216;
+  color: #0F0D13;
   font-weight: 700;
 }
 .gym-stepper {
@@ -115,7 +115,7 @@
   background: #2a1f3d;
 }
 .gst-root.gst-p3 {
-  background: #121216;
+  background: #0F0D13;
 }
 .gst-root.gst-p4 {
   background: #a238ff;
@@ -148,7 +148,7 @@
   background: rgba(255, 255, 255, 0.4);
 }
 .gst-p4 .gst-bar.on {
-  background: #121216;
+  background: #0F0D13;
 }
 
 .gst-head {
@@ -266,7 +266,7 @@
 }
 .gst-btn.white {
   background: #fff;
-  color: #121216;
+  color: #0F0D13;
   font-size: 19px;
 }
 .gst-btn.small {
@@ -276,7 +276,7 @@
   font-variant-numeric: tabular-nums;
 }
 .gst-p4 .gst-btn.purple {
-  background: #121216;
+  background: #0F0D13;
 }
 .gst-round {
   width: 64px;
@@ -284,7 +284,7 @@
   flex: none;
   border-radius: 50%;
   border: 0;
-  background: rgba(18, 18, 22, 0.5);
+  background: rgba(15,13,19, 0.5);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -294,7 +294,7 @@
   background: var(--gym-surface-2);
 }
 .gst-p4 .gst-round {
-  background: #121216;
+  background: #0F0D13;
 }
 
 /* Page 1 · Exercice */
@@ -526,7 +526,7 @@
   transition: background-color 0.2s;
 }
 .gst-p4-cell.gone {
-  background: #121216;
+  background: #0F0D13;
 }
 .gst-p4-note {
   margin-top: 10px;
@@ -547,7 +547,7 @@
   width: 180px;
   height: 180px;
   border-radius: 50%;
-  background: #121216;
+  background: #0F0D13;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -760,7 +760,7 @@
 }
 .gym-chip.on {
   background: #fff;
-  color: #121216;
+  color: #0F0D13;
 }
 .gym-chip.saved {
   display: inline-flex;
@@ -1102,7 +1102,7 @@
 .gym-add {
   min-height: 48px;
   background: transparent;
-  border: 1.5px dashed #4a4950;
+  border: 1.5px dashed #4A4258;
   font-size: 15px;
 }
 .gym-danger {
@@ -1134,7 +1134,7 @@
   justify-content: space-between;
   gap: 12px;
   background: #fff;
-  color: #121216;
+  color: #0F0D13;
   border-radius: 12px;
   padding: 10px 14px;
   font-size: 14px;

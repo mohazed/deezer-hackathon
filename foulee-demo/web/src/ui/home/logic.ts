@@ -47,8 +47,8 @@ export function fmtMinPerKm(minPerKm: number): string {
 /** Human playlist name from the music prefs, e.g. "Foulée · R&B · 2000s". */
 export function playlistName(prefs: MusicPrefs, labels: Record<string, string> = {}): string {
   const parts = [...prefs.genres, ...prefs.eras, ...prefs.moods].map((id) => labels[id] ?? id);
-  if (parts.length === 0) return prefs.prompt?.trim() ? `Foulée · ${prefs.prompt.trim()}` : 'Foulée · Mix du moment';
-  return `Foulée · ${parts.slice(0, 4).join(' · ')}`;
+  if (parts.length === 0) return prefs.prompt?.trim() ? `Cadence · ${prefs.prompt.trim()}` : 'Cadence · Mix du moment';
+  return `Cadence · ${parts.slice(0, 4).join(' · ')}`;
 }
 
 /** Resolve a voice.json line file to a URL the browser can load. */

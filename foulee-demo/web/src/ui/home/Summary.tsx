@@ -181,7 +181,7 @@ function RunBody({ data }: { data: SessionSummary }) {
             </div>
           </div>
           <p>{artistSentence(artist)}</p>
-          <span className="sum-artist-f">{/^[aeiouyéèêàâîïôûh]/i.test(artist.artist) ? 'Ce qu’' : 'Ce que '}{artist.artist} verrait dans son tableau de bord Foulée (agrégé, anonyme).</span>
+          <span className="sum-artist-f">{/^[aeiouyéèêàâîïôûh]/i.test(artist.artist) ? 'Ce qu’' : 'Ce que '}{artist.artist} verrait dans son tableau de bord Cadence (agrégé, anonyme).</span>
         </div>
       )}
 

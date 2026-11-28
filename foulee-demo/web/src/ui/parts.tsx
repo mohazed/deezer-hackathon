@@ -3,6 +3,7 @@ import type { Engine, EngineEvent, Track, VoiceLine } from '../engine';
 import type { SensorState } from '../sensor/useCadenceSensor';
 import { EVENT_LABEL, VOICE_WHO, fmtTime } from './format';
 import { bigCover } from './hooks';
+import { CadenceMark } from './brand';
 
 /** Album art with a flat fallback. `big` requests higher-resolution Deezer artwork. */
 export function Cover({ track, className, big }: { track: Track | null; className: string; big?: boolean }) {
@@ -12,7 +13,7 @@ export function Cover({ track, className, big }: { track: Track | null; classNam
   if (!track || !src) {
     return (
       <div className={`${className} cover-fallback`}>
-        <span>{track ? track.title : 'Foulée'}</span>
+        {track ? <span>{track.title}</span> : <CadenceMark size={96} animated tile={false} />}
       </div>
     );
   }
@@ -39,12 +40,12 @@ export const Icon = {
     </svg>
   ),
   play: () => (
-    <svg width="30" height="30" viewBox="0 0 24 24" fill="#121216" aria-hidden="true">
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="#0F0D13" aria-hidden="true">
       <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" />
     </svg>
   ),
   pause: () => (
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="#121216" aria-hidden="true">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="#0F0D13" aria-hidden="true">
       <rect x="6" y="5" width="4" height="14" rx="1" />
       <rect x="14" y="5" width="4" height="14" rx="1" />
     </svg>

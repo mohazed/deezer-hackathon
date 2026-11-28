@@ -25,6 +25,7 @@ import { RunProgramEditor } from './RunProgramEditor';
 import { DeezerImport, mergePool, type ImportedInfo } from './DeezerImport';
 import { deList, likedArtists, loadTaste } from '../../stats';
 import { IconBack, IconCheck, IconDumbbell, IconGear, IconPlay } from './icons';
+import { CadenceLogo } from '../brand';
 
 export interface Session {
   config: SessionConfig;
@@ -131,7 +132,7 @@ export function WorkoutSetup({
         <button className="en-icon" onClick={onBack} aria-label="Retour à l'accueil">
           <IconBack />
         </button>
-        <span className="en-word">Foulée</span>
+        <CadenceLogo size={22} className="en-word" />
       </header>
       <h1 className="en-title">Ta séance</h1>
 
@@ -360,7 +361,7 @@ export function Entry({
         <button className="en-icon" onClick={onBack} aria-label="Retour à la séance">
           <IconBack />
         </button>
-        <span className="en-word">Foulée</span>
+        <CadenceLogo size={22} className="en-word" />
         <button className="en-icon" onClick={onSettings} aria-label="Réglages des coachs">
           <IconGear />
         </button>

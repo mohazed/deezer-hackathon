@@ -1,17 +1,19 @@
-/* Foulée — "Lecteur" direction.
+/* Cadence (ex-Foulée) — "Lecteur" direction, DA "Séquenceur": #A238FF / #0F0D13 / #2A2535 / #FFF, Space Grotesk Bold titles.
    A music player you glance at mid-run: flat surfaces, album art first,
    controls in a thumb dock at the bottom on phones, two columns on a laptop. */
 :root {
-  --bg: #121216;
-  --raised: #1e1e24;
-  --line: #29282d;
+  --bg: #0F0D13;
+  --raised: #1B1722;
+  --line: #2A2535;
   --fg: #ffffff;
-  --muted: #a2a2ad;
+  --muted: #A69EB6;
   --accent: #a238ff;
   --ok: #46d68c;
   --warn: #ffb547;
   --tint: #2a1f3d;
   --font: 'Figtree', 'Avenir Next', 'Segoe UI', sans-serif;
+  --display: 'Space Grotesk', 'Figtree', system-ui, sans-serif;
+  --surface2: #2A2535;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -176,7 +178,7 @@ header { display: flex; align-items: baseline; justify-content: space-between; g
 /* ================= Run screen: Deezer full-screen player (design/RunA) ================= */
 .fl.player {
   padding: 0; min-height: 100vh; min-height: 100dvh;
-  background: linear-gradient(180deg, var(--tint) 0%, var(--tint) 55%, color-mix(in srgb, var(--tint) 55%, #121216) 100%);
+  background: linear-gradient(180deg, var(--tint) 0%, var(--tint) 55%, color-mix(in srgb, var(--tint) 55%, #0F0D13) 100%);
   background-color: var(--tint);
   transition: background-color .8s ease;
 }
@@ -193,9 +195,9 @@ header { display: flex; align-items: baseline; justify-content: space-between; g
 .pl-title b { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
 
 .pl-cover { margin-top: 28px; width: 100%; max-width: 342px; align-self: center; border-radius: 12px; background: #7e3fbf; box-shadow: 0 18px 40px rgba(0,0,0,.35); }
-.pl-cover .cover-fallback { background: linear-gradient(160deg, #a238ff, #5b1fa0); }
+.pl-cover .cover-fallback { background: radial-gradient(90% 90% at 50% 40%, #3b1a63 0%, #1B1722 55%, #0F0D13 100%); }
 .pl-cover .cover-fallback span { color: #fff; font-weight: 800; font-size: 40px; letter-spacing: -.03em; }
-.pl-pill { position: absolute; top: 12px; right: 12px; z-index: 2; background: #121216; border-radius: 999px; padding: 6px 12px; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; max-width: calc(100% - 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-pill { position: absolute; top: 12px; right: 12px; z-index: 2; background: #0F0D13; border-radius: 999px; padding: 6px 12px; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; max-width: calc(100% - 24px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pl-pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
 .pl-pill.ok i { background: #3ddc97; }
 .pl-pill.warn { color: #ff9b3d; animation: warn-breathe-pill 1.1s ease-in-out infinite; }
@@ -209,7 +211,7 @@ header { display: flex; align-items: baseline; justify-content: space-between; g
 .pl-cover .cd.go { background: #fff; color: var(--accent); }
 @keyframes cd-pop { from { transform: scale(.86); opacity: .4; } }
 @media (prefers-reduced-motion: reduce) { .pl-cover .cd { animation: none; } }
-.pl-sub { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 2; background: rgba(18,18,22,.88); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+.pl-sub { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 2; background: rgba(15,13,19,.88); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   border-radius: 12px; padding: 10px 14px; display: grid; gap: 2px; animation: sub-in .25s ease-out; }
 .pl-sub b { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #c38bff; }
 .pl-sub span { font-size: 16px; font-weight: 700; line-height: 1.3; text-wrap: pretty; }
@@ -223,7 +225,7 @@ header { display: flex; align-items: baseline; justify-content: space-between; g
 .pl-icon.heart:disabled { opacity: 1; }
 
 .pl-stats { margin-top: 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.pl-stats > div { background: rgba(18,18,22,.4); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 2px; transition: background .2s; }
+.pl-stats > div { background: rgba(15,13,19,.4); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 2px; transition: background .2s; }
 .pl-stats span { font-size: 11px; font-weight: 700; color: #d4cde0; text-transform: uppercase; letter-spacing: .06em; }
 .pl-stats b { font-size: 22px; font-weight: 800; line-height: 1.2; }
 .pl-stats > div.warn b { color: #ff9b3d; }
@@ -235,9 +237,9 @@ header { display: flex; align-items: baseline; justify-content: space-between; g
 
 .pl-spacer { flex: 1; min-height: 20px; }
 .pl-ctrl { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.pl-btn { background: rgba(18,18,22,.4); color: #fff; border-radius: 999px; padding: 12px 16px; min-width: 96px; font-weight: 700; font-size: 14px; transition: transform .1s, background .15s; }
+.pl-btn { background: rgba(15,13,19,.4); color: #fff; border-radius: 999px; padding: 12px 16px; min-width: 96px; font-weight: 700; font-size: 14px; transition: transform .1s, background .15s; }
 .pl-btn.primary { background: var(--accent); }
-.pl-btn.primary[aria-pressed=true] { background: #fff; color: #121216; opacity: 1; }
+.pl-btn.primary[aria-pressed=true] { background: #fff; color: #0F0D13; opacity: 1; }
 .pl-btn[aria-checked=true] { background: #3ddc97; color: #07210f; }
 .pl-btn:disabled { opacity: .5; }
 .pl-btn:active:not(:disabled), .pl-play:active:not(:disabled) { transform: scale(.95); }
@@ -245,7 +247,7 @@ header { display: flex; align-items: baseline; justify-content: space-between; g
 .pl-hint { margin: 12px 0 0; text-align: center; font-size: 13px; color: #d4cde0; }
 
 /* calibration card (RunScreen) */
-.rcal { margin-top: 12px; background: rgba(18,18,22,.4); border-radius: 10px; padding: 10px 12px; display: grid; gap: 6px; touch-action: manipulation; }
+.rcal { margin-top: 12px; background: rgba(15,13,19,.4); border-radius: 10px; padding: 10px 12px; display: grid; gap: 6px; touch-action: manipulation; }
 .rcal-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
 .rcal-h b { font-weight: 700; }
 .rcal-h span { color: #d4cde0; font-size: 12px; }
@@ -253,7 +255,7 @@ header { display: flex; align-items: baseline; justify-content: space-between; g
 .rcal-bar i { display: block; height: 100%; background: var(--accent); transition: width .25s linear; }
 .rcal-f { font-size: 12px; color: #d4cde0; }
 .rcal.ok .rcal-h b { color: #3ddc97; }
-.rinterval { margin-top: 16px; display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; background: rgba(18,18,22,.45); }
+.rinterval { margin-top: 16px; display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; background: rgba(15,13,19,.45); }
 .rinterval-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .rinterval-head strong { display: grid; gap: 2px; }
 .rinterval-head > span { font-size: 28px; font-weight: 800; }
@@ -296,3 +298,21 @@ header { display: flex; align-items: baseline; justify-content: space-between; g
 .sensor-msg { margin: 0; font-size: 13px; color: var(--muted); }
 .sensor-msg.warn { color: var(--warn); }
 @media (prefers-reduced-motion: reduce) { .step-dot.hit { animation: none; background: var(--accent); } }
+
+/* ================= Cadence brand ================= */
+/* Display type: Space Grotesk Bold for titles, big numbers and the wordmark (body stays Figtree, Deezer-like) */
+.cad-word, .dz-hello, .dz-banner-t, .dz-sec h2, .en-title, .en-word, .pl-np-t, .pl-stats b, .pl-title b,
+.cs-tt h1, .sum h1, .sum h2, .sum-big, .gym-root h1, .gym-root h2, .rcal-h b, .sensor-v {
+  font-family: var(--display); font-weight: 700; letter-spacing: -.02em;
+}
+.cad-logo { display: inline-flex; align-items: center; gap: .35em; line-height: 1; }
+.cad-mark { display: block; flex: none; }
+.cad-word { font-size: 1em; letter-spacing: -.035em; }
+/* the playhead pulses on the beat, the steps glow when animated */
+.cad-anim .cad-head, .cad-seq .cad-head { animation: cad-pulse .9s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes cad-pulse { 50% { transform: scale(1.25); filter: drop-shadow(0 0 6px rgba(255,255,255,.8)); } }
+.cad-seq circle:not(.cad-head) { transition: fill .3s; }
+@media (prefers-reduced-motion: reduce) { .cad-anim .cad-head, .cad-seq .cad-head { animation: none; } }
+/* no track yet: the Cadence mark, centred, playhead pulsing */
+.cover-fallback:has(.cad-mark) { display: grid !important; place-items: center; }
+.cover-fallback .cad-mark { width: 46%; height: auto; }
