@@ -142,7 +142,7 @@ export function Home({ onFoulee, onMix, onSettings }: { onFoulee: () => void; on
               </MixCover>
             </button>
             <b>Cadence</b>
-            <small>{TAGLINE} Course, muscu, Hyrox.</small>
+            <small>{TAGLINE} Course, muscu.</small>
             <button className="dz-start" onClick={onFoulee}>
               Commencer
             </button>

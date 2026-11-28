@@ -25,20 +25,6 @@
 .gs .gs-chip-x { opacity: .6; font-size: 16px !important; line-height: 1; }
 .gs .gs-saved { margin-bottom: 14px; }
 
-/* ---- programme name + Muscu / Hyrox ---- */
-.gs .gs-name { display: flex; align-items: center; gap: 12px; }
-.gs .gs-title {
-  flex: 1; min-width: 0; border: 0; background: none; color: #fff; padding: 4px 0;
-  font: 800 22px/1.2 var(--n-ui, inherit); letter-spacing: -.02em;
-}
-.gs .gs-title::placeholder { color: var(--gs-mu); }
-.gs .gs-title:focus { outline: none; box-shadow: 0 2px 0 var(--gs-p); }
-.gs .gs-seg { display: flex; flex: none; background: var(--gs-s1); border-radius: 99px; padding: 4px; }
-.gs .gs-seg button {
-  border: 0; background: none; border-radius: 99px; padding: 7px 12px; min-height: 0;
-  font-size: 13.5px; font-weight: 800; color: var(--gs-mu);
-}
-.gs .gs-seg button.on { background: #fff; color: var(--gs-bg); }
 
 /* ---- section headings (board .sh) ---- */
 .gs .gs-sh { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 26px 0 12px; }
@@ -107,10 +93,7 @@
   padding: 8px 14px; min-height: 36px; font-size: 14px; font-weight: 800;
 }
 .gs .gs-btn:disabled { opacity: .45; }
-.gs .gs-btn.soft { background: var(--gs-s2); }
 .gs .gs-chip.add { font-size: 13.5px; padding: 7px 12px; min-height: 32px; }
-.gs .gs-hyrox-add { display: flex; gap: 8px; margin-top: 14px; }
-.gs .gs-hyrox-add .gs-btn { flex: 1; }
 .gs .gym-save-wrap { margin-top: 18px; }
 .gs .gs-cov { padding: 0; overflow: hidden; }
 .gs .gs-cov img { width: 100%; height: 100%; object-fit: cover; display: block; }

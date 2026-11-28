@@ -1,4 +1,4 @@
-// Gym program templates (Push / Pull / Legs / Full body / Hyrox) and the user's saved programs (localStorage).
+// Gym program templates (Push / Pull / Legs / Full body) and the user's saved programs (localStorage).
 import type { ExercisePlan, GymProgram } from '../session/types';
 import { newExerciseId, withPlan } from './plan';
 
@@ -22,38 +22,6 @@ const lift = (name: string, sets: number, reps: number | string, loadKg: number 
   kind: 'lift',
   ...extra,
 });
-
-const run = (distanceLabel: string): Ex => ({
-  name: 'Run',
-  sets: 1,
-  distanceLabel,
-  restAfterSetSec: 0,
-  restAfterExerciseSec: 0,
-  kind: 'run',
-  notes: 'Course, tu appuies sur Fin en arrivant à la station',
-});
-
-const station = (name: string, distanceLabel: string | undefined, extra: Partial<Ex> = {}): Ex => ({
-  name,
-  sets: 1,
-  distanceLabel,
-  restAfterSetSec: 0,
-  restAfterExerciseSec: 0,
-  kind: 'station',
-  ...extra,
-});
-
-/** Official Hyrox order: 8 × (1 km run + station). */
-const HYROX_STATIONS: Ex[] = [
-  station('SkiErg', '1000 m'),
-  station('Sled push', '50 m', { loadKg: 152 }),
-  station('Sled pull', '50 m', { loadKg: 103 }),
-  station('Burpee broad jumps', '80 m'),
-  station('Rowing', '1000 m'),
-  station('Farmers carry', '200 m', { loadKg: 48, notes: '2 × 24 kg' }),
-  station('Sandbag lunges', '100 m', { loadKg: 20 }),
-  station('Wall balls', undefined, { reps: 100, loadKg: 6 }),
-];
 
 export const TEMPLATES: GymTemplate[] = [
   {
@@ -113,29 +81,6 @@ export const TEMPLATES: GymTemplate[] = [
     ],
   },
   {
-    id: 'hyrox',
-    name: 'Hyrox standard',
-    style: 'hyrox',
-    blurb: '8 × (1 km de course + 1 station)',
-    plan: HYROX_STATIONS.flatMap((s) => [run('1 km'), s]),
-  },
-  {
-    id: 'hyrox-short',
-    name: 'Hyrox simulation courte',
-    style: 'hyrox',
-    blurb: '4 × (500 m + station chronométrée 90 s)',
-    plan: [
-      run('500 m'),
-      station('SkiErg', '500 m', { durationSec: 90 }),
-      run('500 m'),
-      station('Burpee broad jumps', '40 m', { durationSec: 90 }),
-      run('500 m'),
-      station('Rowing', '500 m', { durationSec: 90 }),
-      run('500 m'),
-      station('Wall balls', undefined, { reps: 50, loadKg: 6, durationSec: 90 }),
-    ],
-  },
-  {
     id: 'custom',
     name: 'Ma séance',
     style: 'muscu',
@@ -181,7 +126,11 @@ export function loadSavedPrograms(kv: KV | null = store()): SavedProgram[] {
   try {
     const raw = kv.getItem(STORAGE_KEY);
     const list = raw ? (JSON.parse(raw) as SavedProgram[]) : [];
-    return Array.isArray(list) ? list.filter((p) => p && p.name && p.program && Array.isArray(p.program.plan)) : [];
+    if (!Array.isArray(list)) return [];
+    // Hyrox is gone from the app: a program saved with that style loads as muscu.
+    return list
+      .filter((p) => p && p.name && p.program && Array.isArray(p.program.plan))
+      .map((p) => (p.program.style === 'muscu' ? p : { ...p, program: { ...p.program, style: 'muscu' } }));
   } catch {
     return [];
   }

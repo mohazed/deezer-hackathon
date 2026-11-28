@@ -1,5 +1,5 @@
 // Gym program editor (entry screen sheet), board hybrid: top from variant 2 (common settings card),
-// exercise list from variant 3 (cover rows, grip to drag, swipe to delete). Saved programs, Hyrox stations.
+// exercise list from variant 3 (cover rows, grip to drag, swipe to delete). Saved programs.
 import { type PointerEvent as RPointerEvent, useMemo, useRef, useState } from 'react';
 import type { ExercisePlan, GymDefaults, GymProgram } from '../session/types';
 import {
@@ -75,7 +75,6 @@ const DIST_CHIPS = ['1 km', '500 m', '1000 m', '200 m', '100 m', '80 m', '50 m']
 
 function ExerciseEditor({
   e,
-  hyrox,
   onChange,
   onRemove,
   onDuplicate,
@@ -85,7 +84,6 @@ function ExerciseEditor({
   canRemove,
 }: {
   e: ExercisePlan;
-  hyrox: boolean;
   onChange(p: Partial<ExercisePlan>): void;
   onRemove(): void;
   onDuplicate(): void;
@@ -124,7 +122,7 @@ function ExerciseEditor({
       </div>
 
       <div className="gym-grid2">
-        <Stepper compact label={hyrox ? 'Rounds' : 'Séries'} value={e.sets} min={1} max={10} step={1} onChange={(v) => onChange({ sets: v })} />
+        <Stepper compact label="Séries" value={e.sets} min={1} max={10} step={1} onChange={(v) => onChange({ sets: v })} />
         <Stepper
           compact
           label="Charge"
@@ -307,7 +305,6 @@ function CommonCell({ label, value, min, max, step, format, onChange }: Omit<Ste
 export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): void }) {
   const p = props.value;
   const plan = useMemo(() => (p.plan?.length ? p.plan : resolvePlan(p)), [p]);
-  const hyrox = p.style === 'hyrox';
   const [open, setOpen] = useState<string | null>(null);
   const [saved, setSaved] = useState<SavedProgram[]>(() => loadSavedPrograms());
   const [saveName, setSaveName] = useState('');
@@ -362,16 +359,6 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
     const [it] = next.splice(from, 1);
     next.splice(to, 0, it);
     commit(next);
-  };
-  const add = (kind: 'lift' | 'run' | 'station') => {
-    const e: ExercisePlan =
-      kind === 'run'
-        ? { id: newExerciseId(), name: 'Run', sets: 1, distanceLabel: '1 km', restAfterSetSec: 0, restAfterExerciseSec: 0, kind: 'run' }
-        : kind === 'station'
-          ? { id: newExerciseId(), name: 'Wall balls', sets: 1, reps: 50, loadKg: 6, restAfterSetSec: 0, restAfterExerciseSec: 0, kind: 'station' }
-          : { id: newExerciseId(), name: '', sets: defs.sets, reps: defs.reps, restAfterSetSec: defs.restSetSec, restAfterExerciseSec: defs.restExerciseSec, kind: 'lift' };
-    commit([...plan, e]);
-    setOpen(e.id);
   };
   const applyProgram = (next: GymProgram, label: string) => {
     setUndo(p);
@@ -454,7 +441,7 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
   const duration = estimateDurationSec(plan);
   const activeTpl = p.templateId;
   const inPlan = new Set(plan.map((e) => e.name));
-  const suggestions = EXERCISE_SUGGESTIONS.filter((n) => !inPlan.has(n) && n !== 'Run' && (hyrox || !['SkiErg', 'Sled push', 'Sled pull', 'Burpee broad jumps', 'Farmers carry', 'Sandbag lunges', 'Wall balls'].includes(n))).slice(0, 6);
+  const suggestions = EXERCISE_SUGGESTIONS.filter((n) => !inPlan.has(n) && n !== 'Run' && !['SkiErg', 'Sled push', 'Sled pull', 'Burpee broad jumps', 'Farmers carry', 'Sandbag lunges', 'Wall balls'].includes(n)).slice(0, 6);
   const repsNum = typeof defs.reps === 'number' ? defs.reps : Number.parseInt(`${defs.reps ?? ''}`, 10) || 10;
 
   return (
@@ -480,50 +467,31 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
         </div>
       )}
 
-      <div className="gs-name">
-        <input
-          className="gs-title"
-          aria-label="Nom du programme"
-          value={p.name ?? ''}
-          placeholder={hyrox ? 'Ma séance Hyrox' : 'Ma séance'}
-          onChange={(ev) => commit(plan, { name: ev.target.value || undefined, templateId: undefined })}
-        />
-        <div className="gs-seg" role="radiogroup" aria-label="Style">
-          {(['muscu', 'hyrox'] as const).map((s) => (
-            <button key={s} type="button" role="radio" aria-checked={p.style === s} className={p.style === s ? 'on' : ''} onClick={() => commit(plan, { style: s })}>
-              {s === 'muscu' ? 'Muscu' : 'Hyrox'}
-            </button>
-          ))}
+      <section aria-label="Réglages pour tous les exercices">
+        <div className="gs-sh">
+          <h3>Pour tous les exercices</h3>
         </div>
-      </div>
-
-      {!hyrox && (
-        <section aria-label="Réglages pour tous les exercices">
-          <div className="gs-sh">
-            <h3>Pour tous les exercices</h3>
+        <div className="gs-card">
+          <div className="gs-tri">
+            <CommonCell label="Séries" value={defs.sets} min={1} max={10} step={1} onChange={(v) => setDefaults({ sets: v })} />
+            <CommonCell label="Répétitions" value={repsNum} min={1} max={50} step={1} format={() => `${defs.reps ?? repsNum}`} onChange={(v) => setDefaults({ reps: v })} />
+            <CommonCell label="Repos" value={defs.restSetSec} min={0} max={600} step={15} format={fmtRestShort} onChange={(v) => setDefaults({ restSetSec: v })} />
           </div>
-          <div className="gs-card">
-            <div className="gs-tri">
-              <CommonCell label="Séries" value={defs.sets} min={1} max={10} step={1} onChange={(v) => setDefaults({ sets: v })} />
-              <CommonCell label="Répétitions" value={repsNum} min={1} max={50} step={1} format={() => `${defs.reps ?? repsNum}`} onChange={(v) => setDefaults({ reps: v })} />
-              <CommonCell label="Repos" value={defs.restSetSec} min={0} max={600} step={15} format={fmtRestShort} onChange={(v) => setDefaults({ restSetSec: v })} />
-            </div>
-            <div className="gs-card-row">
-              <span>Repos entre exercices</span>
-              <span className="gs-stp">
-                <StepBtn label="Repos entre exercices moins" disabled={defs.restExerciseSec <= 0} onClick={() => setDefaults({ restExerciseSec: Math.max(0, defs.restExerciseSec - 15) })}>−</StepBtn>
-                <b className="tnum">{fmtRestShort(defs.restExerciseSec)}</b>
-                <StepBtn label="Repos entre exercices plus" disabled={defs.restExerciseSec >= 900} onClick={() => setDefaults({ restExerciseSec: Math.min(900, defs.restExerciseSec + 15) })}>+</StepBtn>
-              </span>
-            </div>
+          <div className="gs-card-row">
+            <span>Repos entre exercices</span>
+            <span className="gs-stp">
+              <StepBtn label="Repos entre exercices moins" disabled={defs.restExerciseSec <= 0} onClick={() => setDefaults({ restExerciseSec: Math.max(0, defs.restExerciseSec - 15) })}>−</StepBtn>
+              <b className="tnum">{fmtRestShort(defs.restExerciseSec)}</b>
+              <StepBtn label="Repos entre exercices plus" disabled={defs.restExerciseSec >= 900} onClick={() => setDefaults({ restExerciseSec: Math.min(900, defs.restExerciseSec + 15) })}>+</StepBtn>
+            </span>
           </div>
-        </section>
-      )}
+        </div>
+      </section>
 
       <div className="gs-sh">
-        <h3>{hyrox ? 'Blocs' : 'Exercices'}</h3>
+        <h3>Exercices</h3>
         <small className="tnum">
-          {plan.length} {hyrox ? (plan.length > 1 ? 'blocs' : 'bloc') : plan.length > 1 ? 'exercices' : 'exercice'}, ≈ {Math.max(1, Math.round(duration / 60))} min
+          {plan.length} {plan.length > 1 ? 'exercices' : 'exercice'}, ≈ {Math.max(1, Math.round(duration / 60))} min
         </small>
       </div>
 
@@ -531,7 +499,7 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
         {plan.map((e, i) => {
           const isOpen = open === e.id;
           const dragging = drag?.from === i;
-          const canSwipe = !hyrox && plan.length > 1;
+          const canSwipe = plan.length > 1;
           const sliding = swipe?.id === e.id ? swipe : null;
           return (
             <div
@@ -568,7 +536,7 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
                         <b>{e.name || 'Nouvel exercice'}</b>
                         <small>
                           {rowSummary(e)}
-                          {e.custom && !hyrox && (
+                          {e.custom && (
                             <>
                               , <span className="gs-own">réglé à part</span>
                             </>
@@ -592,11 +560,10 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
                   {isOpen && (
                     <ExerciseEditor
                       e={e}
-                      hyrox={hyrox}
                       canRemove={plan.length > 1}
                       onChange={(c) => patch(e.id, c)}
                       onRemove={() => remove(e)}
-                      onReset={e.custom && !hyrox ? () => resetToCommon(e.id) : undefined}
+                      onReset={e.custom ? () => resetToCommon(e.id) : undefined}
                       onUp={i > 0 ? () => move(i, i - 1) : undefined}
                       onDown={i < plan.length - 1 ? () => move(i, i + 1) : undefined}
                       onDuplicate={() => {
@@ -615,44 +582,28 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
         })}
       </div>
 
-      {!hyrox && (
-        <section className="gs-add" aria-label="Ajouter un exercice">
-          <form
-            className="gs-qadd"
-            onSubmit={(ev) => {
-              ev.preventDefault();
-              if (adding.trim()) quickAdd(adding.trim());
-              setAdding('');
-            }}
-          >
-            <input list="gym-ex-suggest" value={adding} placeholder="Ajouter un exercice" aria-label="Nom de l'exercice à ajouter" onChange={(ev) => setAdding(ev.target.value)} />
-            <button type="submit" className="gs-btn" disabled={!adding.trim()}>
-              Ajouter
+      <section className="gs-add" aria-label="Ajouter un exercice">
+        <form
+          className="gs-qadd"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            if (adding.trim()) quickAdd(adding.trim());
+            setAdding('');
+          }}
+        >
+          <input list="gym-ex-suggest" value={adding} placeholder="Ajouter un exercice" aria-label="Nom de l'exercice à ajouter" onChange={(ev) => setAdding(ev.target.value)} />
+          <button type="submit" className="gs-btn" disabled={!adding.trim()}>
+            Ajouter
+          </button>
+        </form>
+        <div className="gs-chips">
+          {suggestions.map((n) => (
+            <button key={n} type="button" className="gs-chip add" onClick={() => quickAdd(n)}>
+              + {n}
             </button>
-          </form>
-          <div className="gs-chips">
-            {suggestions.map((n) => (
-              <button key={n} type="button" className="gs-chip add" onClick={() => quickAdd(n)}>
-                + {n}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {hyrox && (
-        <div className="gs-hyrox-add">
-          <button type="button" className="gs-btn soft" onClick={() => add('lift')}>
-            + Exercice
-          </button>
-          <button type="button" className="gs-btn soft" onClick={() => add('run')}>
-            + Run
-          </button>
-          <button type="button" className="gs-btn soft" onClick={() => add('station')}>
-            + Station
-          </button>
+          ))}
         </div>
-      )}
+      </section>
 
       <details className="gym-more gym-save-wrap">
         <summary>Enregistrer ce programme</summary>

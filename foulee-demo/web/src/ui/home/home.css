@@ -118,7 +118,6 @@
 .en-err { color: #FF8A7A; margin: 0; font-weight: 700; }
 
 .en-program { display: grid; gap: 12px; margin-top: 16px; }
-.en-program h2 { margin: 0; font-size: 20px; }
 .en-interval-editor { display: grid; gap: 14px; margin-top: 16px; }
 .en-interval-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .en-interval-heading h2 { margin: 0; font-size: 20px; }

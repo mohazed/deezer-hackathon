@@ -199,7 +199,7 @@ export function WorkoutSetup({
               Course
             </button>
             <button role="radio" aria-checked={mode === 'gym'} onClick={() => set({ mode: 'gym' })}>
-              Muscu / Hyrox
+              Muscu
             </button>
           </div>
         </div>
@@ -207,8 +207,7 @@ export function WorkoutSetup({
         {mode === 'run' ? (
           <RunProgramEditor value={runProgram} onChange={(runProgram) => set({ runProgram })} />
         ) : (
-          <section className="en-program" aria-labelledby="en-program-title">
-            <h2 id="en-program-title">Ton programme</h2>
+          <section className="en-program" aria-label="Programme muscu">
             <GymSetup value={gym} onChange={(gym) => onDraft({ ...draft, gym })} />
           </section>
         )}

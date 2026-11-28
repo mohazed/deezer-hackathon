@@ -736,9 +736,6 @@
   color: var(--gym-muted);
   line-height: 1.25;
 }
-.gym-tpl.hyrox {
-  background: linear-gradient(140deg, #3a2a10, var(--gym-surface-2) 70%);
-}
 .gym-tpl.on {
   border-color: var(--gym-accent);
 }

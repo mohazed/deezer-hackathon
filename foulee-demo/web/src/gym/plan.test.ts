@@ -62,31 +62,10 @@ describe('plan helpers', () => {
     const min = estimateDurationSec(push) / 60;
     expect(min).toBeGreaterThan(35);
     expect(min).toBeLessThan(90);
-    const hyrox = estimateDurationSec(resolvePlan(programFromTemplate('hyrox'))) / 60;
-    expect(hyrox).toBeGreaterThan(50);
-    expect(hyrox).toBeLessThan(120);
   });
 });
 
 describe('templates', () => {
-  it('Hyrox standard: 8 × (1 km run + station) in the official order', () => {
-    const plan = resolvePlan(programFromTemplate('hyrox'));
-    expect(plan).toHaveLength(16);
-    expect(plan.filter((e) => e.kind === 'run').every((e) => e.distanceLabel === '1 km')).toBe(true);
-    expect(plan.filter((e) => e.kind === 'station').map((e) => e.name)).toEqual([
-      'SkiErg',
-      'Sled push',
-      'Sled pull',
-      'Burpee broad jumps',
-      'Rowing',
-      'Farmers carry',
-      'Sandbag lunges',
-      'Wall balls',
-    ]);
-    expect(plan[1].distanceLabel).toBe('1000 m');
-    expect(plan[15].reps).toBe(100);
-  });
-
   it('every template builds a valid program with unique ids', () => {
     for (const t of TEMPLATES) {
       const p = programFromTemplate(t.id);
@@ -107,6 +86,10 @@ describe('templates', () => {
     expect(list.map((p) => p.name)).toEqual(['lundi', 'Jeudi']);
     expect(list[0].program.plan![0].name).toBe('Tractions');
     list = deleteSavedProgram(list[1].id, kv);
+    // a legacy Hyrox program loads as muscu
+    saveProgram('Vieux Hyrox', { ...programFromTemplate('push'), style: 'hyrox' }, kv);
+    expect(loadSavedPrograms(kv).find((p) => p.name === 'Vieux Hyrox')!.program.style).toBe('muscu');
+    list = deleteSavedProgram(loadSavedPrograms(kv).find((p) => p.name === 'Vieux Hyrox')!.id, kv);
     expect(list.map((p) => p.name)).toEqual(['lundi']);
     mem.set(STORAGE_KEY, 'not json');
     expect(loadSavedPrograms(kv)).toEqual([]);
@@ -155,7 +138,12 @@ describe('machine with a plan', () => {
   });
 
   it('zero rest (Hyrox run -> station) chains straight into the next set', () => {
-    const m = driver(programFromTemplate('hyrox'));
+    const m = driver(
+      withPlan(base, [
+        ex({ name: 'Run', kind: 'run', distanceLabel: '1 km', restAfterSetSec: 0, restAfterExerciseSec: 0 }),
+        ex({ name: 'SkiErg', kind: 'station', distanceLabel: '1000 m', restAfterSetSec: 0, restAfterExerciseSec: 0 }),
+      ]),
+    );
     m.act({ type: 'go' }, 0);
     m.tickTo(0, 10_000);
     expect(m.s.plan[m.s.exercise].kind).toBe('run');
