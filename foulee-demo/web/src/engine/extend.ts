@@ -88,7 +88,7 @@ export function targetLength(t: Pick<Track, 'id' | 'energy'> & Partial<HypeField
 }
 
 /** Pick the phrase to loop: 8 bars (else 4) starting at the hook's downbeat, ending ≥ 1 bar before the end. */
-export function chooseLoop(t: Pick<Track, 'downbeats' | 'hookStart' | 'duration'>, bufferDur: number, target: number): TrackLoop | null {
+export function chooseLoop(t: Pick<Track, 'downbeats' | 'hookStart' | 'duration'>, bufferDur: number, target: number, maxRepeats = MAX_REPEATS): TrackLoop | null {
   const ds = t.downbeats;
   const dur = Math.min(t.duration || bufferDur, bufferDur);
   if (ds.length < 6 || target <= dur + 4) return null;
@@ -102,7 +102,7 @@ export function chooseLoop(t: Pick<Track, 'downbeats' | 'hookStart' | 'duration'
       if (end === undefined || end > latest) continue;
       const len = end - ds[i];
       if (len < 4) break;
-      const repeats = Math.max(0, Math.min(MAX_REPEATS, Math.round((target - dur) / len)));
+      const repeats = Math.max(0, Math.min(maxRepeats, Math.round((target - dur) / len)));
       return repeats > 0 ? { start: ds[i], end, repeats } : null;
     }
   }
@@ -118,8 +118,8 @@ export function toBufferTime(v: number, lp: TrackLoop | null | undefined): numbe
 }
 
 /** The extended track (beats, downbeats, duration in virtual time) and its loop, or the track as is. */
-export function extendTrack(track: Track, bufferDur: number, target: number = targetLength(track)): { track: Track; loop: TrackLoop | null } {
-  const lp = chooseLoop(track, bufferDur, target);
+export function extendTrack(track: Track, bufferDur: number, target: number = targetLength(track), maxRepeats = MAX_REPEATS): { track: Track; loop: TrackLoop | null } {
+  const lp = chooseLoop(track, bufferDur, target, maxRepeats);
   if (!lp) return { track, loop: null };
   const L = lp.end - lp.start;
   const eps = 1e-3;
@@ -135,4 +135,17 @@ export function extendTrack(track: Track, bufferDur: number, target: number = ta
     track: { ...track, beats: expand(track.beats), downbeats: expand(track.downbeats), duration: dur + lp.repeats * L },
     loop: lp,
   };
+}
+
+/**
+ * Length when the full song plays through the Deezer SDK (the muted preview only keeps time): a song is
+ * heard for 1:30–3:00 depending on its hype, never cut every 30 s.
+ */
+export function fullTrackLength(t: Pick<Track, 'id' | 'energy'> & Partial<HypeFields>, ctx: LengthContext = {}): number {
+  const hype = hypeScore(t);
+  let len = 90 + 90 * hype; // 1:30 → 3:00
+  if (ctx.phase === 'recup') len = Math.min(len, 120);
+  const r = (ctx.rand ?? hashRand(t.id))();
+  len *= 0.9 + 0.2 * r;
+  return Math.round(len);
 }

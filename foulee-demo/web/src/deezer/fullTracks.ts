@@ -151,6 +151,11 @@ function loadSdk(): Promise<void> {
 }
 
 let player: any = null;
+let playerState = '';
+let position = 0;
+let pendingSeek = 0;
+/** Debug: current SDK state (dev console: __cadenceDeezer()). */
+(globalThis as any).__cadenceDeezer = () => ({ playerState, position, currentId });
 let playerLoading: Promise<any> | null = null;
 let volume = 1;
 
@@ -166,6 +171,32 @@ async function ensurePlayer(): Promise<any> {
     if (perms.permissions?.access?.hasLimitedPermissions !== false) throw new Error('premium_required');
     const instance = new w.DeezerPlayer();
     instance.subscribeOnPlayerError?.(() => console.warn('[cadence] Deezer SDK playback error'));
+    instance.subscribeOnPlaybackStateChanged?.((st: { playerState?: unknown }) => {
+      playerState = String(st?.playerState ?? '');
+      // seek only once the track actually plays (the SDK refuses before)
+      if (playerState === 'Playing' && pendingSeek > 0) {
+        const at = pendingSeek;
+        pendingSeek = 0;
+        try {
+          instance.seek?.(at);
+        } catch {
+          /* not seekable yet: start from the top */
+        }
+      }
+    });
+    instance.subscribeOnPlaybackProgress?.((pr: { position?: number }) => {
+      position = pr?.position ?? 0;
+      // queue switched while already playing: no state change, so seek from the first progress tick
+      if (pendingSeek > 0 && playerState === 'Playing' && position < 5) {
+        const at = pendingSeek;
+        pendingSeek = 0;
+        try {
+          instance.seek?.(at);
+        } catch {
+          /* start from the top */
+        }
+      }
+    });
     await instance.init({
       app: { id: session.appId, name: 'Cadence', version: '1.0.0' },
       debug: false,
@@ -234,8 +265,8 @@ export async function playFullTrack(trackId: number, offsetSec = 0): Promise<boo
     p.queueList.setQueue([
       w.Playable.withDefault(new w.PlayableIdentifier(w.PlayableType.TRACK, id), new w.StreamContext(id, w.PlayableType.TRACK.name), w.ListenType.MOD),
     ]);
+    pendingSeek = offsetSec;
     p.play();
-    if (offsetSec > 0 && typeof p.seek === 'function') setTimeout(() => p.seek(offsetSec), 400);
     return true;
   } catch (e) {
     console.warn('[cadence] full track failed:', (e as Error).message);

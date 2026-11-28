@@ -30,7 +30,7 @@ import {
   type GridBeat,
 } from './timing';
 import type { Engine, EngineEvent, EngineState, Mode, Track, TransitionKind, VoiceLine } from './types';
-import { extendTrack, targetLength, toBufferTime, type LengthContext, type TrackLoop } from './extend';
+import { extendTrack, fullTrackLength, targetLength, toBufferTime, type LengthContext, type TrackLoop } from './extend';
 import { planWalkman, scheduleWalkman, type WalkmanConfig, type WalkmanDir } from './walkman';
 
 // ---------------------------------------------------------------- constants to tune
@@ -185,8 +185,8 @@ interface PlannedTx {
 
 const wall = () => performance.now() / 1000;
 
-function prepTrack(d: DecodedTrack, target?: number): LoadedTrack {
-  const { track, loop } = extendTrack(d.track, d.buffer.duration, target ?? targetLength(d.track));
+function prepTrack(d: DecodedTrack, target?: number, maxRepeats?: number): LoadedTrack {
+  const { track, loop } = extendTrack(d.track, d.buffer.duration, target ?? targetLength(d.track), maxRepeats);
   const realEnd = Math.min(d.track.duration || d.buffer.duration, d.buffer.duration);
   return {
     track,
@@ -911,6 +911,8 @@ export class FouleeEngine implements Engine {
       progress: this.session.progress,
       rand: Math.random,
     };
+    // full songs through the Deezer SDK: the muted preview just keeps time, so loop it as long as needed
+    if (this.musicMuted) return prepTrack({ track: lt.base, buffer: lt.buffer }, fullTrackLength(lt.base, ctx), 20);
     return prepTrack({ track: lt.base, buffer: lt.buffer }, targetLength(lt.base, ctx));
   }
 
