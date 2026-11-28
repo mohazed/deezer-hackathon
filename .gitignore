@@ -17,3 +17,9 @@ foulee-demo/voice/refs/
 
 # Deezer previews are copyrighted: fetch them with pipeline/get_previews.py
 foulee-demo/web/public/audio/tracks/
+
+# Hackathon credentials and partner kits: never commit
+.env
+.env.*
+.npmrc
+foulee-demo/deezer-kit/
