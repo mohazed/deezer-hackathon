@@ -17,6 +17,10 @@ export interface Track {
   calm: boolean;
   /** 2 = half-time (pace = bpm × 2), 1 = full-time (pace = bpm). Default 2 if missing. */
   stepsPerBeat?: 1 | 2;
+  // --- Revision 3 (style tags, optional)
+  genre?: string; // 'rap-us' | 'rnb' | 'pop' | 'electro' | 'rock'
+  era?: string; // '90s' | '2000s' | '2010s' | '2020s'
+  moods?: string[]; // subset of 'motivation' | 'energie' | 'detente' | 'focus' | 'fun'
 }
 
 export type TransitionKind = 'none' | 'crossfade' | 'walkman' | 'hook';
@@ -60,6 +64,8 @@ export interface EngineState {
   rhythmWarning: boolean; // true while the runner has been warned (grace period)
   stepsPerBeat: 1 | 2; // current track (2 if no track)
   transition: TransitionKind; // transition in progress
+  // --- Revision 3
+  targetCadence: number | null; // run-goal cadence (spm) the engine selects for, null = follow the pace
 }
 
 export interface Engine {
@@ -74,4 +80,9 @@ export interface Engine {
   subscribe(fn: (s: EngineState) => void): () => void;
   onBeat(fn: (b: { index: number; isDownbeat: boolean }) => void): () => void; // fires on the audible beat
   onStep(fn: () => void): () => void; // simulated footstep at `pace`, phase-locked to beats when matched
+  // --- Revision 3
+  /** Run goal: select tracks at this cadence instead of the live pace (null = follow the pace). */
+  setTargetCadence(spm: number | null): void;
+  /** Stop and release audio + timers (engines made with loadEngine(opts)). */
+  dispose?(): void;
 }

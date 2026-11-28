@@ -1,0 +1,307 @@
+// Gym audio: two <audio> music decks through Web Audio (crossfade + ducking), coach voice, Garmin-style beeps.
+// Music goes through real HTMLAudioElements so iOS Safari routes the earbud buttons (Media Session) to the page.
+import type { Track } from '../engine/types';
+import { pickNext, restTracks, setTracks, startOffset } from './music';
+import type { GymVoice } from './voice';
+
+const BASE = import.meta.env.BASE_URL ?? '/';
+const SET_GAIN = 1.0;
+const REST_GAIN = 0.2;
+const DUCK_GAIN = 0.12;
+const FADE_SEC = 0.5;
+
+export type MusicMode = 'set' | 'rest' | 'pause' | 'stop';
+
+interface Deck {
+  el: HTMLAudioElement;
+  gain: GainNode;
+  track: Track | null;
+}
+
+function url(file: string): string {
+  if (/^(https?:|blob:|data:|\/)/.test(file)) return file;
+  return BASE + file;
+}
+
+export class GymAudio {
+  ctx: AudioContext;
+  private master: GainNode;
+  private musicBus: GainNode;
+  private duck: GainNode;
+  private decks: Deck[] = [];
+  private active = 0;
+  private mode: MusicMode = 'stop';
+  private setPool: Track[];
+  private restPool: Track[];
+  private setCursor = 0;
+  private restCursor = 0;
+  private byId = new Map<number, Track>();
+  private timer: number | null = null;
+  private speaking = 0;
+  private unlocked = false;
+  private deckMode: 'set' | 'rest' | null = null;
+  onTrack: ((t: Track | null) => void) | null = null;
+  onVoice: ((text: string | null) => void) | null = null;
+
+  private voice: GymVoice;
+
+  constructor(tracks: Track[], voice: GymVoice) {
+    this.voice = voice;
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    this.ctx = new Ctx();
+    this.master = this.ctx.createGain();
+    this.master.connect(this.ctx.destination);
+    this.duck = this.ctx.createGain();
+    this.duck.connect(this.master);
+    this.musicBus = this.ctx.createGain();
+    this.musicBus.gain.value = 0;
+    this.musicBus.connect(this.duck);
+    for (let i = 0; i < 2; i++) {
+      const el = new Audio();
+      el.preload = 'auto';
+      el.crossOrigin = 'anonymous';
+      el.setAttribute('playsinline', '');
+      const src = this.ctx.createMediaElementSource(el);
+      const gain = this.ctx.createGain();
+      gain.gain.value = 0;
+      src.connect(gain).connect(this.musicBus);
+      this.decks.push({ el, gain, track: null });
+    }
+    tracks.forEach((t) => this.byId.set(t.id, t));
+    this.setPool = setTracks(tracks);
+    this.restPool = restTracks(tracks);
+    // Start the rest playlist somewhere random so two sessions don't sound identical.
+    this.setCursor = 0;
+    this.restCursor = Math.floor(Math.random() * Math.max(1, this.restPool.length));
+  }
+
+  /** Extra tracks that can be forced by id (e.g. the surprise track) without joining the pools. */
+  addTracks(extra: Track[]): void {
+    extra.forEach((t) => this.byId.set(t.id, t));
+  }
+
+  /** Must run inside a user gesture (first Go tap). Unlocks the AudioContext and both <audio> decks. */
+  unlock(): void {
+    void this.ctx.resume();
+    if (this.unlocked) return;
+    this.unlocked = true;
+    const first = this.restPool[0] ?? this.setPool[0];
+    for (const d of this.decks) {
+      if (!d.el.src && first) d.el.src = url(first.file);
+      d.el.play().then(
+        () => {
+          if (d.track == null) d.el.pause();
+        },
+        () => {},
+      );
+    }
+    // A short silent buffer also unlocks Web Audio output on old iOS.
+    const b = this.ctx.createBuffer(1, 1, 22050);
+    const s = this.ctx.createBufferSource();
+    s.buffer = b;
+    s.connect(this.ctx.destination);
+    s.start();
+    this.timer = window.setInterval(() => this.watch(), 150);
+  }
+
+  /**
+   * Starts the quiet rest music before Go so the OS treats the page as "now playing" and routes the earbud
+   * Play button to it. Works without a gesture where the browser allows it (sticky activation from the entry
+   * screen tap); returns false when playback is still blocked (iOS: needs one tap on the screen).
+   */
+  async prime(): Promise<boolean> {
+    this.unlock();
+    if (this.mode !== 'rest' && this.mode !== 'set') this.setMusic('rest');
+    const el = this.decks[this.active].el;
+    for (let i = 0; i < 15; i++) {
+      if (!el.paused && this.ctx.state === 'running') return true;
+      await new Promise((r) => window.setTimeout(r, 100));
+    }
+    return !el.paused && this.ctx.state === 'running';
+  }
+
+  get currentTrack(): Track | null {
+    return this.decks[this.active].track;
+  }
+
+  /** The element the OS sees as "now playing" (for Media Session metadata). */
+  get playing(): boolean {
+    return this.mode === 'set' || this.mode === 'rest';
+  }
+
+  setMusic(mode: MusicMode, trackId?: number): void {
+    this.mode = mode;
+    const now = this.ctx.currentTime;
+    if (mode === 'pause' || mode === 'stop') {
+      this.musicBus.gain.cancelScheduledValues(now);
+      this.musicBus.gain.setTargetAtTime(0, now, 0.12);
+      window.setTimeout(() => {
+        if (this.mode === 'pause' || this.mode === 'stop') this.decks.forEach((d) => d.el.pause());
+      }, 700);
+      if (mode === 'stop') this.decks[this.active].track = null;
+      return;
+    }
+    const target = mode === 'set' ? SET_GAIN : REST_GAIN;
+    const forced = trackId != null ? this.byId.get(trackId) : undefined;
+    const cur = this.decks[this.active];
+    const keep = mode === 'rest' && forced == null && cur.track != null && this.deckMode === 'rest';
+    if (keep) {
+      if (cur.el.paused) void cur.el.play().catch(() => {});
+    } else {
+      const next = forced ?? this.pick(mode, cur.track?.id);
+      if (next) this.crossfadeTo(next, mode);
+    }
+    this.musicBus.gain.cancelScheduledValues(now);
+    this.musicBus.gain.setValueAtTime(this.musicBus.gain.value, now);
+    this.musicBus.gain.linearRampToValueAtTime(target, now + FADE_SEC);
+  }
+
+  private pick(mode: 'set' | 'rest', avoidId?: number): Track | null {
+    if (mode === 'set') {
+      const r = pickNext(this.setPool, this.setCursor, avoidId);
+      this.setCursor = r.cursor;
+      return r.track;
+    }
+    const r = pickNext(this.restPool, this.restCursor, avoidId);
+    this.restCursor = r.cursor;
+    return r.track;
+  }
+
+  private crossfadeTo(track: Track, mode: 'set' | 'rest'): void {
+    const now = this.ctx.currentTime;
+    const out = this.decks[this.active];
+    this.active = 1 - this.active;
+    const inc = this.decks[this.active];
+    inc.track = track;
+    this.deckMode = mode;
+    const start = startOffset(track, mode);
+    const src = url(track.file);
+    if (!inc.el.src.endsWith(src)) inc.el.src = src;
+    const seek = () => {
+      try {
+        inc.el.currentTime = start;
+      } catch {
+        /* not seekable yet */
+      }
+    };
+    if (inc.el.readyState >= 1) seek();
+    else inc.el.addEventListener('loadedmetadata', seek, { once: true });
+    void inc.el.play().catch(() => {});
+    inc.gain.gain.cancelScheduledValues(now);
+    inc.gain.gain.setValueAtTime(0, now);
+    inc.gain.gain.linearRampToValueAtTime(1, now + FADE_SEC);
+    out.gain.gain.cancelScheduledValues(now);
+    out.gain.gain.setValueAtTime(out.gain.gain.value, now);
+    out.gain.gain.linearRampToValueAtTime(0, now + FADE_SEC);
+    const outEl = out.el;
+    window.setTimeout(() => {
+      if (this.decks[this.active].el !== outEl) outEl.pause();
+    }, FADE_SEC * 1000 + 100);
+    out.track = null;
+    this.onTrack?.(track);
+  }
+
+  /** 30 s previews are shorter than a rest: chain the next track of the same mode before the end. */
+  private watch(): void {
+    if (this.mode !== 'set' && this.mode !== 'rest') return;
+    const d = this.decks[this.active];
+    if (!d.track) return;
+    const dur = Number.isFinite(d.el.duration) ? d.el.duration : d.track.duration;
+    if (d.el.ended || (dur > 0 && d.el.currentTime > dur - FADE_SEC - 0.2)) {
+      const next = this.pick(this.mode, d.track.id);
+      if (next) this.crossfadeTo(next, this.mode);
+    }
+  }
+
+  /**
+   * Sports-watch chime (not ducked). Tick: soft rounded sine "pip" with a glassy overtone.
+   * Start (long): two-note rising chime (E6 -> B6) that rings out.
+   */
+  beep(long: boolean): void {
+    const t = this.ctx.currentTime + 0.01;
+    if (long) {
+      this.chime(1318.5, t, 0.5, 0.22);
+      this.chime(1975.5, t + 0.11, 0.7, 0.2);
+    } else {
+      this.chime(1318.5, t, 0.16, 0.18);
+    }
+  }
+
+  /** One bell-like note: sine + quiet octave, fast attack, exponential ring-out, slight pitch settle. */
+  private chime(freq: number, t: number, ring: number, peak: number): void {
+    const out = this.ctx.createGain();
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(peak, t + 0.006);
+    out.gain.exponentialRampToValueAtTime(0.0001, t + ring);
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 5200;
+    out.connect(lp).connect(this.master);
+    for (const [mult, level] of [[1, 1], [2, 0.18], [3.01, 0.05]] as const) {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(freq * mult * 1.012, t);
+      o.frequency.exponentialRampToValueAtTime(freq * mult, t + 0.03);
+      g.gain.value = level;
+      o.connect(g).connect(out);
+      o.start(t);
+      o.stop(t + ring + 0.05);
+    }
+  }
+
+  private setDuck(on: boolean): void {
+    const now = this.ctx.currentTime;
+    this.duck.gain.cancelScheduledValues(now);
+    this.duck.gain.setTargetAtTime(on ? DUCK_GAIN : 1, now, on ? 0.05 : 0.25);
+  }
+
+  /** Coach line by id; music ducks under it. Missing lines fall back to speechSynthesis. */
+  say(id: string): void {
+    const line = this.voice.get(id);
+    if (!line) return;
+    this.speaking++;
+    this.setDuck(true);
+    this.onVoice?.(line.text);
+    let finished = false;
+    const done = () => {
+      if (finished) return;
+      finished = true;
+      this.speaking = Math.max(0, this.speaking - 1);
+      if (this.speaking === 0) {
+        this.setDuck(false);
+        this.onVoice?.(null);
+      }
+    };
+    if (line.buffer) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = line.buffer;
+      src.connect(this.master);
+      src.onended = done;
+      src.start();
+      return;
+    }
+    if ('speechSynthesis' in window) {
+      const u = new SpeechSynthesisUtterance(line.text);
+      u.lang = line.lang === 'en' ? 'en-US' : 'fr-FR';
+      u.rate = 1.05;
+      u.onend = done;
+      u.onerror = done;
+      window.setTimeout(done, 8000); // safety: never stay ducked
+      speechSynthesis.speak(u);
+    } else {
+      globalThis.setTimeout(done, 1500);
+    }
+  }
+
+  dispose(): void {
+    if (this.timer != null) window.clearInterval(this.timer);
+    this.decks.forEach((d) => {
+      d.el.pause();
+      d.el.removeAttribute('src');
+      d.el.load();
+    });
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    void this.ctx.close().catch(() => {});
+  }
+}

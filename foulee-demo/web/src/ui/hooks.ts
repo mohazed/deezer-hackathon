@@ -1,14 +1,41 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { loadEngine, mockState, type Engine, type EngineState } from '../engine';
+import { loadEngine, mockState, type Engine, type EngineState, type LoadEngineOptions } from '../engine';
 
-/** Loads the engine once. `engine` stays null while audio decodes. */
-export function useEngine() {
+export type EngineOpts = LoadEngineOptions;
+
+const release = (e: Engine) => (e.dispose ? e.dispose() : e.stop());
+
+/**
+ * Loads an engine. Without opts: the shared singleton. With opts (Revision 3): a dedicated engine
+ * for this session, stopped on unmount. `engine` stays null while audio decodes.
+ */
+export function useEngine(opts?: EngineOpts) {
   const [engine, setEngine] = useState<Engine | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    loadEngine().then(setEngine, (e: unknown) => setError(String(e)));
+    let alive = true;
+    let made: Engine | null = null;
+    loadEngine(opts).then(
+      (e) => {
+        made = e;
+        if (alive) setEngine(e);
+        else if (opts) release(e);
+      },
+      (e: unknown) => alive && setError(String(e)),
+    );
+    return () => {
+      alive = false;
+      if (opts && made) release(made);
+    };
+    // opts is read once per mount on purpose
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return { engine, error };
+}
+
+/** Calls engine.setTargetCadence when the engine build supports it (Revision 3). */
+export function setTargetCadence(engine: Engine | null, spm: number | null) {
+  engine?.setTargetCadence?.(spm);
 }
 
 /** Live engine state; falls back to `mockState` until the engine is loaded. */
@@ -57,4 +84,77 @@ export function usePulseOnChange(key: unknown, ms: number) {
     return () => clearTimeout(id);
   }, [key, ms]);
   return on;
+}
+
+/** Deezer CDN covers come at 250 px; ask for 500 px for the big player art. */
+export const bigCover = (url: string) => url.replace(/\/\d+x\d+-(\d{6}-\d+-\d+-\d+\.jpg)$/, '/500x500-$1');
+
+const tintCache = new Map<string, string>();
+export const DEFAULT_TINT = '#2A1F3D';
+
+/**
+ * Background tint for the player, from the cover's average colour (darkened so white text stays readable).
+ * Falls back to DEFAULT_TINT when the cover is missing or cannot be read (CORS, offline).
+ */
+export function useCoverTint(url: string | null | undefined): string {
+  const [tint, setTint] = useState(() => (url && tintCache.get(url)) || DEFAULT_TINT);
+  useEffect(() => {
+    if (!url) {
+      setTint(DEFAULT_TINT);
+      return;
+    }
+    const hit = tintCache.get(url);
+    if (hit) {
+      setTint(hit);
+      return;
+    }
+    let alive = true;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = c.height = 16;
+        const g = c.getContext('2d');
+        if (!g) return;
+        g.drawImage(img, 0, 0, 16, 16);
+        const d = g.getImageData(0, 0, 16, 16).data;
+        let r = 0, gr = 0, b = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          r += d[i]; gr += d[i + 1]; b += d[i + 2]; n++;
+        }
+        const out = darken(r / n, gr / n, b / n);
+        tintCache.set(url, out);
+        if (alive) setTint(out);
+      } catch {
+        /* tainted canvas: keep the default */
+      }
+    };
+    img.src = url;
+    return () => {
+      alive = false;
+    };
+  }, [url]);
+  return tint;
+}
+
+/** Keep the hue, cap lightness at ~24 % and keep some saturation so it still reads as a colour. */
+function darken(r: number, g: number, b: number): string {
+  const max = Math.max(r, g, b) / 255;
+  const min = Math.min(r, g, b) / 255;
+  const l = (max + min) / 2;
+  const d = max - min;
+  let h = 0;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  if (d !== 0) {
+    const R = r / 255, G = g / 255, B = b / 255;
+    if (max === R) h = ((G - B) / d) % 6;
+    else if (max === G) h = (B - R) / d + 2;
+    else h = (R - G) / d + 4;
+    h *= 60;
+    if (h < 0) h += 360;
+  }
+  const sat = Math.round(Math.min(60, Math.max(s * 100, d === 0 ? 0 : 25)));
+  const light = Math.round(Math.min(24, Math.max(14, l * 100 * 0.45)));
+  return `hsl(${Math.round(h)} ${sat}% ${light}%)`;
 }

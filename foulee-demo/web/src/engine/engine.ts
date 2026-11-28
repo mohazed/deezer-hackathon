@@ -10,6 +10,7 @@ import {
   type DecodedVoice,
 } from './assets';
 import { resetRhythm, stepRhythm, type RhythmPhase } from './rhythm';
+import { normalizeTarget, targetLineId } from './target';
 import { matchRatio, pickTrack, stepsOf, tempoError, trackCadence, trackMatches } from './selection';
 import {
   barDuration,
@@ -215,6 +216,10 @@ export class FouleeEngine implements Engine {
   private refreshing = false;
 
   private voiceSources = new Set<AudioBufferSourceNode>();
+  /** Revision 3: only these catalog ids (null = all), this coach's voice.json */
+  private trackIds: number[] | null = null;
+  private voiceUrl = 'voice.json';
+  private voiceLang: string | undefined;
   private voiceBusyUntil = 0;
 
   constructor(
@@ -223,8 +228,12 @@ export class FouleeEngine implements Engine {
     catalogListed: number,
     voices: Map<string, DecodedVoice>,
     voiceSource: 'voice' | 'fallback' | 'partial',
+    opts: LoadEngineOptions = {},
   ) {
     this.catalog = tracks.map(prepTrack);
+    this.trackIds = opts.trackIds?.length ? [...opts.trackIds] : null;
+    this.voiceUrl = opts.voiceUrl || 'voice.json';
+    this.voiceLang = opts.voiceLang;
     this.catalogSource = catalogSource;
     this.catalogListed = catalogListed;
     this.voices = voices;
@@ -244,6 +253,7 @@ export class FouleeEngine implements Engine {
       rhythmWarning: false,
       stepsPerBeat: 2,
       transition: 'none',
+      targetCadence: normalizeTarget(opts.targetCadence),
     };
     this.state.next = this.predictNext()?.track ?? null;
     this.timer = setInterval(() => this.tick(), TUNING.TICK_MS);
@@ -291,7 +301,7 @@ export class FouleeEngine implements Engine {
     this.musicBus.gain.cancelScheduledValues(0);
     this.musicBus.gain.setValueAtTime(1, ctx.currentTime);
 
-    const lt = this.pick(this.state.mode === 'recup' ? TUNING.RECUP_TARGET_PACE : this.state.pace, this.state.mode === 'recup' ? 'recup' : 'run', null);
+    const lt = this.pick(this.state.mode === 'recup' ? TUNING.RECUP_TARGET_PACE : this.runTarget(), this.state.mode === 'recup' ? 'recup' : 'run', null);
     const when = ctx.currentTime + 0.1;
     const offset = incomingOffset(lt.track, false);
     const inst = this.makeInst(lt, when - offset);
@@ -312,6 +322,9 @@ export class FouleeEngine implements Engine {
     // welcome on the second downbeat
     const downs = this.gridBeats(when + 1, when + 12).filter((b) => b.isDownbeat);
     if (downs[0]) this.playVoice('welcome', downs[0].time);
+    const tc = this.state.targetCadence;
+    const tLine = tc != null ? this.targetLine(tc) : null;
+    if (tLine && downs[1]) this.playVoice(tLine, downs[1].time);
 
     cancelAnimationFrame(this.raf);
     this.raf = requestAnimationFrame(this.frame);
@@ -377,6 +390,44 @@ export class FouleeEngine implements Engine {
     this.applyPace(pace, true);
   }
 
+  /**
+   * Run goal: pick tracks at `spm` instead of the live pace (null = follow the pace again).
+   * Announces the nearest `run_target_cadence_<n>` line when the coach has one.
+   */
+  setTargetCadence(spm: number | null): void {
+    const t = normalizeTarget(spm);
+    if (t === this.state.targetCadence) return;
+    this.state = { ...this.state, targetCadence: t };
+    this.pushEvent('pace_change', t != null ? `Target cadence ${t} spm` : 'Target cadence off');
+    if (!this.state.playing) {
+      this.state = { ...this.state, next: this.predictNext()?.track ?? null };
+    } else if (t != null && this.state.mode === 'run') {
+      const D = this.nextDownbeatTime();
+      const line = this.targetLine(t);
+      if (line && D !== null) this.playVoice(line, D);
+      const cur = this.lastInst()?.lt.track;
+      if (cur && !trackMatches(t, cur)) {
+        const lt = this.pick(t, 'run', cur.id);
+        if (tempoError(trackCadence(lt.track), t) < tempoError(trackCadence(cur), t) - 1e-9) {
+          this.clearRhythm();
+          this.planTransition(lt, 'pace');
+          this.pushEvent('pace_change', `Target → ${fmtBpm(lt.track.bpm)} BPM`);
+        }
+      }
+    }
+    this.emit();
+  }
+
+  /** Cadence the run mode selects for: the run-goal target when set, else the live pace. */
+  private runTarget(): number {
+    return this.state.targetCadence ?? this.state.pace;
+  }
+
+  /** Nearest run_target_cadence line with real audio (no speech fallback for these). */
+  private targetLine(spm: number): string | null {
+    return targetLineId(spm, (id) => !!this.voices.get(id)?.buffer);
+  }
+
   setRecup(on: boolean): void {
     if (on && this.state.mode !== 'recup') {
       this.cancelSprint();
@@ -404,7 +455,7 @@ export class FouleeEngine implements Engine {
       if (this.state.playing) {
         const D = this.nextDownbeatTime();
         if (D !== null) this.playVoice('recup_end', D);
-        const lt = this.pick(back, 'run', this.lastInst()?.lt.track.id ?? null);
+        const lt = this.pick(this.state.targetCadence ?? back, 'run', this.lastInst()?.lt.track.id ?? null);
         this.planTransition(lt, 'resume');
       }
       this.emit();
@@ -616,7 +667,7 @@ export class FouleeEngine implements Engine {
   private predictNext(): LoadedTrack | null {
     if (!this.catalog.length) return null;
     const mode = this.state.mode;
-    const target = mode === 'recup' ? TUNING.RECUP_TARGET_PACE : this.state.pace;
+    const target = mode === 'recup' ? TUNING.RECUP_TARGET_PACE : this.runTarget();
     const exclude = this.lastInst()?.lt.track.id ?? null;
     return this.pick(target, mode === 'sprint' ? 'run' : mode, exclude);
   }
@@ -868,9 +919,10 @@ export class FouleeEngine implements Engine {
   private speak(text: string) {
     if (typeof speechSynthesis === 'undefined') return;
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'en-US';
+    const fr = this.voiceLang?.startsWith('fr');
+    u.lang = fr ? 'fr-FR' : 'en-US';
     const voices = speechSynthesis.getVoices();
-    const en = voices.find((v) => v.lang === 'en-US') ?? voices.find((v) => v.lang.startsWith('en'));
+    const en = voices.find((v) => v.lang === u.lang) ?? voices.find((v) => v.lang.startsWith(fr ? 'fr' : 'en'));
     if (en) u.voice = en;
     u.rate = 1.1;
     speechSynthesis.speak(u);
@@ -1165,7 +1217,7 @@ export class FouleeEngine implements Engine {
     try {
       if (this.needsCatalogRefresh()) {
         const have = this.catalogSource === 'catalog' ? new Set(this.catalog.map((l) => l.track.id)) : new Set<number>();
-        const real = await loadRealCatalog(have);
+        const real = await loadRealCatalog(have, this.trackIds);
         if (real && real.tracks.length) {
           const added = real.tracks.map(prepTrack);
           if (this.catalogSource === 'dev') this.catalog = added;
@@ -1179,9 +1231,10 @@ export class FouleeEngine implements Engine {
         }
       }
       if (this.voiceSource !== 'voice') {
-        const v = await loadVoice();
+        const v = await loadVoice(this.voiceUrl);
         if (v.source !== 'fallback') {
           this.voices = v.lines;
+          this.voiceLang = this.voiceLang ?? v.lang;
           this.voiceSource = v.source;
           console.info(`[foulee] voice.json loaded (${v.source})`);
         }
@@ -1210,17 +1263,51 @@ export class FouleeEngine implements Engine {
   }
 }
 
-let enginePromise: Promise<Engine> | null = null;
+export interface LoadEngineOptions {
+  /** Only these catalog ids (session playlist). Missing/empty = whole catalog. */
+  trackIds?: number[];
+  /** Coach voice.json, e.g. '/audio/coaches/hype-us/voice.json'. Default 'voice.json'. */
+  voiceUrl?: string;
+  /** Run goal cadence (spm) or null for a free run. */
+  targetCadence?: number | null;
+  /** Speech fallback language ('en' | 'fr'); default: voice.json `lang`, else English. */
+  voiceLang?: string;
+}
 
-/** Fetches catalog.json + voice.json and decodes audio (falls back to dev loops / speech). Singleton. */
-export function loadEngine(): Promise<Engine> {
+let enginePromise: Promise<Engine> | null = null;
+let current: FouleeEngine | null = null;
+let seq = 0;
+
+async function createEngine(opts: LoadEngineOptions): Promise<FouleeEngine> {
+  const [cat, voice] = await Promise.all([loadCatalog(opts.trackIds), loadVoice(opts.voiceUrl)]);
+  const engine = new FouleeEngine(cat.tracks, cat.source, cat.listed, voice.lines, voice.source, {
+    ...opts,
+    voiceLang: opts.voiceLang ?? voice.lang,
+  });
+  (globalThis as unknown as { __foulee?: FouleeEngine }).__foulee = engine; // debug handle
+  return engine;
+}
+
+/**
+ * Fetches catalog.json + voice.json and decodes audio (falls back to dev loops / speech).
+ * - `loadEngine()` (no args): shared singleton (StrictMode-safe), as before.
+ * - `loadEngine(opts)`: a fresh engine for this session; the previous opts-engine is stopped and disposed.
+ */
+export function loadEngine(opts?: LoadEngineOptions): Promise<Engine> {
+  if (opts) {
+    const my = ++seq;
+    return createEngine(opts).then((e) => {
+      if (my !== seq) {
+        e.dispose(); // superseded by a newer loadEngine(opts) call (e.g. StrictMode double effect)
+        return e;
+      }
+      if (current && current !== e) current.dispose();
+      current = e;
+      return e;
+    });
+  }
   if (!enginePromise) {
-    enginePromise = (async () => {
-      const [cat, voice] = await Promise.all([loadCatalog(), loadVoice()]);
-      const engine = new FouleeEngine(cat.tracks, cat.source, cat.listed, voice.lines, voice.source);
-      (globalThis as unknown as { __foulee?: FouleeEngine }).__foulee = engine; // debug handle
-      return engine;
-    })();
+    enginePromise = createEngine({});
     enginePromise.catch(() => {
       enginePromise = null;
     });

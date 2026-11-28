@@ -27,6 +27,9 @@ const loseYourself: Track = {
   energy: 0.72,
   calm: false,
   stepsPerBeat: 2,
+  genre: 'rap-us',
+  era: '2000s',
+  moods: ['motivation', 'focus'],
 };
 
 const nextTrack: Track = {
@@ -42,6 +45,9 @@ const nextTrack: Track = {
   energy: 0.58,
   calm: false,
   stepsPerBeat: 2,
+  genre: 'rap-us',
+  era: '90s',
+  moods: ['motivation'],
 };
 
 export const mockState: EngineState = {
@@ -58,6 +64,7 @@ export const mockState: EngineState = {
   rhythmWarning: false,
   stepsPerBeat: 2,
   transition: 'none',
+  targetCadence: 174,
   events: [
     { t: 0.1, type: 'start', label: 'Start — 168 spm' },
     { t: 0.1, type: 'track_change', label: 'Track: Still D.R.E. — 84 BPM' },

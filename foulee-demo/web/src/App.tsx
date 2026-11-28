@@ -1,9 +1,28 @@
-// Foulée app shell: loads the engine and renders the Lecteur screen from src/ui/.
+// Foulée app shell: plain React state navigation (CONTRACT.md Revision 3, lane 1).
+// Home (fake Deezer) → Entry ⇄ CoachSettings → Run (Lecteur) | Gym → Summary. `#lecteur` opens the legacy free run.
+import { useEffect, useState } from 'react';
 import { useEngine } from './ui/hooks';
 import { Lecteur } from './ui/Lecteur';
+import { Home } from './ui/home/Home';
+import { DEFAULT_DRAFT, Entry, type EntryDraft, type Session } from './ui/home/Entry';
+import { CoachSettings } from './ui/home/CoachSettings';
+import { RunScreen, type SummaryData } from './ui/home/RunScreen';
+import { GymScreen } from './ui/home/GymScreen';
+import { Summary } from './ui/home/Summary';
+import { DEFAULT_COACH_ID } from './coach';
+import { loadCoachPrefs, saveCoachPrefs, type CoachPrefs } from './ui/home/logic';
 import './ui/foulee.css';
+import './ui/home/home.css';
 
-export default function App() {
+type Screen =
+  | { name: 'home' }
+  | { name: 'entry' }
+  | { name: 'coaches' }
+  | { name: 'run'; session: Session }
+  | { name: 'gym'; session: Session }
+  | { name: 'summary'; data: SummaryData };
+
+function LegacyLecteur() {
   const { engine, error } = useEngine();
   if (error) {
     return (
@@ -13,4 +32,53 @@ export default function App() {
     );
   }
   return <Lecteur engine={engine} />;
+}
+
+export default function App() {
+  const [screen, setScreenRaw] = useState<Screen>(() => {
+    const h = typeof location !== 'undefined' ? location.hash : '';
+    return h === '#entry' ? { name: 'entry' } : h === '#coachs' ? { name: 'coaches' } : { name: 'home' };
+  });
+  const [draft, setDraft] = useState<EntryDraft>(DEFAULT_DRAFT);
+  const [coachPrefs, setCoachPrefs] = useState<CoachPrefs>(() => loadCoachPrefs(DEFAULT_COACH_ID));
+  useEffect(() => saveCoachPrefs(coachPrefs), [coachPrefs]);
+
+  const setScreen = (s: Screen) => {
+    setScreenRaw(s);
+    window.scrollTo(0, 0);
+  };
+  if (typeof location !== 'undefined' && location.hash === '#lecteur') return <LegacyLecteur />;
+
+  switch (screen.name) {
+    case 'home':
+      return (
+        <Home
+          onFoulee={() => setScreen({ name: 'entry' })}
+          onGenre={(prefs) => {
+            setDraft((d) => ({ ...d, prefs, reply: null }));
+            setScreen({ name: 'entry' });
+          }}
+        />
+      );
+    case 'entry':
+      return (
+        <Entry
+          draft={draft}
+          onDraft={setDraft}
+          coachPrefs={coachPrefs}
+          onCoachPrefs={setCoachPrefs}
+          onBack={() => setScreen({ name: 'home' })}
+          onSettings={() => setScreen({ name: 'coaches' })}
+          onStart={(session) => setScreen({ name: session.config.mode === 'gym' ? 'gym' : 'run', session })}
+        />
+      );
+    case 'coaches':
+      return <CoachSettings coachPrefs={coachPrefs} onCoachPrefs={setCoachPrefs} onBack={() => setScreen({ name: 'entry' })} />;
+    case 'run':
+      return <RunScreen session={screen.session} onFinish={(data) => setScreen({ name: 'summary', data })} />;
+    case 'gym':
+      return <GymScreen session={screen.session} onFinish={(data) => setScreen({ name: 'summary', data })} />;
+    case 'summary':
+      return <Summary data={screen.data} onHome={() => setScreen({ name: 'home' })} />;
+  }
 }

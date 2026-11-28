@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Accueil retenu, bannière Foulée et genres dans Flow</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#C38BFF}a:hover{color:#fff}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #121216; color: #FFFFFF; font-family: Figtree, system-ui, sans-serif; overflow: hidden; display: flex; flex-direction: column">
+  <div style="padding: 56px 16px 0; display: flex; align-items: center; gap: 12px">
+    <div style="width: 32px; height: 32px; border-radius: 50%; background: #3A3942; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px">M</div>
+    <span style="font-size: 24px; font-weight: 800; letter-spacing: -0.02em">Bonjour Mohamed</span>
+  </div>
+
+  <div style="padding: 16px 16px 0">
+    <div style="border-radius: 16px; background: #A238FF; padding: 18px; display: flex; flex-direction: column; gap: 10px; position: relative; overflow: hidden">
+      <svg width="200" height="200" viewBox="0 0 220 220" aria-hidden="true" style="position: absolute; right: -60px; top: -50px; opacity: 0.35"><g fill="none" stroke="#fff" stroke-width="3"><circle cx="110" cy="110" r="40"/><circle cx="110" cy="110" r="70"/><circle cx="110" cy="110" r="100"/></g></svg>
+      <span style="font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; background: #121216; align-self: flex-start; padding: 4px 10px; border-radius: 999px">Nouveau</span>
+      <span style="font-size: 30px; font-weight: 800; line-height: 1.05; letter-spacing: -0.03em">Foulée</span>
+      <span style="font-size: 15px; font-weight: 500; max-width: 240px">La musique suit tes pas. Ton coach te parle sur le temps.</span>
+      <div style="display: flex; gap: 10px; align-items: center">
+        <a href="FinalEntry.dc.html" style="background: #FFFFFF; color: #121216; text-decoration: none; font-weight: 700; font-size: 15px; padding: 10px 20px; border-radius: 999px">Commencer</a>
+        <span style="font-size: 13px; font-weight: 600">Run · Muscu · Hyrox</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="padding: 22px 16px 0; display: flex; flex-direction: column; gap: 12px">
+    <span style="font-size: 20px; font-weight: 800">Flow</span>
+    <div style="background: #1E1E24; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; align-items: center; gap: 14px">
+        <div style="width: 72px; height: 72px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #EF5466 0%, #A238FF 55%, #4B1A9E 100%); display: flex; align-items: center; justify-content: center; flex: none"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></div>
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 18px; font-weight: 800">Ton Flow, par genre</span><span style="font-size: 13px; color: #A2A2AD">Choisis un genre, Flow fait le reste</span></div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+        <span style="background: #2B4C7E; border-radius: 10px; padding: 14px 10px; font-size: 14px; font-weight: 800">Rap US</span>
+        <span style="background: #B5446E; border-radius: 10px; padding: 14px 10px; font-size: 14px; font-weight: 800">R&amp;B</span>
+        <span style="background: #C2452D; border-radius: 10px; padding: 14px 10px; font-size: 14px; font-weight: 800">Pop</span>
+        <span style="background: #2F7D5B; border-radius: 10px; padding: 14px 10px; font-size: 14px; font-weight: 800">Électro</span>
+        <span style="background: #5A4B8F; border-radius: 10px; padding: 14px 10px; font-size: 14px; font-weight: 800">Rock</span>
+        <span style="background: #8F6B3E; border-radius: 10px; padding: 14px 10px; font-size: 14px; font-weight: 800">Années 2000</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="padding: 22px 16px 0; display: flex; flex-direction: column; gap: 12px">
+    <span style="font-size: 20px; font-weight: 800">Fait pour toi</span>
+    <div style="display: flex; gap: 12px">
+      <div style="width: 120px; height: 120px; border-radius: 8px; background: #3E6B8F; display: flex; align-items: flex-end; padding: 10px; box-sizing: border-box; font-weight: 800; flex: none">Daily 1</div>
+      <div style="width: 120px; height: 120px; border-radius: 8px; background: #7E3FBF; display: flex; align-items: flex-end; padding: 10px; box-sizing: border-box; font-weight: 800; flex: none">Daily 2</div>
+      <div style="width: 120px; height: 120px; border-radius: 8px; background: #8F3E5B; display: flex; align-items: flex-end; padding: 10px; box-sizing: border-box; font-weight: 800; flex: none">Daily 3</div>
+    </div>
+  </div>
+
+  <div style="flex: 1"></div>
+  <nav style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 12px 0 28px; border-top: 1px solid #29282D; font-size: 11px; font-weight: 600; color: #A2A2AD; text-align: center">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 4px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Explorer</div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 4px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>Favoris</div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 4px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Rechercher</div>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

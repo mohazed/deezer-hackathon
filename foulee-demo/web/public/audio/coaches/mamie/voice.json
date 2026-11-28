@@ -1,0 +1,288 @@
+{
+  "voice": "say",
+  "variant": "coach-mamie",
+  "coach": "mamie",
+  "lang": "fr",
+  "lines": [
+    {
+      "id": "welcome",
+      "role": "coach",
+      "text": "Oh mon chéri, tu cours ! La musique suit tes pas.",
+      "file": "audio/coaches/mamie/welcome.mp3",
+      "duration": 2.973
+    },
+    {
+      "id": "countdown_3",
+      "role": "countdown",
+      "text": "Trois !",
+      "file": "audio/coaches/mamie/countdown_3.mp3",
+      "duration": 0.252
+    },
+    {
+      "id": "countdown_2",
+      "role": "countdown",
+      "text": "Deux !",
+      "file": "audio/coaches/mamie/countdown_2.mp3",
+      "duration": 0.269
+    },
+    {
+      "id": "countdown_1",
+      "role": "countdown",
+      "text": "Un !",
+      "file": "audio/coaches/mamie/countdown_1.mp3",
+      "duration": 0.234
+    },
+    {
+      "id": "countdown_go",
+      "role": "countdown",
+      "text": "Va !",
+      "file": "audio/coaches/mamie/countdown_go.mp3",
+      "duration": 0.267
+    },
+    {
+      "id": "sprint_end",
+      "role": "coach",
+      "text": "Oh là là, que tu es rapide ! Respire, mon petit.",
+      "file": "audio/coaches/mamie/sprint_end.mp3",
+      "duration": 3.517
+    },
+    {
+      "id": "recup_start",
+      "role": "coach",
+      "text": "Repose-toi un peu, mon chéri. Respire bien.",
+      "file": "audio/coaches/mamie/recup_start.mp3",
+      "duration": 3.13
+    },
+    {
+      "id": "recup_end",
+      "role": "coach",
+      "text": "Bon, tu peux repartir, mais doucement hein.",
+      "file": "audio/coaches/mamie/recup_end.mp3",
+      "duration": 2.489
+    },
+    {
+      "id": "steady",
+      "role": "coach",
+      "text": "C'est très bien comme ça, mon petit. Je suis fière.",
+      "file": "audio/coaches/mamie/steady.mp3",
+      "duration": 3.136
+    },
+    {
+      "id": "rhythm_warning",
+      "role": "coach",
+      "text": "Tu fatigues, mon chéri ? Je ralentis la musique si tu veux.",
+      "file": "audio/coaches/mamie/rhythm_warning.mp3",
+      "duration": 3.454
+    },
+    {
+      "id": "back_on_beat",
+      "role": "coach",
+      "text": "Ah, tu as retrouvé le rythme. Ça me rassure.",
+      "file": "audio/coaches/mamie/back_on_beat.mp3",
+      "duration": 2.726
+    },
+    {
+      "id": "slowing_beat",
+      "role": "coach",
+      "text": "Je ralentis la musique. Ne te fais pas mal.",
+      "file": "audio/coaches/mamie/slowing_beat.mp3",
+      "duration": 2.506
+    },
+    {
+      "id": "speeding_beat",
+      "role": "coach",
+      "text": "Encore plus vite ? Oh là là. Bon, j'accélère.",
+      "file": "audio/coaches/mamie/speeding_beat.mp3",
+      "duration": 3.419
+    },
+    {
+      "id": "gym_countdown",
+      "role": "coach",
+      "text": "Dans dix secondes, on commence. Mets-toi bien, mon chéri.",
+      "file": "audio/coaches/mamie/gym_countdown.mp3",
+      "duration": 3.931
+    },
+    {
+      "id": "gym_set_start",
+      "role": "coach",
+      "text": "Allez, vas-y, mon petit !",
+      "file": "audio/coaches/mamie/gym_set_start.mp3",
+      "duration": 2.036
+    },
+    {
+      "id": "gym_set_end",
+      "role": "coach",
+      "text": "C'est fini, pose ça. Tu ne t'es pas fait mal ?",
+      "file": "audio/coaches/mamie/gym_set_end.mp3",
+      "duration": 2.655
+    },
+    {
+      "id": "gym_rest_start",
+      "role": "coach",
+      "text": "Repos. Bois un verre d'eau, s'il te plaît.",
+      "file": "audio/coaches/mamie/gym_rest_start.mp3",
+      "duration": 2.547
+    },
+    {
+      "id": "gym_rest_nudge_1",
+      "role": "coach",
+      "text": "Tu as pensé à prendre une petite laine ?",
+      "file": "audio/coaches/mamie/gym_rest_nudge_1.mp3",
+      "duration": 1.9
+    },
+    {
+      "id": "gym_rest_nudge_2",
+      "role": "coach",
+      "text": "Ton grand-père serait tellement fier de toi.",
+      "file": "audio/coaches/mamie/gym_rest_nudge_2.mp3",
+      "duration": 1.979
+    },
+    {
+      "id": "gym_rest_nudge_3",
+      "role": "coach",
+      "text": "Allez, on se remotive, mais sans forcer hein.",
+      "file": "audio/coaches/mamie/gym_rest_nudge_3.mp3",
+      "duration": 2.678
+    },
+    {
+      "id": "gym_rest_10s",
+      "role": "coach",
+      "text": "Plus que dix secondes, mon chéri. Courage !",
+      "file": "audio/coaches/mamie/gym_rest_10s.mp3",
+      "duration": 2.837
+    },
+    {
+      "id": "gym_exercise_done",
+      "role": "coach",
+      "text": "Exercice fini ! Tu es un champion, mon petit.",
+      "file": "audio/coaches/mamie/gym_exercise_done.mp3",
+      "duration": 3.027
+    },
+    {
+      "id": "gym_session_done",
+      "role": "coach",
+      "text": "C'est fini ! Je suis tellement fière de toi. Tu viens manger dimanche ?",
+      "file": "audio/coaches/mamie/gym_session_done.mp3",
+      "duration": 3.963
+    },
+    {
+      "id": "gym_pause",
+      "role": "coach",
+      "text": "Pause. Assieds-toi un peu.",
+      "file": "audio/coaches/mamie/gym_pause.mp3",
+      "duration": 1.741
+    },
+    {
+      "id": "gym_resume",
+      "role": "coach",
+      "text": "On reprend, doucement mon chéri.",
+      "file": "audio/coaches/mamie/gym_resume.mp3",
+      "duration": 1.938
+    },
+    {
+      "id": "run_target_cadence",
+      "role": "coach",
+      "text": "J'ai noté ton objectif, mon chéri. Suis la musique, ça ira.",
+      "file": "audio/coaches/mamie/run_target_cadence.mp3",
+      "duration": 4.162
+    },
+    {
+      "id": "run_target_cadence_150",
+      "role": "coach",
+      "text": "Ta cadence, c'est 150, mon petit. Pas moins, mais ne force pas trop.",
+      "file": "audio/coaches/mamie/run_target_cadence_150.mp3",
+      "duration": 4.95
+    },
+    {
+      "id": "run_target_cadence_155",
+      "role": "coach",
+      "text": "Ta cadence, c'est 155, mon petit. Pas moins, mais ne force pas trop.",
+      "file": "audio/coaches/mamie/run_target_cadence_155.mp3",
+      "duration": 5.135
+    },
+    {
+      "id": "run_target_cadence_160",
+      "role": "coach",
+      "text": "Ta cadence, c'est 160, mon petit. Pas moins, mais ne force pas trop.",
+      "file": "audio/coaches/mamie/run_target_cadence_160.mp3",
+      "duration": 4.977
+    },
+    {
+      "id": "run_target_cadence_165",
+      "role": "coach",
+      "text": "Ta cadence, c'est 165, mon petit. Pas moins, mais ne force pas trop.",
+      "file": "audio/coaches/mamie/run_target_cadence_165.mp3",
+      "duration": 5.194
+    },
+    {
+      "id": "run_target_cadence_170",
+      "role": "coach",
+      "text": "Ta cadence, c'est 170, mon petit. Pas moins, mais ne force pas trop.",
+      "file": "audio/coaches/mamie/run_target_cadence_170.mp3",
+      "duration": 5.153
+    },
+    {
+      "id": "run_target_cadence_175",
+      "role": "coach",
+      "text": "Ta cadence, c'est 175, mon petit. Pas moins, mais ne force pas trop.",
+      "file": "audio/coaches/mamie/run_target_cadence_175.mp3",
+      "duration": 5.219
+    },
+    {
+      "id": "run_target_cadence_180",
+      "role": "coach",
+      "text": "Ta cadence, c'est 180, mon petit. Pas moins, mais ne force pas trop.",
+      "file": "audio/coaches/mamie/run_target_cadence_180.mp3",
+      "duration": 4.936
+    },
+    {
+      "id": "run_target_cadence_185",
+      "role": "coach",
+      "text": "Ta cadence, c'est 185, mon petit. Pas moins, mais ne force pas trop.",
+      "file": "audio/coaches/mamie/run_target_cadence_185.mp3",
+      "duration": 5.237
+    },
+    {
+      "id": "run_target_cadence_190",
+      "role": "coach",
+      "text": "Ta cadence, c'est 190, mon petit. Pas moins, mais ne force pas trop.",
+      "file": "audio/coaches/mamie/run_target_cadence_190.mp3",
+      "duration": 5.176
+    },
+    {
+      "id": "run_target_cadence_195",
+      "role": "coach",
+      "text": "Ta cadence, c'est 195, mon petit. Pas moins, mais ne force pas trop.",
+      "file": "audio/coaches/mamie/run_target_cadence_195.mp3",
+      "duration": 5.262
+    },
+    {
+      "id": "pace_up",
+      "role": "coach",
+      "text": "Encore plus vite ? Oh là là. Bon, j'accélère.",
+      "file": "audio/coaches/mamie/pace_up.mp3",
+      "duration": 3.419
+    },
+    {
+      "id": "pace_down",
+      "role": "coach",
+      "text": "Je ralentis la musique. Ne te fais pas mal.",
+      "file": "audio/coaches/mamie/pace_down.mp3",
+      "duration": 2.506
+    },
+    {
+      "id": "artist_km5",
+      "role": "artist",
+      "text": "Five K! I'm running with you, don't stop now!",
+      "file": "audio/voice/artist_km5.mp3",
+      "duration": 2.69
+    },
+    {
+      "id": "friend_cheer",
+      "role": "friend",
+      "text": "Let's gooo! We're so proud of you!",
+      "file": "audio/voice/friend_cheer.mp3",
+      "duration": 2.83
+    }
+  ]
+}

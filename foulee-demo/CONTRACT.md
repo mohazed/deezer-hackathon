@@ -128,3 +128,29 @@ The coach must sound human and energetic (hype running coach), not flat.
 - Pace rises > 4 % above the track (sustained 1.5 s): **walkman transition** to a faster track while the coach says `speeding_beat` (no warning).
 - **Walkman transition** (user request, the one exception to "never alter tracks"): in the middle of the transition the outgoing music skips like a cassette walkman — short stutters/repeats, wow-and-flutter pitch wobble, a tape slow-down (when slowing) or tape speed-up (when speeding), plus a mechanical click/hiss layer — for ~1.5–2 s, then the new track lands on its downbeat. Récupération and Sprint keep their own transitions (no walkman FX).
 - New state fields: `rhythmWarning: boolean` (true during the grace period), `stepsPerBeat: 1 | 2` (current track), `transition: 'none' | 'crossfade' | 'walkman' | 'hook'`.
+
+---
+## Revision 3 (plan v3, 28 Nov) — entry screen, coaches, gym mode, run goal. Overrides anything above that conflicts.
+
+Plan: https://claude.ai/artifact/BT5iVRdm5yNHypn1hrZDuC . Shared types: `web/src/session/types.ts` (coordinator-owned, read it).
+No Gradium key and no LLM key on this machine: everything must work **offline** with fallbacks; Gradium / Claude are used only when `GRADIUM_API_KEY` / `ANTHROPIC_API_KEY` are set.
+
+### Lanes and file ownership (never edit another lane's files)
+| Lane | Owns |
+|---|---|
+| 1 · Home + entry | `web/src/App.tsx`, `web/src/ui/**` (incl. `Lecteur.tsx`, `hooks.ts`, `foulee.css`), `web/src/ui/home/**` |
+| 2 · Coach | `voice/**`, `web/src/coach/**`, `web/public/coaches.json`, `web/public/audio/coaches/**`, `web/server/coachLines.ts` |
+| 3 · Gym | `web/src/gym/**` |
+| 4 · Music + Run | `pipeline/**`, `web/src/engine/**`, `web/src/playlist/**`, `web/public/catalog.json`, `web/public/audio/tracks/**`, `web/vite.config.ts`, `web/server/musicPrompt.ts` |
+
+### Interfaces between lanes
+- **Lane 4 → all** (`web/src/playlist/index.ts`):
+  `loadCatalog(): Promise<Track[]>` · `buildPlaylist(prefs: MusicPrefs, catalog: Track[]): Promise<Track[]>` (≥ 8 tracks, always non-empty: fall back to the full catalog) · `parseMusicPrompt(text: string): Promise<MusicPrefs>` (calls `POST /api/music` when it answers 200, else a local keyword parser) · `MUSIC_OPTIONS = { genres, eras, moods }` (labels for the toggle buttons) · `calibrateStride(samples: {cadence: number; speedMps: number}[]): number` (m/step) · `targetCadenceFor(goal: RunGoal, strideM: number): number` (spm) · `simulatedCalibration(): {cadence, speedMps}[]` (demo data).
+  `Track` gains optional `genre?: string; era?: string; moods?: string[]`.
+- **Lane 4 engine**: `loadEngine(opts?: { trackIds?: number[]; voiceUrl?: string; targetCadence?: number | null }): Promise<Engine>` — no longer a singleton when opts are given (keep the no-arg call working). `Engine.setTargetCadence(spm: number | null)`: when set, pick tracks matching the target cadence instead of the live pace; the existing rhythm_warning / slowing logic fires when pace drops below the target. `EngineState.targetCadence: number | null`. Run-goal voice line ids it may play: `run_target_cadence` (generic) and `run_target_cadence_<n>` for n = 150,155,…,195 (play the nearest that exists).
+- **Lane 2 → all** (`web/src/coach/index.ts`): `loadCoaches(): Promise<Coach[]>` (reads `/coaches.json`, 10 coaches from the plan) · `DEFAULT_COACH_ID = 'hype-us'` · `prepareCoach(coachId: string, customPrompt?: string): Promise<{ voiceUrl: string; generated: boolean }>` (calls `POST /api/coach-lines` when available; else returns the preset's pre-rendered voiceUrl). Each coach's `voice.json` lives at `/audio/coaches/<id>/voice.json`, same schema as `public/voice.json`, with **all** Revision 2 line ids plus gym ids: `gym_countdown` (10 s intro), `gym_set_start`, `gym_set_end`, `gym_rest_start`, `gym_rest_nudge_1..3`, `gym_rest_10s`, `gym_exercise_done`, `gym_session_done`, `gym_pause`, `gym_resume`, and the `run_target_cadence*` ids above.
+  Server handler: `web/server/coachLines.ts` exports `default async function handle(body: {coachId: string; prompt: string}): Promise<{status: number; json: unknown}>` (501 when no keys).
+- **Lane 4 vite.config.ts** registers a dev middleware: `POST /api/music` → `web/server/musicPrompt.ts` (same handler signature, body `{text}`), `POST /api/coach-lines` → `web/server/coachLines.ts`. Also serve on `--host` for phone tests.
+- **Lane 3 → lane 1** (`web/src/gym/index.ts`): `export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): void })` and `export function GymSession(props: { config: SessionConfig; tracks: Track[]; voiceUrl: string; onExit(): void })`. Own Web Audio player (do not import the run engine), beeps synthesised with OscillatorNode, earbud Play/Pause via the Media Session API.
+- **Lane 1** owns navigation (plain React state, no router lib): Home (static fake Deezer) → Foulée tile → Entry (music chatbot + toggles, coach picker with editable prompt, mode Run/Gym, run goal or gym setup) → Run (`Lecteur`, engine created with `loadEngine({ trackIds, voiceUrl, targetCadence })`, calibration in the first 3 min simulated) or Gym (`GymSession`) → Summary.
+- Coaches language: hype-us, rappeur-egotrip, sergent, commentateur, speaker-salle speak **English**; grande-soeur, pote-quartier, zen, mamie, prof-philo speak **French**.

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Réglages des coachs</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#C38BFF}a:hover{color:#fff}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #121216; color: #FFFFFF; font-family: Figtree, system-ui, sans-serif; overflow: hidden; display: flex; flex-direction: column">
+  <div style="padding: 52px 16px 0; display: flex; align-items: center; gap: 8px">
+    <a href="FinalEntry.dc.html" aria-label="Retour" style="color: #fff; display: flex; padding: 6px 6px 6px 0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <div style="display: flex; flex-direction: column"><span style="font-size: 12px; font-weight: 600; color: #A2A2AD">Réglages › Foulée</span><span style="font-size: 22px; font-weight: 800; letter-spacing: -0.02em">Mes coachs</span></div>
+  </div>
+
+  <div style="padding: 16px 16px 0; display: flex; flex-direction: column; gap: 12px">
+    <div style="background: #1E1E24; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <div style="width: 52px; height: 52px; border-radius: 50%; background: #B5446E; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; flex: none">GS</div>
+        <div style="display: flex; flex-direction: column; flex: 1"><span style="font-size: 17px; font-weight: 800">La grande sœur</span><span style="font-size: 13px; color: #A2A2AD">Coach par défaut</span></div>
+      </div>
+      <label for="cs-prompt" style="font-size: 12px; font-weight: 700; color: #A2A2AD; text-transform: uppercase; letter-spacing: 0.08em">Personnalité</label>
+      <textarea id="cs-prompt" style="background: #29282D; border: 0; border-radius: 10px; color: #fff; font: inherit; font-size: 14px; line-height: 1.45; padding: 12px; height: 86px; resize: none">Grande sœur protectrice. Elle t'appelle « mon bébé », te félicite fort et te recadre gentiment quand tu lâches.</textarea>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <div style="background: #29282D; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #A2A2AD">Voix</span><span style="font-size: 14px; font-weight: 700">Gradium · Léa</span></div>
+        <div style="background: #29282D; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #A2A2AD">Langue</span><span style="font-size: 14px; font-weight: 700">Français</span></div>
+      </div>
+      <div style="display: flex; gap: 8px">
+        <button style="flex: 1; background: #29282D; color: #fff; border: 0; border-radius: 999px; padding: 11px; font: inherit; font-size: 14px; font-weight: 700">Écouter</button>
+        <button style="flex: 1; background: #FFFFFF; color: #121216; border: 0; border-radius: 999px; padding: 11px; font: inherit; font-size: 14px; font-weight: 800">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="padding: 18px 16px 0; display: flex; flex-direction: column">
+    <span style="font-size: 13px; font-weight: 700; color: #A2A2AD; text-transform: uppercase; letter-spacing: 0.08em; padding-bottom: 4px">Tous les coachs</span>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #29282D"><div style="width: 40px; height: 40px; border-radius: 50%; background: #FF5C38; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800">HC</div><div style="display: flex; flex-direction: column; flex: 1"><span style="font-size: 15px; font-weight: 700">Hype coach US</span><span style="font-size: 12px; color: #A2A2AD">EN · rap US, très énergique</span></div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A2A2AD" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #29282D"><div style="width: 40px; height: 40px; border-radius: 50%; background: #3E6B4F; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800">SG</div><div style="display: flex; flex-direction: column; flex: 1"><span style="font-size: 15px; font-weight: 700">Le sergent</span><span style="font-size: 12px; color: #A2A2AD">EN · aucune pitié</span></div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A2A2AD" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #29282D"><div style="width: 40px; height: 40px; border-radius: 50%; background: #2B4C7E; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800">MA</div><div style="display: flex; flex-direction: column; flex: 1"><span style="font-size: 15px; font-weight: 700">La mamie</span><span style="font-size: 12px; color: #A2A2AD">FR · fière et inquiète</span></div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A2A2AD" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div>
+  </div>
+
+  <div style="flex: 1"></div>
+  <div style="padding: 0 16px 32px">
+    <button style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; background: none; color: #fff; border: 1px solid #4A4950; border-radius: 999px; padding: 14px; font: inherit; font-size: 16px; font-weight: 800"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Créer mon coach</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

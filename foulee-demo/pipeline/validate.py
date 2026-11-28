@@ -19,7 +19,11 @@ HERE = Path(__file__).resolve().parent
 WEB = HERE.parent / "web" / "public"
 CHECKS = HERE / "checks"
 RANGES = [(70, 75), (76, 80), (81, 85), (86, 90), (91, 95), (96, 100)]
-KEYS = {"id", "title", "artist", "cover", "file", "duration", "bpm", "stepsPerBeat", "beats", "downbeats", "hookStart", "energy", "calm"}
+KEYS = {"id", "title", "artist", "cover", "file", "duration", "bpm", "stepsPerBeat", "beats", "downbeats", "hookStart", "energy", "calm",
+        "genre", "era", "moods"}
+GENRES = {"rap-us", "rnb", "pop", "electro", "rock"}
+ERAS = {"90s", "2000s", "2010s", "2020s"}
+MOODS = {"motivation", "energie", "detente", "focus", "fun"}
 
 
 def check_track(t):
@@ -62,6 +66,13 @@ def check_track(t):
         errs.append(f"bad stepsPerBeat {spb}")
     if not 120 <= t["bpm"] * (spb or 0) <= 201:
         errs.append(f"pace bpm*stepsPerBeat = {t['bpm'] * (spb or 0):.0f} outside the 120-200 spm slider")
+    if t.get("genre") not in GENRES:
+        errs.append(f"bad genre {t.get('genre')}")
+    if t.get("era") not in ERAS:
+        errs.append(f"bad era {t.get('era')}")
+    moods = t.get("moods")
+    if not isinstance(moods, list) or not moods or not set(moods) <= MOODS:
+        errs.append(f"bad moods {moods}")
     if t["calm"] and (spb != 2 or t["bpm"] > 82.05):
         errs.append("calm track must be half-time at <= 82 BPM")
     return errs
@@ -107,6 +118,8 @@ def main():
             print(f"WARN range {lo}-{hi} has only {n} tracks")
     n_full = sum(1 for t in tracks if t["stepsPerBeat"] == 1)
     print(f"full-time tracks (1 step/beat): {n_full}")
+    from collections import Counter
+    print("genres:", dict(Counter(t["genre"] for t in tracks)), "eras:", dict(Counter(t["era"] for t in tracks)))
     n_calm = sum(t["calm"] for t in tracks)
     print(f"{len(tracks)} tracks, {n_calm} calm, {problems} problems")
     on_disk = {int(p.stem) for p in (WEB / "audio" / "tracks").glob("*.mp3")}

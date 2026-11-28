@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Entrée retenue, choix du coach</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#C38BFF}a:hover{color:#fff}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #121216; color: #FFFFFF; font-family: Figtree, system-ui, sans-serif; overflow: hidden; display: flex; flex-direction: column">
+  <div style="padding: 52px 16px 0; display: flex; align-items: center; justify-content: space-between">
+    <a href="FinalHome.dc.html" aria-label="Retour" style="color: #fff; display: flex; padding: 6px 6px 6px 0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <span style="font-size: 16px; font-weight: 800">Foulée</span>
+    <a href="CoachSettings.dc.html" aria-label="Réglages des coachs" style="color: #fff; display: flex; padding: 6px 0 6px 6px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
+  </div>
+
+  <div style="padding: 14px 16px 0">
+    <span style="font-size: 28px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1">Qui te coache aujourd'hui ?</span>
+  </div>
+
+  <div style="padding: 16px 0 0 16px; display: flex; gap: 12px; overflow: hidden">
+    <div style="width: 230px; height: 300px; flex: none; border-radius: 16px; background: #B5446E; padding: 16px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 0 0 3px #121216, 0 0 0 5px #FFFFFF">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start">
+        <span style="background: #121216; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800">FR</span>
+        <span style="width: 28px; height: 28px; border-radius: 50%; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#121216" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>
+      </div>
+      <div style="width: 110px; height: 110px; border-radius: 50%; background: #121216; align-self: center; display: flex; align-items: center; justify-content: center; font-size: 38px; font-weight: 800">GS</div>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 24px; font-weight: 800; letter-spacing: -0.02em">La grande sœur</span>
+        <span style="font-size: 13px; font-weight: 600">« Allez les bébés ! » Tendre mais exigeante.</span>
+      </div>
+    </div>
+    <div style="width: 230px; height: 300px; flex: none; border-radius: 16px; background: #3E6B4F; padding: 16px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between">
+      <span style="background: #121216; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; align-self: flex-start">EN</span>
+      <div style="width: 110px; height: 110px; border-radius: 50%; background: #121216; align-self: center; display: flex; align-items: center; justify-content: center; font-size: 38px; font-weight: 800">SG</div>
+      <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 24px; font-weight: 800">Le sergent</span><span style="font-size: 13px; font-weight: 600">Instructeur militaire, aucune pitié.</span></div>
+    </div>
+  </div>
+
+  <div style="padding: 14px 16px 0; display: flex; align-items: center; gap: 12px">
+    <button style="display: flex; align-items: center; gap: 8px; background: #29282D; color: #fff; border: 0; border-radius: 999px; padding: 10px 16px 10px 10px; font: inherit; font-size: 14px; font-weight: 700"><span style="width: 28px; height: 28px; border-radius: 50%; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="#121216" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>Écouter sa voix</button>
+    <div style="display: flex; gap: 5px; align-items: center" aria-label="Coach 2 sur 10">
+      <span style="width: 6px; height: 6px; border-radius: 50%; background: #4A4950"></span>
+      <span style="width: 18px; height: 6px; border-radius: 3px; background: #FFFFFF"></span>
+      <span style="width: 6px; height: 6px; border-radius: 50%; background: #4A4950"></span>
+      <span style="width: 6px; height: 6px; border-radius: 50%; background: #4A4950"></span>
+      <span style="width: 6px; height: 6px; border-radius: 50%; background: #4A4950"></span>
+      <span style="font-size: 12px; color: #A2A2AD; padding-left: 4px">2/10</span>
+    </div>
+  </div>
+
+  <div style="padding: 14px 16px 0; display: flex; flex-direction: column">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #29282D">
+      <div style="width: 40px; height: 40px; border-radius: 8px; background: #29282D; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+      <div style="display: flex; flex-direction: column; flex: 1"><span style="font-size: 15px; font-weight: 700">Musique</span><span style="font-size: 13px; color: #A2A2AD">R&amp;B, Rap US, années 2000 · 18 titres</span></div>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A2A2AD" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px; padding: 12px 0">
+      <div style="width: 40px; height: 40px; border-radius: 8px; background: #29282D; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/></svg></div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: #29282D; border-radius: 999px; padding: 3px; flex: 1">
+        <span style="border-radius: 999px; padding: 7px; text-align: center; font-weight: 600; font-size: 14px">Run</span>
+        <span style="background: #FFFFFF; color: #121216; border-radius: 999px; padding: 7px; text-align: center; font-weight: 700; font-size: 14px">Muscu / Hyrox</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="flex: 1"></div>
+  <div style="padding: 0 16px 32px">
+    <a href="Story1.dc.html" style="display: block; background: #A238FF; color: #fff; text-decoration: none; text-align: center; font-weight: 800; font-size: 17px; padding: 16px; border-radius: 999px">Lancer la séance</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

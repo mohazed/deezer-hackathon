@@ -1,0 +1,679 @@
+/* Gym mode (lane 3). Deezer dark, mobile first. Selectors are prefixed .gym- / .gst- to stay out of other lanes' styles. */
+.gym-root {
+  --gym-bg: #121216;
+  --gym-surface: #1e1e24;
+  --gym-surface-2: #29282d;
+  --gym-fg: #ffffff;
+  --gym-muted: #a2a2ad;
+  --gym-accent: #a238ff;
+  color: var(--gym-fg);
+  font-family: Figtree, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  box-sizing: border-box;
+}
+.gym-root *,
+.gym-root *::before,
+.gym-root *::after {
+  box-sizing: inherit;
+}
+.gym-root button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* ---------- Setup (inside the entry screen) ---------- */
+.gym-setup {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.gym-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--gym-surface-2);
+  border-radius: 999px;
+  padding: 3px;
+  margin-bottom: 4px;
+}
+.gym-seg-btn {
+  min-height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--gym-fg);
+  font-size: 14px;
+  font-weight: 600;
+}
+.gym-seg-btn.on {
+  background: #fff;
+  color: #121216;
+  font-weight: 700;
+}
+.gym-stepper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--gym-surface-2);
+}
+.gym-stepper:last-child {
+  border-bottom: 0;
+}
+.gym-stepper-label {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 700;
+}
+.gym-stepper-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.gym-step-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--gym-surface-2);
+  color: var(--gym-fg);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.gym-step-btn:active {
+  background: var(--gym-accent);
+}
+.gym-step-btn:disabled {
+  opacity: 0.35;
+}
+.gym-stepper-value {
+  min-width: 76px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Session: stories ---------- */
+.gst-root {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  background: var(--gym-bg);
+  transition: background-color 0.35s;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.gst-root.gst-p1 {
+  background: #1e3a5f;
+}
+.gst-root.gst-p2 {
+  background: #2a1f3d;
+}
+.gst-root.gst-p3 {
+  background: #121216;
+}
+.gst-root.gst-p4 {
+  background: #a238ff;
+}
+.gst-frame {
+  position: relative;
+  height: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: max(16px, env(safe-area-inset-top)) 12px max(28px, env(safe-area-inset-bottom));
+}
+
+.gst-bars {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+.gst-bar {
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.3);
+  transition: background-color 0.25s;
+}
+.gst-bar.on {
+  background: var(--gym-accent);
+}
+.gst-p4 .gst-bar {
+  background: rgba(255, 255, 255, 0.4);
+}
+.gst-p4 .gst-bar.on {
+  background: #121216;
+}
+
+.gst-head {
+  position: relative;
+  z-index: 3;
+  padding: 12px 4px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gst-head-id {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+}
+.gst-avatar {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+}
+.gst-head-label {
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gst-close {
+  border: 0;
+  background: none;
+  color: #fff;
+  display: flex;
+  padding: 4px;
+}
+
+.gst-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  animation: gst-in 0.25s ease-out;
+}
+@keyframes gst-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Story tap zones: left third back, the rest forward (handled in JS). */
+.gst-tap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 96px;
+  bottom: 150px;
+  z-index: 2;
+}
+
+.gst-foot {
+  margin-top: auto;
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 12px;
+}
+.gst-hint {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+}
+.gst-p1 .gst-hint {
+  color: #d4e6ff;
+}
+.gst-actions {
+  display: flex;
+  gap: 8px;
+  margin: 0 4px;
+}
+.gst-btn {
+  flex: 1;
+  height: 64px;
+  border-radius: 999px;
+  border: 0;
+  font-size: 22px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 16px;
+}
+.gst-btn:active,
+.gst-round:active {
+  transform: scale(0.97);
+}
+.gst-btn.purple {
+  background: var(--gym-accent);
+  color: #fff;
+}
+.gst-btn.white {
+  background: #fff;
+  color: #121216;
+  font-size: 19px;
+}
+.gst-btn.small {
+  font-size: 17px;
+}
+.gst-btn.static {
+  font-variant-numeric: tabular-nums;
+}
+.gst-p4 .gst-btn.purple {
+  background: #121216;
+}
+.gst-round {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(18, 18, 22, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.gst-p3 .gst-round {
+  background: var(--gym-surface-2);
+}
+.gst-p4 .gst-round {
+  background: #121216;
+}
+
+/* Page 1 · Exercice */
+.gst-kicker {
+  font-size: 15px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #9ccbff;
+}
+.gst-kicker.plain {
+  color: #fff;
+}
+.gst-p1-intro {
+  padding: 8vh 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gst-p1-name {
+  font-size: 64px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+  overflow-wrap: anywhere;
+}
+.gst-p1-meta {
+  font-size: 18px;
+  font-weight: 600;
+}
+.gst-list {
+  padding: 36px 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gst-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 17px;
+  font-weight: 600;
+  opacity: 0.7;
+}
+.gst-item.done {
+  opacity: 0.55;
+  font-weight: 700;
+}
+.gst-item.current {
+  opacity: 1;
+  font-weight: 800;
+}
+.gst-dot {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.gst-item.done .gst-dot {
+  border: 0;
+  background: #fff;
+  color: #1e3a5f;
+}
+.gst-item.current .gst-dot {
+  border: 3px solid var(--gym-accent);
+}
+
+/* Page 2 · Série */
+.gst-p2-count {
+  padding: 36px 8px 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.gst-p2-n {
+  font-size: 88px;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+.gst-p2-of {
+  font-size: 28px;
+  font-weight: 800;
+  color: #d4cde0;
+}
+.gst-p2-time {
+  padding: 4px 8px 0;
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.gst-p2-card {
+  margin: 28px 8px 0;
+  height: 250px;
+  max-height: 32vh;
+  border-radius: 12px;
+  background-color: #8f3e5b;
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
+  display: flex;
+}
+.gst-p2-card-text {
+  flex: 1;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.25) 55%, transparent 80%);
+}
+.gst-p2-card-kicker {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.gst-p2-card-title {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.gst-p2-card-sub {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Page 3 · Repos */
+.gst-p3-center {
+  margin-top: 9vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.gst-pill {
+  background: #1e3a5f;
+  color: #9ccbff;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.gst-p3-big {
+  font-size: 120px;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.gst-p3-sub {
+  font-size: 15px;
+  color: var(--gym-muted);
+}
+.gst-mini {
+  margin: 40px 4px 0;
+  background: var(--gym-surface);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.gst-mini-cover {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 6px;
+  background: #3e6b8f;
+  object-fit: cover;
+}
+.gst-mini-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.gst-mini-title {
+  font-size: 14px;
+  font-weight: 700;
+}
+.gst-mini-sub {
+  font-size: 12px;
+  color: var(--gym-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Page 4 · 10 dernières secondes */
+.gst-p4-center {
+  margin-top: 7vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.gst-p4-big {
+  font-size: 210px;
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+.gst-p4-seg {
+  margin: 28px 8px 0;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+}
+.gst-p4-cell {
+  height: 10px;
+  border-radius: 5px;
+  background: #fff;
+  transition: background-color 0.2s;
+}
+.gst-p4-cell.gone {
+  background: #121216;
+}
+.gst-p4-note {
+  margin-top: 10px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Page 5 · Le coach parle */
+.gst-p5-center {
+  margin-top: 8vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+.gst-p5-avatar {
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: #121216;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 60px;
+  font-weight: 800;
+  box-shadow:
+    0 0 0 10px rgba(255, 255, 255, 0.15),
+    0 0 0 22px rgba(255, 255, 255, 0.08);
+}
+.gst-p5-avatar.talking {
+  animation: gst-rings 1.4s ease-in-out infinite;
+}
+@keyframes gst-rings {
+  50% {
+    box-shadow:
+      0 0 0 14px rgba(255, 255, 255, 0.18),
+      0 0 0 30px rgba(255, 255, 255, 0.07);
+  }
+}
+.gst-p5-name {
+  font-size: 22px;
+  font-weight: 800;
+}
+.gst-wave rect {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.gst-wave:not(.talking) {
+  opacity: 0.5;
+}
+.gst-wave.talking rect {
+  animation: gst-wave 0.55s ease-in-out infinite alternate;
+}
+@keyframes gst-wave {
+  to {
+    transform: scaleY(0.4);
+  }
+}
+.gst-p5-line {
+  margin: 36px 16px 0;
+  text-align: center;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+/* Short phones: shrink the giant numbers a bit. */
+@media (max-height: 700px) {
+  .gst-p1-name {
+    font-size: 52px;
+  }
+  .gst-p3-big {
+    font-size: 96px;
+  }
+  .gst-p4-big {
+    font-size: 160px;
+  }
+  .gst-p5-avatar {
+    width: 140px;
+    height: 140px;
+    font-size: 48px;
+  }
+  .gst-p5-line {
+    font-size: 22px;
+    margin-top: 24px;
+  }
+}
+
+/* ---------- Demo panel (long-press on the header, or ?surprise=) ---------- */
+.gym-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.gym-btn {
+  width: 100%;
+  border: 0;
+  border-radius: 999px;
+  font-weight: 800;
+  color: #fff;
+}
+.gym-btn:disabled {
+  opacity: 0.4;
+}
+.gym-soft {
+  background: var(--gym-surface-2);
+}
+.gym-soft.small {
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.gym-debug {
+  position: absolute;
+  top: 72px;
+  right: 12px;
+  left: 12px;
+  max-width: 420px;
+  margin: 0 auto;
+  background: var(--gym-surface);
+  border-radius: 14px;
+  padding: 12px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 10;
+  box-shadow: 0 10px 40px rgb(0 0 0 / 0.5);
+}
+.gym-debug-title {
+  font-weight: 800;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--gym-muted);
+}
+.gym-debug label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+.gym-debug select {
+  min-height: 44px;
+  border-radius: 10px;
+  background: var(--gym-surface-2);
+  color: var(--gym-fg);
+  border: 0;
+  font-size: 15px;
+  padding: 0 8px;
+}
+.gym-debug-note {
+  font-size: 12px;
+  color: var(--gym-muted);
+  min-height: 1em;
+}

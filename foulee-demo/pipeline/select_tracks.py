@@ -1,4 +1,7 @@
-"""Pick the final US-rap catalog (~22 tracks) from cache/analysis.json and write the web catalog.
+"""Pick the final catalog from cache/analysis.json and write the web catalog.
+
+Revision 2: ~22 US-rap tracks (ranges, must-haves). Revision 3: + the hand-picked style tracks
+(tags.STYLE_PICKS: R&B, pop, electro, rock, calm) and genre/era/moods tags on every track.
 
 Output: ../web/public/catalog.json + ../web/public/audio/tracks/<id>.mp3 (stale mp3s deleted)
 Usage:  .venv/bin/python select_tracks.py [--n 22] [--exclude id,id]
@@ -8,6 +11,8 @@ import json
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
+
+from tags import EXISTING_TAGS, STYLE_PICKS, seed_tags
 
 HERE = Path(__file__).resolve().parent
 CACHE = HERE / "cache"
@@ -20,7 +25,7 @@ RANGES = [(70, 75), (76, 80), (81, 85), (86, 90), (91, 95), (96, 100), FULL]
 EXTRA_PRIORITY = [(86, 90), (81, 85), (91, 95), (76, 80), (96, 100), (70, 75), FULL]
 MUST_HAVE = [("drake", "nokia")]
 MAX_PER_ARTIST = 3
-N_CALM = 4
+N_CALM = 6
 CALM_MAX_BPM = 82.0
 
 # Playlist tracks (tag "us") are only used when the artist is a known US rapper.
@@ -76,6 +81,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=22)
     ap.add_argument("--exclude", default="", help="comma-separated Deezer ids to skip")
+    ap.add_argument("--no-styles", action="store_true", help="Revision 2 catalog only (US rap)")
     args = ap.parse_args()
     exclude = {int(x) for x in args.exclude.split(",") if x.strip()}
 
@@ -124,12 +130,35 @@ def main():
                 fill(r, level)
         level += 1
 
+    # 5. Revision 3: style tracks (not counted in --n)
+    if not args.no_styles:
+        styles = [t for t in data.values() if t.get("tag") == "style" and t.get("ok") and t["id"] not in exclude]
+        for artist, title in STYLE_PICKS:
+            hit = next((t for t in styles if seed_tags(t["artist"], t["title"]) == seed_tags(artist, title)
+                        and artist.lower() in t["artist"].lower() and t not in chosen), None)
+            if hit:
+                chosen.append(hit)
+            else:
+                print(f"WARNING: style pick {artist} - {title} unusable/not fetched")
+
+    # tags on every track
+    for t in chosen:
+        tags = EXISTING_TAGS.get(t["id"])
+        if tags is None and t.get("genre"):
+            tags = (t["genre"], t["era"], t["moods"])
+        if tags is None:
+            tags = seed_tags(t["artist"], t["title"]) or ("rap-us", "2010s", ["energie"])
+            print(f"NOTE: default tags for {t['artist']} - {t['title']}: {tags}")
+        t["genre"], t["era"], t["moods"] = tags[0], tags[1], list(tags[2])
+
     # energy normalised across the final set; calm = lowest energy at bpm <= 82 (half-time)
     lo = min(t["mean_rms"] for t in chosen)
     hi = max(t["mean_rms"] for t in chosen)
     for t in chosen:
         t["energy"] = round((t["mean_rms"] - lo) / (hi - lo + 1e-9), 3)
-    slow = [t for t in chosen if t["bpm"] <= CALM_MAX_BPM and t["stepsPerBeat"] == 2]
+    # calm candidates: half-time <= 82 BPM, US rap or tagged 'detente' (no Mariah Christmas in récup)
+    slow = [t for t in chosen if t["bpm"] <= CALM_MAX_BPM and t["stepsPerBeat"] == 2
+            and (t["genre"] == "rap-us" or "detente" in t["moods"])]
     calm_ids = {t["id"] for t in sorted(slow, key=lambda t: t["energy"])[:N_CALM]}
 
     chosen.sort(key=lambda t: t["bpm"] * t["stepsPerBeat"])
@@ -156,16 +185,19 @@ def main():
                 "hookStart": t["hookStart"],
                 "energy": t["energy"],
                 "calm": t["id"] in calm_ids,
+                "genre": t["genre"],
+                "era": t["era"],
+                "moods": t["moods"],
             }
         )
     catalog = {"generatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"), "tracks": tracks}
     (WEB / "catalog.json").write_text(json.dumps(catalog, ensure_ascii=False, indent=1))
     (CACHE / "selected.json").write_text(json.dumps(sorted(ids)))
 
-    print(f"{'bpm':>6} {'spb':>3} {'calm':>5} {'energy':>6} {'hook':>6} {'rank':>7} {'tag':>5}  artist - title")
+    print(f"{'bpm':>6} {'spb':>3} {'calm':>5} {'energy':>6} {'hook':>6} {'rank':>7} {'tag':>5} {'genre':>7} {'era':>5}  artist - title")
     for t, c in zip(tracks, chosen):
         print(f"{t['bpm']:6.1f} {t['stepsPerBeat']:3d} {str(t['calm']):>5} {t['energy']:6.3f} {t['hookStart']:6.2f} "
-              f"{c.get('rank', 0):7d} {c['tag']:>5}  {t['artist']} - {t['title']}")
+              f"{c.get('rank', 0):7d} {c['tag']:>5} {t['genre']:>7} {t['era']:>5}  {t['artist']} - {t['title']}")
     for r in RANGES:
         print(f"range {label(r)}: {len(in_range(r))} selected / {sum(bucket(t) == r for t in pool)} usable")
 

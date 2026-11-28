@@ -1,19 +1,59 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Engine, EngineEvent, Track, VoiceLine } from '../engine';
 import { EVENT_LABEL, VOICE_WHO, fmtTime } from './format';
+import { bigCover } from './hooks';
 
-/** Album art, with a flat fallback when a track has no cover (dev loops). */
-export function Cover({ track, className }: { track: Track | null; className: string }) {
-  const [broken, setBroken] = useState<string | null>(null);
-  if (!track || !track.cover || broken === track.cover) {
+/** Album art, with a flat fallback when a track has no cover (dev loops). `big` asks the CDN for 500 px art. */
+export function Cover({ track, className, big }: { track: Track | null; className: string; big?: boolean }) {
+  const [broken, setBroken] = useState<string[]>([]);
+  const urls = track?.cover ? (big ? [bigCover(track.cover), track.cover] : [track.cover]) : [];
+  const src = urls.find((u) => !broken.includes(u));
+  if (!track || !src) {
     return (
       <div className={`${className} cover-fallback`}>
         <span>{track ? track.title : 'Foulée'}</span>
       </div>
     );
   }
-  return <img className={className} src={track.cover} alt="" onError={() => setBroken(track.cover)} />;
+  return <img className={className} src={src} alt="" onError={() => setBroken((b) => [...b, src])} />;
 }
+
+/** Inline stroke icons (24 px grid), as in the mockups. */
+export const Icon = {
+  chevron: () => (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+      <path d="M6 9l6 6 6-6" />
+    </svg>
+  ),
+  more: () => (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="5" cy="12" r="2" />
+      <circle cx="12" cy="12" r="2" />
+      <circle cx="19" cy="12" r="2" />
+    </svg>
+  ),
+  heart: ({ on }: { on: boolean }) => (
+    <svg width="26" height="26" viewBox="0 0 24 24" fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" />
+    </svg>
+  ),
+  play: () => (
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="#121216" aria-hidden="true">
+      <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" />
+    </svg>
+  ),
+  pause: () => (
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="#121216" aria-hidden="true">
+      <rect x="6" y="5" width="4" height="14" rx="1" />
+      <rect x="14" y="5" width="4" height="14" rx="1" />
+    </svg>
+  ),
+  close: () => (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  ),
+};
 
 /** 30 s preview as a lane, one tick per downbeat (bar) from the beat analysis. */
 export function PreviewLane({ track, positionSec }: { track: Track | null; positionSec: number }) {

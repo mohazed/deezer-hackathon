@@ -1,21 +1,46 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Engine } from '../engine';
-import { useEngineState, usePulseOnChange, useRunStats } from './hooks';
-import { countdownGlyph, fmtAllure, fmtKm, fmtTime, rev2 } from './format';
-import { ArtistInsight, BeatGrid, Cover, Journal, PreviewLane, Simulator, VoiceRow } from './parts';
+import type { RunGoal } from '../session/types';
+import { useCoverTint, useEngineState, usePulseOnChange, useRunStats } from './hooks';
+import { countdownGlyph, fmtAllure, fmtKm, fmtTime, rev2, VOICE_WHO } from './format';
+import { ArtistInsight, BeatGrid, Cover, Icon, Journal, PreviewLane, Simulator } from './parts';
 
-/** The single Foulée screen ("Lecteur" direction). `engine` is null while audio loads. */
-export function Lecteur({ engine }: { engine: Engine | null }) {
+export interface LecteurProps {
+  engine: Engine | null;
+  /** Extra block shown under the stat tiles (calibration card). */
+  top?: ReactNode;
+  /** Target cadence (spm) to show next to the live pace, when a run goal is set. */
+  targetCadence?: number | null;
+  /** When set, a "Terminer" button ends the session. */
+  onFinish?: () => void;
+  subtitle?: string;
+  /** Coach display name for the header. */
+  coachName?: string;
+  /** Run goal, for the progress bar. */
+  goal?: RunGoal | null;
+  /** Run stats owned by the caller (so the summary and the screen agree). Integrated here when absent. */
+  stats?: { elapsed: number; km: number };
+  /** Extra controls for the "Contrôles démo" drawer. */
+  demo?: ReactNode;
+}
+
+/** The Foulée run screen: a Deezer full-screen player. `engine` is null while audio loads. */
+export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachName, goal, stats, demo }: LecteurProps) {
   const s = useEngineState(engine);
+  const target = targetCadence ?? s.targetCadence ?? null;
   const ready = !!engine;
   const live = ready && s.playing;
-  const run = useRunStats(live, s.pace);
+  const own = useRunStats(live && !stats, s.pace);
+  const run = stats ?? own;
   const [starting, setStarting] = useState(false);
   const [sprintFrom, setSprintFrom] = useState<number | null>(null);
+  const [liked, setLiked] = useState<Record<number, boolean>>({});
+  const [drawer, setDrawer] = useState(false);
   const xfade = usePulseOnChange(s.current?.id, 1800);
   const cd = countdownGlyph(s.voice);
   const r = rev2(s);
   const walkman = live && r.transition === 'walkman';
+  const tint = useCoverTint(live ? s.current?.cover : null);
 
   // The engine enters sprint mode at the tap; the sprint track starts on "go".
   // Show "Décompte…" until the track changes (or 8 s pass, as a safety net).
@@ -45,168 +70,219 @@ export function Lecteur({ engine }: { engine: Engine | null }) {
   };
 
   const sprinting = s.mode === 'sprint';
-  const sprintLabel = cd || sprintAsked ? 'Décompte…' : sprinting ? 'Sprint en cours' : 'Sprint';
+  const sprintLabel = cd || sprintAsked ? 'Décompte…' : sprinting ? 'Sprint !' : 'Sprint';
+  const close = onFinish ?? (() => engine?.stop());
+
+  // Status pill on the cover.
+  let pill: { cls: string; text: string } | null = null;
+  if (live && !cd) {
+    if (s.mode === 'recup') pill = { cls: 'calm', text: 'Récupération' };
+    else if (sprinting) pill = { cls: 'sprint', text: 'Sprint' };
+    else if (warning) pill = { cls: 'warn', text: 'Tu perds le rythme' };
+    else if (matched) pill = { cls: 'ok', text: 'Calé sur tes pas' };
+    else if (ratio !== null) pill = { cls: 'off', text: `Écart ${dev} % · on change au temps fort` };
+  }
+
+  const voice = live && s.voice && s.voice.role !== 'countdown' ? s.voice : null;
+  const musicCadence = bpm !== null && live ? bpm * r.stepsPerBeat : null;
+  const goalPct = goal && goal.distanceKm > 0 ? Math.min(100, (run.km / goal.distanceKm) * 100) : null;
+  const trackPct = live && s.current ? Math.min(100, (s.positionSec / (s.current.duration || 30)) * 100) : 0;
+  const isLiked = !!(s.current && liked[s.current.id]);
 
   return (
-    <div className="fl">
-      <div className="app">
-        <header>
-          <div className="word">
-            Foulée<small>concept pour le hackathon Deezer</small>
+    <div className="fl player" style={{ ['--tint' as string]: tint } as CSSProperties}>
+      <div className="pl">
+        <header className="pl-head">
+          <button className="pl-icon" aria-label={onFinish ? 'Terminer la course' : 'Arrêter'} onClick={close}>
+            <Icon.chevron />
+          </button>
+          <div className="pl-title">
+            <span>Foulée · Run</span>
+            <b>{coachName ?? subtitle ?? 'Course libre'}</b>
           </div>
-          <div className="run tnum">
-            <span>
-              <b>{fmtTime(run.elapsed)}</b> course
-            </span>
-            <span>
-              <b>{fmtKm(run.km)}</b> km
-            </span>
-            <span>
-              <b>{fmtAllure(s.pace)}</b> /km
-            </span>
-            {live && (
-              <button className="link" onClick={() => engine?.stop()}>
-                Arrêter
-              </button>
-            )}
-          </div>
+          <button className="pl-icon" aria-label="Contrôles démo" aria-expanded={drawer} onClick={() => setDrawer((d) => !d)}>
+            <Icon.more />
+          </button>
         </header>
 
-        <section className="col">
-          <div className={`cover-box${walkman ? ` walkman ${slowing ? 'slow' : 'fast'}` : ''}`}>
-            <Cover track={live ? s.current : null} className="cover" />
-            {walkman && (
-              <>
-                <div className="tracking" aria-hidden="true" />
-                <span className="tag tape">{slowing ? '◀◀ Cassette : on ralentit' : '▶▶ Cassette : on accélère'}</span>
-              </>
-            )}
-            {xfade && live && !walkman && (
-              <span className="tag">{r.transition === 'hook' ? 'Refrain pile sur GO' : 'Fondu sur le temps fort'}</span>
-            )}
-            {cd && <div className="cd">{cd}</div>}
-          </div>
-          {live && s.current ? (
+        <div className={`cover-box pl-cover${walkman ? ` walkman ${slowing ? 'slow' : 'fast'}` : ''}`}>
+          <Cover track={live ? s.current : null} className="cover" big />
+          {walkman && (
             <>
-              <div className="np">
-                <div className="np-l">
-                  <div className="np-t">{s.current.title}</div>
-                  <div className="np-a">{s.current.artist}</div>
-                </div>
-                <div className="np-b tnum">
-                  {bpm}
-                  <small>BPM</small>
-                </div>
-              </div>
-              <PreviewLane track={s.current} positionSec={s.positionSec} />
+              <div className="tracking" aria-hidden="true" />
+              <span className="tag tape">{slowing ? '◀◀ Cassette : on ralentit' : '▶▶ Cassette : on accélère'}</span>
             </>
-          ) : (
-            <div className="np">
-              <div className="np-l">
-                <div className="np-t">{ready ? 'Prêt à courir' : 'Chargement de la musique…'}</div>
-                <div className="np-a">
-                  {ready
-                    ? 'La musique se cale sur ta foulée : morceau à moitié tempo, pas de time-stretch.'
-                    : 'Extraits Deezer et analyse des temps'}
-                </div>
-              </div>
+          )}
+          {xfade && live && !walkman && (
+            <span className="tag">{r.transition === 'hook' ? 'Refrain pile sur GO' : 'Fondu sur le temps fort'}</span>
+          )}
+          {pill && (
+            <span className={`pl-pill ${pill.cls}`} role="status">
+              <i aria-hidden="true" />
+              {pill.text}
+            </span>
+          )}
+          {voice && (
+            <div className="pl-sub" aria-live="polite" key={voice.id}>
+              <b>{voice.role === 'coach' ? coachName ?? VOICE_WHO.coach : VOICE_WHO[voice.role]}</b>
+              <span>{voice.text}</span>
             </div>
           )}
-          {live && s.next && (
-            <div className="row">
-              <Cover track={s.next} className="thumb" />
-              <div className="row-m">
-                <div>
-                  <span className="muted">À suivre · </span>
-                  {s.next.title}
-                </div>
-                <div>
-                  {s.next.artist} · {Math.round(s.next.bpm)} BPM
-                </div>
-              </div>
-            </div>
-          )}
-        </section>
+          {cd && <div className="cd">{cd}</div>}
+        </div>
 
-        <section className="col">
-          <div className="rule" />
-          <div>
-            <div className="band tnum">
-              <div>
-                <div className="band-v">{s.pace}</div>
-                <div className="band-u">pas/min, ta foulée</div>
-              </div>
-              <div className={`band-eq${warning ? ' warn' : ''}`}>{warning || (live && !matched && s.mode === 'run') ? '≠' : '='}</div>
-              <div className="band-r">
-                <div className={`band-v${walkman ? ' glitch' : ''}`}>{bpm !== null && live ? `${bpm}×${r.stepsPerBeat}` : '—'}</div>
-                <div className="band-u">BPM de la musique</div>
-              </div>
+        <div className="pl-np">
+          <div className="pl-np-l">
+            <div className="pl-np-t">
+              {live && s.current ? s.current.title : ready ? 'Prêt à courir' : 'Chargement de la musique…'}
             </div>
-            {live && s.mode === 'recup' && (
-              <div className="verdict calm">Récupération : morceau calme, l'allure redescend</div>
-            )}
-            {warning && (
-              <div className="verdict warn" role="status">
-                <span className="warn-dot" aria-hidden="true" />
-                <span>
-                  Tu perds le rythme…
-                  <small>Reviens sur le temps, sinon la musique ralentit.</small>
-                </span>
-              </div>
-            )}
-            {live && !warning && s.mode !== 'recup' && ratio !== null && (
-              <div className={`verdict${matched ? '' : ' off'}`}>
-                {matched
-                  ? 'Calé : tes pas tombent sur le temps'
-                  : `Écart de ${dev} % : nouveau morceau au prochain temps fort`}
-              </div>
-            )}
+            <div className="pl-np-a">
+              {live && s.current
+                ? `${s.current.artist}${bpm !== null ? ` · ${bpm} BPM` : ''}`
+                : ready
+                  ? 'La musique se cale sur ta foulée'
+                  : 'Extraits Deezer et analyse des temps'}
+            </div>
           </div>
-          <BeatGrid engine={engine} bpm={s.trackBpm} stepsPerBeat={r.stepsPerBeat} />
-          <VoiceRow voice={live ? s.voice : null} />
-          <Simulator pace={s.pace} onPace={(v) => engine?.setPace(v)} disabled={!ready} />
-          <nav className="dock" aria-label="Commandes">
-            <div className="dock-in">
-              {live ? (
-                <>
-                  <button
-                    className="pill primary"
-                    aria-pressed={sprinting || sprintAsked || !!cd}
-                    disabled={sprinting}
-                    onClick={() => {
-                      setSprintFrom(s.current?.id ?? null);
-                      engine?.sprint();
-                    }}
-                  >
-                    {sprintLabel}
-                  </button>
-                  <button
-                    className="pill sec"
-                    role="switch"
-                    aria-checked={s.mode === 'recup'}
-                    onClick={() => engine?.setRecup(s.mode !== 'recup')}
-                  >
-                    {s.mode === 'recup' ? 'Reprendre' : 'Récupération'}
-                  </button>
-                  <button className="pill ghost" onClick={() => engine?.artistCheer()}>
-                    Encouragement artiste
-                  </button>
-                  <button className="pill ghost" onClick={() => engine?.friendCheer()}>
-                    Encouragement ami
-                  </button>
-                </>
-              ) : (
-                <button className="pill primary wide" disabled={!ready || starting} onClick={() => void start()}>
-                  {!ready ? 'Chargement…' : starting ? 'Démarrage…' : 'Démarrer la course'}
-                </button>
-              )}
-            </div>
-          </nav>
-          <ArtistInsight track={live ? s.current : null} />
-          <Journal events={ready ? s.events : []} />
-        </section>
+          <button
+            className={`pl-icon heart${isLiked ? ' on' : ''}`}
+            aria-label="Coup de cœur"
+            aria-pressed={isLiked}
+            disabled={!live || !s.current}
+            onClick={() => s.current && setLiked((l) => ({ ...l, [s.current!.id]: !l[s.current!.id] }))}
+          >
+            <Icon.heart on={isLiked} />
+          </button>
+        </div>
+
+        <div className="pl-stats tnum">
+          <div className={warning ? 'warn' : ''}>
+            <span>Cadence</span>
+            <b>{s.pace}</b>
+          </div>
+          <div>
+            <span>{target !== null ? 'Cible' : 'Musique'}</span>
+            <b>{target !== null ? Math.round(target) : musicCadence ?? '—'}</b>
+          </div>
+          <div>
+            <span>Allure</span>
+            <b>{fmtAllure(s.pace)}</b>
+          </div>
+        </div>
+
+        {top}
+
+        <div className="pl-prog tnum">
+          <div className="pl-bar">
+            <i style={{ width: `${goalPct ?? trackPct}%` }} />
+          </div>
+          <div className="pl-prog-l">
+            <span>
+              {fmtKm(run.km)} km · {fmtTime(run.elapsed)}
+            </span>
+            <span>
+              {goal ? `Objectif ${goal.distanceKm} km · ${fmtTime(goal.targetMin * 60)}` : 'Course libre'}
+            </span>
+          </div>
+        </div>
+
+        <div className="pl-spacer" />
+
+        <nav className="pl-ctrl" aria-label="Commandes">
+          <button
+            className="pl-btn"
+            role="switch"
+            aria-checked={s.mode === 'recup'}
+            disabled={!live}
+            onClick={() => engine?.setRecup(s.mode !== 'recup')}
+          >
+            {s.mode === 'recup' ? 'Reprendre' : 'Récup'}
+          </button>
+          <button
+            className="pl-play"
+            aria-label={live ? 'Pause' : 'Lecture'}
+            disabled={!ready || starting}
+            onClick={() => (live ? engine?.stop() : void start())}
+          >
+            {live ? <Icon.pause /> : <Icon.play />}
+          </button>
+          <button
+            className="pl-btn primary"
+            aria-pressed={sprinting || sprintAsked || !!cd}
+            disabled={!live || sprinting}
+            onClick={() => {
+              setSprintFrom(s.current?.id ?? null);
+              engine?.sprint();
+            }}
+          >
+            {sprintLabel}
+          </button>
+        </nav>
+        {!ready && <p className="pl-hint">Chargement…</p>}
+        {ready && !live && !starting && s.events.length === 0 && <p className="pl-hint">Appuie sur lecture pour démarrer la course</p>}
       </div>
 
+      {drawer && <div className="demo-scrim" onClick={() => setDrawer(false)} aria-hidden="true" />}
+      <aside className={`demo${drawer ? ' open' : ''}`} aria-label="Contrôles démo" aria-hidden={!drawer}>
+        <div className="demo-h">
+          <h2>Contrôles démo</h2>
+          <button className="pl-icon" aria-label="Fermer" onClick={() => setDrawer(false)}>
+            <Icon.close />
+          </button>
+        </div>
+        {drawer && (
+          <div className="demo-in">
+            <Simulator pace={s.pace} onPace={(v) => engine?.setPace(v)} disabled={!ready} />
+            <div className="demo-btns">
+              <button className="pill ghost" disabled={!live} onClick={() => engine?.artistCheer()}>
+                Encouragement artiste
+              </button>
+              <button className="pill ghost" disabled={!live} onClick={() => engine?.friendCheer()}>
+                Encouragement ami
+              </button>
+              {demo}
+              {onFinish ? (
+                <button className="pill sec" onClick={onFinish}>
+                  Terminer la course
+                </button>
+              ) : (
+                live && (
+                  <button className="pill sec" onClick={() => engine?.stop()}>
+                    Arrêter
+                  </button>
+                )
+              )}
+            </div>
+            <div className="demo-band tnum">
+              <span>
+                Foulée <b>{s.pace}</b> pas/min
+              </span>
+              <span>
+                Musique <b>{bpm !== null && live ? `${bpm}×${r.stepsPerBeat}` : '—'}</b>
+              </span>
+              <span>{live && ratio !== null ? (matched ? 'calé' : `écart ${dev} %`) : ''}</span>
+            </div>
+            <BeatGrid engine={engine} bpm={s.trackBpm} stepsPerBeat={r.stepsPerBeat} />
+            {live && s.current && <PreviewLane track={s.current} positionSec={s.positionSec} />}
+            {live && s.next && (
+              <div className="row">
+                <Cover track={s.next} className="thumb" />
+                <div className="row-m">
+                  <div>
+                    <span className="muted">À suivre · </span>
+                    {s.next.title}
+                  </div>
+                  <div>
+                    {s.next.artist} · {Math.round(s.next.bpm)} BPM
+                  </div>
+                </div>
+              </div>
+            )}
+            <ArtistInsight track={live ? s.current : null} />
+            <Journal events={ready ? s.events : []} />
+          </div>
+        )}
+      </aside>
     </div>
   );
 }

@@ -96,3 +96,20 @@ URL flags: `?dev` forces the dev loops, `?novoice` forces the voice fallback. De
 - `onBeat` keeps firing on the outgoing grid during the 1.8 s walkman FX, even though the audio is stuttering.
 - A walkman transition that starts in the last ~2 bars of a preview can leave a gap before the new track lands.
 - Pressing Sprint in the last ~2 bars of a preview can leave a short silence before "go". `sprint_end` can come up to 1 bar late.
+
+## Revision 3
+```ts
+const engine = await loadEngine({ trackIds: config.playlist, voiceUrl: coach.voiceUrl, targetCadence: null });
+engine.setTargetCadence(174);   // after calibration; null = follow the pace again
+engine.dispose?.();             // when leaving the run screen
+```
+- `loadEngine(opts)` makes a fresh engine (decodes only `trackIds`; unknown ids → whole catalog) and disposes the
+  previous opts-engine. `loadEngine()` without args is still the shared singleton.
+- `voiceUrl`: coach voice.json. Line `file`s are resolved from the public root, then next to the voice.json.
+  Missing voice.json → default `voice.json`. Speech fallback is French when voice.json has `"lang": "fr"`.
+- `state.targetCadence`: when set, start / predictNext / resume pick tracks at the target instead of the pace;
+  `setTargetCadence` while running crossfades to a target track (if the current one is > 4 % off) and plays the nearest
+  `run_target_cadence_<n>` (else `run_target_cadence`, only real audio). Rhythm logic is unchanged and compares the pace
+  with the playing track (≈ target): pace > 4 % below → `rhythm_warning` → `slowing_beat` walkman; pace > 4 % above →
+  `speeding_beat` walkman. So keep the pace slider near the target after calling it.
+- Tracks carry optional `genre`, `era`, `moods`.

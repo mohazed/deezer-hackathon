@@ -66,3 +66,17 @@ downbeats, `hookStart` is a downbeat in [3 s, duration − 4 bars], calm tracks 
 
 Times are seconds from the start of the mp3 as decoded by libsndfile/mpg123 (encoder delay
 removed, like browsers do), so they line up with `decodeAudioData` in the web app.
+
+## Revision 3: more styles + tags
+```sh
+.venv/bin/python fetch_styles.py     # tags.STYLE_SEEDS (R&B, pop, electro, rock, calm) -> merged into cache/candidates.json
+.venv/bin/python analyse.py          # beat_this on the new previews (old ones cached)
+.venv/bin/python select_tracks.py    # the 22 US-rap tracks + tags.STYLE_PICKS (28), tags on every track
+.venv/bin/python validate.py
+```
+- Every track now has `genre` ('rap-us','rnb','pop','electro','rock'), `era` ('90s','2000s','2010s','2020s')
+  and `moods` (subset of 'motivation','energie','detente','focus','fun'). Old tracks: `tags.EXISTING_TAGS`.
+- 50 tracks: 22 rap-us, 10 rnb, 10 pop, 3 electro, 5 rock; 11 full-time. Mariah Carey "All I Want for
+  Christmas Is You" (62710442, gym gag) and "We Belong Together" (2511970, calm).
+- `calm`: 6 lowest-energy half-time tracks ≤ 82 BPM that are US rap or tagged `detente`.
+- `select_tracks.py --no-styles` rebuilds the Revision 2 rap-only catalog. Rev 2 catalog backup: `cache/catalog.rev2.json`.

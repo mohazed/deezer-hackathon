@@ -88,3 +88,57 @@ What the official docs say about expressiveness, as of Nov 2026:
 - A beta model can be selected with `model_name: "gradium-tts-beta-202611"`.
 
 To try it: `GRADIUM_API_KEY=... .venv/bin/python generate.py --compare gradium`, then `--variant gradium`.
+
+---
+# Coaches (CONTRACT.md Revision 3)
+
+10 preset coaches, each = a voice + a personality prompt. Everything here works offline.
+
+| id | name | lang | offline voice | `say` fallback (voice, rate) | gradiumVoiceId (flagship library) |
+|---|---|---|---|---|---|
+| hype-us | Hype coach US | en | Chatterbox (expresso ex03 happy) | Rocko, 205 | William `VeVmpxxbyJiWrGNG` |
+| grande-soeur | La grande sœur | fr | Kyutai `unmute-prod-website/developpeuse-3` | Flo (French (France)), 195 | Ninon `qtPlUYAZ4EJDuWMm` |
+| sergent | Le sergent | en | Kyutai `expresso/ex03 angry` | Ralph, 215 | Russell `_6Aslh2DxfmnRLmP` |
+| pote-quartier | Le pote du quartier | fr | Kyutai `unmute-prod-website/fabieng` | Thomas, 205 | Baptiste `rqqeErpASHVQXHDd` |
+| commentateur | Le commentateur | en | Kyutai `expresso/ex01 fast` | Daniel (English (UK)), 215 | Damon `KUpE0JVhjiIzp1Fk` |
+| zen | Le zen | fr | Kyutai `cml-tts/fr/5476` (calm, female) | Sandy (French (France)), 160 | Clémence `m8gFF1h4OyN25fRO` |
+| rappeur-egotrip | Le rappeur egotrip | en | Kyutai `expresso/ex03 sarcastic` | Reed (English (US)), 210 | Anthony `2V3TjbyQGPlkY6ON` |
+| mamie | La mamie | fr | Kyutai `cml-tts/fr/12205` (lower female) | Grandma (French (France)), 175 | Armelle `pkd14k7C5fDFWB7y` (no elderly flagship voice: use Voice Design for a real grandma) |
+| prof-philo | Le prof de philo | fr | Kyutai `cml-tts/fr/4193` (deep male) | Jacques, 180 | Lucien `LIv4NaG8ay4Mhqtd` |
+| speaker-salle | Le speaker de salle | en | Kyutai `expresso/ex01 projected` | Fred, 185 | Harvey `yk2FCQroF3f6O5Zg` |
+
+Gradium ids come from the flagship list at docs.gradium.ai/guides/voices/flagship-voices (28 Nov 2026), one distinct
+voice per coach. They are untested (no key on this machine). Kyutai voices are picked by pitch only (nobody listened yet).
+Render the Kyutai lines with `python3 voice/build_coaches.py --kyutai` (~10 s per line, ~6 min per coach on an 8 GB Mac);
+any line Kyutai has not rendered falls back to `say` for that coach.
+
+Files:
+- `coaches/lines.json`: **source of truth**: name, tagline, prompt, voices, and every line text per coach
+  (Revision 2 run ids, gym ids, `run_target_cadence` + `cadenceTemplate` expanded to `run_target_cadence_150..195`).
+- `build_coaches.py`: renders it to `web/public/audio/coaches/<id>/<lineId>.mp3` (mono, 64 kbps, trimmed,
+  loudness-matched, countdown ≤ 0.66 s) + `<id>/voice.json`, and writes `web/public/coaches.json`.
+  `pace_up`/`pace_down` are copies of `speeding_beat`/`slowing_beat`. `artist_km5`/`friend_cheer` point to the shared
+  artist/friend clips in `audio/voice/` (same for every coach). Raw TTS output is cached in `raw/coaches/<engine>/`
+  keyed by a hash of voice + text, so editing one line only re-renders that line.
+- `write_lines.py`: Claude (`claude-sonnet-5-5`) writes a full line bank from a custom prompt (needs `ANTHROPIC_API_KEY`).
+- `../web/server/coachLines.ts`: `POST /api/coach-lines` handler; spawns `write_lines.py --render` into
+  `audio/coaches/custom-<hash>/`. Returns 501 without `ANTHROPIC_API_KEY`. `{probe: true}` returns `{available}` so the entry screen can say, before Go, that an edited or custom prompt will not be applied offline; a custom prompt then borrows the closest preset (`closestCoach` in `web/src/coach/index.ts`) and the session shows that coach's name, not "Mon coach".
+
+Commands (from `foulee-demo/`, plain `python3`, needs ffmpeg):
+```bash
+python3 voice/build_coaches.py                     # all coaches, best engine available
+python3 voice/build_coaches.py --only zen,mamie
+python3 voice/build_coaches.py --validate
+python3 voice/build_coaches.py --chatterbox --only hype-us   # render hype-us's new lines with Chatterbox (~1 min/line)
+```
+
+## Re-render every coach with Gradium (once the key arrives)
+1. Replace the `REPLACE_*` `gradiumVoiceId` values in `coaches/lines.json` with real voice ids (French voices for the
+   `fr` coaches; pick them in the Gradium voice library or create them with Voice Design from the coach prompt).
+   Coaches still on `REPLACE_*` keep their `say` voice in auto mode.
+2. One command:
+   ```bash
+   GRADIUM_API_KEY=... python3 voice/build_coaches.py --engine gradium --force
+   ```
+   (`--engine gradium` also replaces hype-us's Chatterbox lines; drop it to keep them: auto mode uses Gradium only
+   for coaches with a real voice id.) Then `--validate`, and reload the app.

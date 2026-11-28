@@ -67,9 +67,16 @@ function getDecoder(): OfflineAudioContext {
   return decoder;
 }
 
+/** Resolve a public path: absolute URLs and '/x' kept as is, 'x' prefixed with BASE. */
+export function publicUrl(path: string): string {
+  if (/^(https?:|data:|blob:)/.test(path)) return path;
+  if (path.startsWith('/')) return BASE.replace(/\/$/, '') + path;
+  return BASE + path;
+}
+
 async function fetchJson<T>(path: string): Promise<T | null> {
   try {
-    const r = await fetch(BASE + path, { cache: 'no-store' });
+    const r = await fetch(publicUrl(path), { cache: 'no-store' });
     if (!r.ok) return null;
     const text = await r.text();
     if (text.trimStart().startsWith('<')) return null; // Vite SPA fallback (index.html)
@@ -81,7 +88,7 @@ async function fetchJson<T>(path: string): Promise<T | null> {
 
 export async function decodeUrl(path: string): Promise<AudioBuffer | null> {
   try {
-    const r = await fetch(BASE + path);
+    const r = await fetch(publicUrl(path));
     if (!r.ok) return null;
     const ct = r.headers.get('content-type') ?? '';
     if (ct.includes('text/html')) return null;
@@ -135,11 +142,26 @@ export interface CatalogResult {
   listed: number;
 }
 
-/** Loads catalog.json tracks (skipping ids in `have`). Returns null if no catalog.json. */
-export async function loadRealCatalog(have = new Set<number>()): Promise<{ tracks: DecodedTrack[]; listed: number } | null> {
+/** Keep only `ids` (in catalog order); falls back to the whole list when fewer than `min` match. */
+export function filterTracks<T extends { id: number }>(tracks: T[], ids: number[] | null | undefined, min = 1): T[] {
+  if (!ids || !ids.length) return tracks;
+  const want = new Set(ids);
+  const kept = tracks.filter((t) => want.has(t.id));
+  return kept.length >= min ? kept : tracks;
+}
+
+/**
+ * Loads catalog.json tracks (skipping ids in `have`; only `only` ids when given). Returns null if no catalog.json.
+ * `listed` counts the tracks this engine wants (after the `only` filter).
+ */
+export async function loadRealCatalog(
+  have = new Set<number>(),
+  only?: number[] | null,
+): Promise<{ tracks: DecodedTrack[]; listed: number } | null> {
   const json = await fetchJson<{ tracks?: Track[] }>('catalog.json');
   if (!json?.tracks?.length) return null;
-  const listed = json.tracks.map(sanitizeTrack).filter((t): t is Track => !!t);
+  const all = json.tracks.map(sanitizeTrack).filter((t): t is Track => !!t);
+  const listed = filterTracks(all, only);
   const todo = listed.filter((t) => !have.has(t.id));
   const decoded = await mapLimit(todo, 4, async (track) => {
     const buffer = await decodeUrl(track.file);
@@ -153,9 +175,9 @@ function forceDev(): boolean {
   return typeof location !== 'undefined' && new URLSearchParams(location.search).has('dev');
 }
 
-export async function loadCatalog(): Promise<CatalogResult> {
+export async function loadCatalog(only?: number[] | null): Promise<CatalogResult> {
   if (forceDev()) return { tracks: await buildDevCatalog(), source: 'dev', listed: -1 };
-  const real = await loadRealCatalog();
+  const real = await loadRealCatalog(new Set(), only);
   if (real && real.tracks.length >= 1) return { tracks: real.tracks, source: 'catalog', listed: real.listed };
   if (real) console.warn('[foulee] catalog.json present but no audio decoded yet — using dev loops');
   else console.info('[foulee] no catalog.json — using synthesized dev loops');
@@ -197,19 +219,41 @@ export function fallbackVoice(id: string): DecodedVoice {
   return { line: { id, role: meta.role, text: meta.text, file: '', duration: buffer.duration }, buffer };
 }
 
+/** Directory of a voice.json URL ('/audio/coaches/x/voice.json' → '/audio/coaches/x/'). */
+function dirOf(url: string): string {
+  const i = url.lastIndexOf('/');
+  return i >= 0 ? url.slice(0, i + 1) : '';
+}
+
+/** A line's file is relative to the public root (like public/voice.json); if that fails, try next to voice.json. */
+async function decodeLine(file: string, voiceUrl: string): Promise<AudioBuffer | null> {
+  const a = await decodeUrl(file);
+  if (a) return a;
+  const dir = dirOf(voiceUrl);
+  if (!dir || /^(https?:|\/)/.test(file)) return null;
+  return decodeUrl(dir + file);
+}
+
+/** Text of the loaded voice.json, `lang` ('en' | 'fr') when it says so. */
 export interface VoiceResult {
   lines: Map<string, DecodedVoice>;
   source: 'voice' | 'fallback' | 'partial';
+  lang?: string;
 }
 
-export async function loadVoice(): Promise<VoiceResult> {
+export async function loadVoice(voiceUrl = 'voice.json'): Promise<VoiceResult> {
   const lines = new Map<string, DecodedVoice>();
   const noVoice = typeof location !== 'undefined' && new URLSearchParams(location.search).has('novoice');
-  const json = noVoice ? null : await fetchJson<{ lines?: VoiceLine[] }>('voice.json');
+  let json = noVoice ? null : await fetchJson<{ lines?: VoiceLine[]; lang?: string }>(voiceUrl);
+  if (!noVoice && !json?.lines?.length && voiceUrl !== 'voice.json') {
+    console.warn(`[foulee] ${voiceUrl} missing — using the default voice.json`);
+    voiceUrl = 'voice.json';
+    json = await fetchJson<{ lines?: VoiceLine[]; lang?: string }>(voiceUrl);
+  }
   let real = 0;
   if (json?.lines?.length) {
     const decoded = await mapLimit(json.lines, 4, async (line) => {
-      const buffer = line.file ? await decodeUrl(line.file) : null;
+      const buffer = line.file ? await decodeLine(line.file, voiceUrl) : null;
       return buffer ? { line: { ...line, duration: buffer.duration }, buffer } : null;
     });
     for (const d of decoded) {
@@ -228,5 +272,5 @@ export async function loadVoice(): Promise<VoiceResult> {
   const missing = REQUIRED_LINES.filter((id) => !lines.get(id)?.buffer && !id.startsWith('countdown_')).length;
   const source = real === 0 ? 'fallback' : missing === 0 ? 'voice' : 'partial';
   if (source !== 'voice') console.info(`[foulee] voice: ${real} real lines, rest = fallback`);
-  return { lines, source };
+  return { lines, source, lang: json?.lang };
 }

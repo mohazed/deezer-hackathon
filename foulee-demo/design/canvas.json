@@ -1,0 +1,31 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-11-28T12:30:00Z"},"title":"Foulée × Deezer — options de design","launch":{"view":"canvas"},"pages":[],
+"boards":{
+"Main.dc.html":{"x":0,"y":260,"w":390,"h":844,"title":"Accueil A · Foulée dans Flow"},
+"HomeB.dc.html":{"x":470,"y":260,"w":390,"h":844,"title":"Accueil B · Bannière Foulée"},
+"HomeC.dc.html":{"x":940,"y":260,"w":390,"h":844,"title":"Accueil C · Rangée « Bouge avec Foulée »"},
+"EntryA.dc.html":{"x":0,"y":1484,"w":390,"h":844,"title":"Entrée A · Tout sur une page"},
+"EntryB.dc.html":{"x":470,"y":1484,"w":390,"h":844,"title":"Entrée B · Chat musique (étape 1/3)"},
+"EntryC.dc.html":{"x":940,"y":1484,"w":390,"h":844,"title":"Entrée C · Coach d'abord"},
+"RunA.dc.html":{"x":0,"y":2708,"w":390,"h":844,"title":"Run A · Lecteur Deezer + cadence"},
+"RunB.dc.html":{"x":470,"y":2708,"w":390,"h":844,"title":"Run B · Tableau de bord cadence"},
+"GymA.dc.html":{"x":940,"y":2708,"w":390,"h":844,"title":"Salle A · Repos"},
+"GymB.dc.html":{"x":1410,"y":2708,"w":390,"h":844,"title":"Salle B · 10 dernières secondes"},
+"FinalHome.dc.html":{"x":0,"y":3932,"w":390,"h":844,"title":"Retenu · Accueil (B + genres dans Flow)","is_interactive":true},
+"FinalEntry.dc.html":{"x":470,"y":3932,"w":390,"h":844,"title":"Retenu · Entrée (choix du coach)","is_interactive":true},
+"CoachSettings.dc.html":{"x":940,"y":3932,"w":390,"h":844,"title":"Retenu · Réglages › Coachs","is_interactive":true},
+"Story1.dc.html":{"x":0,"y":5156,"w":390,"h":844,"title":"Story 1/5 · Exercice","is_interactive":true},
+"Story2.dc.html":{"x":470,"y":5156,"w":390,"h":844,"title":"Story 2/5 · Série","is_interactive":true},
+"Story3.dc.html":{"x":940,"y":5156,"w":390,"h":844,"title":"Story 3/5 · Repos","is_interactive":true},
+"Story4.dc.html":{"x":1410,"y":5156,"w":390,"h":844,"title":"Story 4/5 · 10 dernières secondes","is_interactive":true},
+"Story5.dc.html":{"x":1880,"y":5156,"w":390,"h":844,"title":"Story 5/5 · Le coach parle","is_interactive":true}
+},
+"order":["Main.dc.html","HomeB.dc.html","HomeC.dc.html","EntryA.dc.html","EntryB.dc.html","EntryC.dc.html","RunA.dc.html","RunB.dc.html","GymA.dc.html","GymB.dc.html","FinalHome.dc.html","FinalEntry.dc.html","CoachSettings.dc.html","Story1.dc.html","Story2.dc.html","Story3.dc.html","Story4.dc.html","Story5.dc.html"],
+"notes":{
+"t1":{"x":0,"y":0,"text":"1 · Accueil Deezer : où mettre Foulée","kind":"title1","maxW":1330},
+"t2":{"x":0,"y":1224,"text":"2 · Écran d'entrée : musique, coach, mode","kind":"title1","maxW":1330},
+"t3":{"x":0,"y":2448,"text":"3 · Pendant la séance : Run et Salle","kind":"title1","maxW":1800},
+"t4":{"x":0,"y":3672,"text":"4 · Version retenue : accueil, entrée, réglages coach (Run = option A)","kind":"title1","maxW":1800},
+"t5":{"x":0,"y":4896,"text":"5 · Salle en stories : une page par moment de la séance","kind":"title1","maxW":2270},
+"s1":{"x":1410,"y":3932,"w":360,"text":"Stories salle : la story affichée suit la séance toute seule (exercice → série → repos → 10 dernières secondes). Quand le coach parle, sa story passe devant puis on revient. Téléphone verrouillé la plupart du temps : en le rouvrant, on tombe sur la bonne story. Tap à gauche = page précédente, à droite = suivante. Les traits violets en haut = nombre de pages.","size":"m","fill":"purple"}
+},
+"designSystems":[]}
