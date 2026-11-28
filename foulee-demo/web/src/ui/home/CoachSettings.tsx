@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { Coach } from '../../session/types';
 import { DEFAULT_COACH_ID, closestCoach, coachLinesAvailable, loadCoaches, prepareCoach } from '../../coach';
-import { CUSTOM_COACH, NO_COACH, coachColor, coachEmoji, coachInitials, type CoachPrefs } from './logic';
+import { CUSTOM_COACH, NO_COACH, coachColor, coachEmoji, coachGradient, coachInitials, type CoachPrefs } from './logic';
 import { coachCards, resolveCoach } from './Entry';
 import { playCoachLine, stopPreview } from './coachPreview';
 import { IconBack, IconChevron, IconPlus } from './icons';
@@ -112,7 +112,7 @@ export function CoachSettings({
 
       <section className="cs-edit">
         <div className="cs-who">
-          <span className="cs-av lg" aria-hidden="true" style={{ background: coachColor(editId) }}>
+          <span className="cs-av lg" aria-hidden="true" style={coachGradient(coachColor(editId))}>
             {coachEmoji(editId) ?? coachInitials(editId, name)}
           </span>
           <div className="cs-who-m">
@@ -168,7 +168,7 @@ export function CoachSettings({
         <span className="cs-lbl">Tous les coachs</span>
         {cards.map((c) => (
           <button key={c.id} className={`cs-item${c.id === editId ? ' on' : ''}`} onClick={() => open(c.id)}>
-            <span className="cs-av" aria-hidden="true" style={{ background: coachColor(c.id) }}>
+            <span className="cs-av" aria-hidden="true" style={coachGradient(coachColor(c.id))}>
               {coachEmoji(c.id) ?? coachInitials(c.id, c.name)}
             </span>
             <span className="cs-item-m">

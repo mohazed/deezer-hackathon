@@ -1,5 +1,5 @@
 // Run session: the Lecteur on a per-session engine, plus stride calibration when a run goal is set.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Track } from '../../engine';
 import {
   adaptiveNext,
@@ -13,6 +13,7 @@ import { Lecteur } from '../Lecteur';
 import { setTargetCadence, useEngine, useEngineState, useRunStats } from '../hooks';
 import { fmtTime } from '../format';
 import type { Session } from './Entry';
+import { advanceRunProgress, INITIAL_RUN_PROGRESS, phaseProgress, RUN_PHASE_LABELS, runPhases } from '../../session/runProgram';
 import { CALIBRATION_SEC, CUSTOM_COACH, addOnce, coachEmoji, fmtMinPerKm, targetPaceMinPerKm } from './logic';
 
 export interface SummaryData {
@@ -36,6 +37,12 @@ function calibrationSec(): number {
   return CALIBRATION_SEC;
 }
 
+function formatBlockAmount(unit: 'time' | 'distance', amount: number): string {
+  if (unit === 'time') return fmtTime(Math.ceil(amount));
+  if (amount < 1) return `${Math.ceil(amount * 1000)} m`;
+  return `${amount.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km`;
+}
+
 export function RunScreen({ session, onFinish }: { session: Session; onFinish: (d: SummaryData) => void }) {
   const goal = session.config.run ?? null;
   const opts = useMemo(
@@ -46,6 +53,25 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
   const s = useEngineState(engine);
   // mockState reports playing: true while the engine loads: only count time once the real engine plays.
   const stats = useRunStats(!!engine && s.playing, s.pace);
+  const program = session.config.runProgram;
+  const phases = useMemo(() => program ? runPhases(program) : [], [program]);
+  const [progress, setProgress] = useState(INITIAL_RUN_PROGRESS);
+  useEffect(() => {
+    if (phases.length) setProgress((previous) => advanceRunProgress(phases, previous, stats));
+  }, [phases, stats]);
+  const phaseIndex = progress.index;
+  const phase = phases[phaseIndex];
+  const nextPhase = phases[phaseIndex + 1];
+  const completedAmount = phase ? phaseProgress(phase, progress) : 0;
+  const appliedPhase = useRef<number | null>(null);
+  useEffect(() => {
+    if (!engine || !s.playing || !phase || appliedPhase.current === phaseIndex) return;
+    appliedPhase.current = phaseIndex;
+    const effort = phase.kind === 'effort';
+    const changesMode = (engine.getState().mode === 'recup') === effort;
+    engine.setRecup(!effort);
+    if (!changesMode || session.voiceUrl === null) engine.signalRunPhase(effort);
+  }, [engine, s.playing, phase, phaseIndex, session.voiceUrl]);
   const [played, setPlayed] = useState<number[]>([]);
   const [target, setTarget] = useState<{ cadence: number; strideM: number } | null>(null);
   const calibrating = !!goal && !target;
@@ -123,8 +149,8 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
     const strideM = calibrateStride(simulatedCalibration());
     const cadence = Math.round(targetCadenceFor(goal, strideM));
     setTargetCadence(engine, cadence);
-    // Simulated runner: settle on the target so the engine doesn't fire a mismatch warning straight away.
-    engine?.setPace(cadence);
+    // In a continuous run, the demo runner settles on the target cadence.
+    if (!program) engine?.setPace(cadence);
     setTarget({ cadence, strideM });
     runAdaptive('run', cadence);
   };
@@ -138,7 +164,10 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
     if (calibrating && stats.elapsed >= calibSec) calibrate();
   });
 
-  const finish = () => {
+  const finished = useRef(false);
+  const finish = useCallback(() => {
+    if (finished.current) return;
+    finished.current = true;
     engine?.stop();
     const byId = new Map([...session.tracks, ...extraTracks].map((t) => [t.id, t]));
     onFinish({
@@ -150,7 +179,10 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
       playlistName: session.playlistName,
       targetCadence: target?.cadence ?? null,
     });
-  };
+  }, [engine, extraTracks, onFinish, played, session, stats, target]);
+  useEffect(() => {
+    if (phases.length > 0 && phaseIndex === phases.length) finish();
+  }, [finish, phases.length, phaseIndex]);
 
   if (error) {
     return (
@@ -208,6 +240,24 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
   return (
     <Lecteur
       engine={engine}
+      interval={phase && (
+        <section className="rinterval" aria-label="Programme de course">
+          <div className="rinterval-head">
+            <strong role="status">
+              {RUN_PHASE_LABELS[phase.kind]}
+              {phase.round && <small>Bloc {phase.round.group} · Rép. {phase.round.repeat}/{phase.round.total}</small>}
+              {phase.speedKmh !== undefined && (
+                <small>Cible · {fmtTime(Math.round(3600 / phase.speedKmh))} /km</small>
+              )}
+            </strong>
+            <span className="tnum" role={phase.unit === 'time' ? 'timer' : undefined}>
+              {formatBlockAmount(phase.unit, phase.amount - completedAmount)}
+            </span>
+          </div>
+          <progress max={phase.amount} value={completedAmount} aria-label="Progression de la phase" />
+          <small>{nextPhase ? `Ensuite · ${RUN_PHASE_LABELS[nextPhase.kind]} · ${formatBlockAmount(nextPhase.unit, nextPhase.amount)}` : 'Dernière phase'}</small>
+        </section>
+      )}
       top={top}
       targetCadence={target?.cadence ?? null}
       onFinish={finish}

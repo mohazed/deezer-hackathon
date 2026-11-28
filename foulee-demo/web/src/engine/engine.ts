@@ -505,6 +505,12 @@ export class FouleeEngine implements Engine {
     }
   }
 
+  signalRunPhase(effort: boolean): void {
+    if (!this.ctx || !this.state.playing) return;
+    const id = effort ? 'countdown_go' : 'countdown_1';
+    this.playVoice(id, this.ctx.currentTime + TUNING.MIN_LEAD, undefined, { voice: fallbackVoice(id) });
+  }
+
   skipTrack(): void {
     const { current, playing, mode, countdown } = this.state;
     if (!playing || !current || countdown || this.catalog.length < 2) return;

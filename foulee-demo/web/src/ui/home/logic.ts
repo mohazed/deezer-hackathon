@@ -115,6 +115,16 @@ export function coachColor(id: string): string {
   return FALLBACK_COLORS[h % FALLBACK_COLORS.length];
 }
 
+export function coachGradient(color: string) {
+  return {
+    backgroundColor: color,
+    backgroundImage: [
+      'radial-gradient(ellipse at 12% 4%, rgb(255 220 244 / 30%), transparent 64%)',
+      'linear-gradient(145deg, rgb(208 187 255 / 32%) 0%, transparent 42%, rgb(15 8 43 / 64%) 100%)',
+    ].join(', '),
+  };
+}
+
 const COACH_INITIALS: Record<string, string> = {
   'hype-us': 'HC',
   'grande-soeur': 'GS',

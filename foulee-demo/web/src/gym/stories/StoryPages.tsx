@@ -3,6 +3,7 @@ import { type ReactNode, useRef } from 'react';
 import type { Track } from '../../engine/types';
 import type { GymProgram } from '../../session/types';
 import { Cover } from '../../ui/parts';
+import { coachGradient } from '../../ui/home/logic';
 import { type GymState, elapsedSec, exerciseAt, remainingSec, sessionSec, setsOf } from '../machine';
 import { exerciseSummary, setLabel, totalPlanSets } from '../plan';
 import { STORY_PAGES, type StoryPage } from './pages';
@@ -99,7 +100,7 @@ export function StoryHeader(props: {
     <div className="gst-head">
       <div className="gst-head-id" onPointerDown={down} onPointerUp={up} onPointerLeave={up} onPointerCancel={up}>
         {props.coach && (
-          <div className="gst-avatar" style={{ background: props.coach.color }} aria-hidden="true">
+          <div className="gst-avatar" style={coachGradient(props.coach.color)} aria-hidden="true">
             {props.coach.avatar}
           </div>
         )}
@@ -306,7 +307,9 @@ export function PageCoach({ m }: { m: StoryModel }) {
   return (
     <>
       <div className="gst-p5-center">
-        <div className={`gst-p5-avatar${m.line ? ' talking' : ''}`} aria-hidden="true">{m.coach.avatar}</div>
+        <div className={`gst-p5-avatar${m.line ? ' talking' : ''}`} aria-hidden="true">
+          {m.coach.avatar}
+        </div>
         <span className="gst-p5-name">{m.coach.name}</span>
         <svg className={`gst-wave${m.line ? ' talking' : ''}`} width="200" height="36" viewBox="0 0 200 36" aria-hidden="true">
           <g fill="#fff">

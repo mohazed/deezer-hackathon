@@ -2,7 +2,7 @@ import { type MouseEvent, type ReactNode, useCallback, useEffect, useMemo, useRe
 import { findCoach, loadCoaches } from '../coach';
 import type { Track } from '../engine/types';
 import type { SessionConfig } from '../session/types';
-import { CUSTOM_COACH, coachEmoji } from '../ui/home/logic';
+import { CUSTOM_COACH, coachEmoji, coachGradient } from '../ui/home/logic';
 import { useTrackSwipe } from '../ui/useTrackSwipe';
 import { GymAudio } from './audio';
 import {
@@ -102,7 +102,12 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
         if (!alive || !c) return;
         const custom = !!config.coachPrompt;
         const name = custom ? 'Mon coach' : c.name;
-        setCoachLook({ name, color: coachColor(c.id), avatar: coachEmoji(custom ? CUSTOM_COACH : c.id) ?? coachInitials(name) });
+        const avatarId = custom ? CUSTOM_COACH : c.id;
+        setCoachLook({
+          name,
+          color: coachColor(c.id),
+          avatar: coachEmoji(avatarId) ?? coachInitials(name),
+        });
       })
       .catch(() => {});
     return () => {
@@ -430,7 +435,7 @@ export function GymSession({ config, tracks, voiceUrl, onExit, surpriseTrackId }
   return (
     <div
       className={`gym-root gym-session gst-root gst-p${page} phase-${s.phase}`}
-      style={page === 5 ? { background: coachLook.color } : undefined}
+      style={page === 5 ? coachGradient(coachLook.color) : undefined}
       onPointerDownCapture={arm}
     >
       <div className="gst-frame">

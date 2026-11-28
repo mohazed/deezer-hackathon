@@ -10,6 +10,7 @@ export interface LecteurProps {
   engine: Engine | null;
   /** Extra block shown under the stat tiles (calibration card). */
   top?: ReactNode;
+  interval?: ReactNode;
   /** Target cadence (spm) to show next to the live pace, when a run goal is set. */
   targetCadence?: number | null;
   /** When set, a "Terminer" button ends the session. */
@@ -28,7 +29,7 @@ export interface LecteurProps {
 }
 
 /** The Foulée run screen: a Deezer full-screen player. `engine` is null while audio loads. */
-export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachName, coachAvatar, noCoach, goal, stats, demo }: LecteurProps) {
+export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtitle, coachName, coachAvatar, noCoach, goal, stats, demo }: LecteurProps) {
   const s = useEngineState(engine);
   const target = targetCadence ?? s.targetCadence ?? null;
   const ready = !!engine;
@@ -114,6 +115,7 @@ export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachN
           </button>
         </header>
 
+        {interval}
         <div {...(live ? swipe : {})} onDragStart={(e) => e.preventDefault()} style={{ touchAction: 'pan-y pinch-zoom' }} className={`cover-box pl-cover${walkman ? ` walkman ${slowing ? 'slow' : 'fast'}` : ''}`}>
           <Cover track={shown ? s.current : null} className="cover" big />
           {walkman && (
@@ -196,23 +198,25 @@ export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachN
               {fmtKm(run.km)} km · {fmtTime(run.elapsed)}
             </span>
             <span>
-              {goal ? `Objectif ${goal.distanceKm} km · ${fmtTime(goal.targetMin * 60)}` : 'Course libre'}
+              {goal ? `Objectif ${goal.distanceKm} km · ${fmtTime(goal.targetMin * 60)}` : interval ? 'Course programmée' : 'Course libre'}
             </span>
           </div>
         </div>
 
         <div className="pl-spacer" />
 
-        <nav className="pl-ctrl" aria-label="Commandes">
-          <button
-            className="pl-btn"
-            role="switch"
-            aria-checked={s.mode === 'recup'}
-            disabled={!live}
-            onClick={() => engine?.setRecup(s.mode !== 'recup')}
-          >
-            {s.mode === 'recup' ? 'Reprendre' : 'Récup'}
-          </button>
+        <nav className={`pl-ctrl${interval ? ' programmed' : ''}`} aria-label="Commandes">
+          {!interval && (
+            <button
+              className="pl-btn"
+              role="switch"
+              aria-checked={s.mode === 'recup'}
+              disabled={!live}
+              onClick={() => engine?.setRecup(s.mode !== 'recup')}
+            >
+              {s.mode === 'recup' ? 'Reprendre' : 'Récup'}
+            </button>
+          )}
           <button
             className="pl-play"
             aria-label={live ? 'Pause' : paused ? 'Reprendre la lecture' : 'Lecture'}
@@ -221,17 +225,19 @@ export function Lecteur({ engine, top, targetCadence, onFinish, subtitle, coachN
           >
             {live ? <Icon.pause /> : <Icon.play />}
           </button>
-          <button
-            className="pl-btn primary"
-            aria-pressed={sprinting || sprintAsked || !!cd}
-            disabled={!live || sprinting || !!cd}
-            onClick={() => {
-              setSprintFrom(s.current?.id ?? null);
-              engine?.sprint();
-            }}
-          >
-            {sprintLabel}
-          </button>
+          {!interval && (
+            <button
+              className="pl-btn primary"
+              aria-pressed={sprinting || sprintAsked || !!cd}
+              disabled={!live || sprinting || !!cd}
+              onClick={() => {
+                setSprintFrom(s.current?.id ?? null);
+                engine?.sprint();
+              }}
+            >
+              {sprintLabel}
+            </button>
+          )}
         </nav>
         {!ready && <p className="pl-hint">Chargement…</p>}
         {ready && !live && !starting && s.events.length === 0 && <p className="pl-hint">Appuie sur lecture pour démarrer la course</p>}

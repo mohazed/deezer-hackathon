@@ -1,7 +1,8 @@
 // Two-step session setup: workout first, then playlist and coach.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Track } from '../../engine';
-import type { Coach, GymProgram, MusicPrefs, RunGoal, SessionConfig } from '../../session/types';
+import type { Coach, GymProgram, MusicPrefs, RunProgram, SessionConfig } from '../../session/types';
+import { DEFAULT_RUN_PROGRAM, validRunProgram } from '../../session/runProgram';
 import { MUSIC_OPTIONS, buildPlaylistSync, loadCatalog, parseMusicPrompt } from '../../playlist';
 import { DEFAULT_COACH_ID, closestCoach, coachLinesAvailable, loadCoaches, prepareCoach } from '../../coach';
 import { GymSetup, primeGymAudio } from '../../gym';
@@ -9,21 +10,21 @@ import {
   CUSTOM_COACH,
   coachColor,
   coachEmoji,
+  coachGradient,
   coachInitials,
-  fmtMinPerKm,
   normOptions,
   playlistName,
   snapIndex,
-  targetPaceMinPerKm,
   toggle,
   NO_COACH,
   type CoachPrefs,
   type Option,
 } from './logic';
 import { playCoachLine, stopPreview } from './coachPreview';
+import { RunProgramEditor } from './RunProgramEditor';
 import { DeezerImport, mergePool, type ImportedInfo } from './DeezerImport';
 import { deList, likedArtists, loadTaste } from '../../stats';
-import { IconBack, IconCheck, IconDumbbell, IconGear, IconPlay, IconTarget } from './icons';
+import { IconBack, IconCheck, IconDumbbell, IconGear, IconPlay } from './icons';
 
 export interface Session {
   config: SessionConfig;
@@ -38,8 +39,7 @@ export interface EntryDraft {
   prefs: MusicPrefs;
   reply: { q: string; a: string } | null;
   mode: 'run' | 'gym';
-  withGoal: boolean;
-  goal: RunGoal;
+  runProgram: RunProgram;
   gym: GymProgram;
   /** Tracks added by hand (Deezer search) or from an imported Deezer playlist, put first in the pool. */
   extra?: Track[];
@@ -50,8 +50,7 @@ export const DEFAULT_DRAFT: EntryDraft = {
   prefs: { genres: [], eras: [], moods: [] },
   reply: null,
   mode: 'run',
-  withGoal: true,
-  goal: { distanceKm: 10, targetMin: 50 },
+  runProgram: DEFAULT_RUN_PROGRAM,
   gym: { style: 'muscu', exercises: 4, setsPerExercise: 4, restBetweenSetsSec: 90, restBetweenExercisesSec: 180 },
   extra: [],
   imported: null,
@@ -123,9 +122,8 @@ export function WorkoutSetup({
   onBack: () => void;
   onContinue: () => void;
 }) {
-  const { mode, withGoal, goal, gym } = draft;
+  const { mode, gym, runProgram } = draft;
   const set = (patch: Partial<EntryDraft>) => onDraft({ ...draft, ...patch });
-  const pace = targetPaceMinPerKm(goal);
 
   return (
     <div className="en">
@@ -153,53 +151,7 @@ export function WorkoutSetup({
         </div>
 
         {mode === 'run' ? (
-          <div className="en-row en-goal">
-            <span className="en-row-i">
-              <IconTarget />
-            </span>
-            {withGoal ? (
-              <div className="en-goal-m">
-                <div className="en-goal-in">
-                  <label>
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      min={1}
-                      max={100}
-                      step={0.5}
-                      value={goal.distanceKm}
-                      onChange={(e) => set({ goal: { ...goal, distanceKm: Number(e.target.value) } })}
-                      aria-label="Distance en km"
-                    />
-                    km
-                  </label>
-                  <label>
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min={5}
-                      max={600}
-                      step={1}
-                      value={goal.targetMin}
-                      onChange={(e) => set({ goal: { ...goal, targetMin: Number(e.target.value) } })}
-                      aria-label="Temps visé en minutes"
-                    />
-                    min
-                  </label>
-                  <span className="en-pace">{pace !== null ? `${fmtMinPerKm(pace)} /km` : '–'}</span>
-                </div>
-                <span className="en-goal-s">Calibrage de ta foulée les 3 premières minutes.</span>
-              </div>
-            ) : (
-              <span className="en-row-m">
-                <b>Course libre</b>
-                <span>La musique suit ton rythme du moment</span>
-              </span>
-            )}
-            <button className="en-mini" onClick={() => set({ withGoal: !withGoal })}>
-              {withGoal ? 'Libre' : 'Objectif'}
-            </button>
-          </div>
+          <RunProgramEditor value={runProgram} onChange={(runProgram) => set({ runProgram })} />
         ) : (
           <section className="en-program" aria-labelledby="en-program-title">
             <h2 id="en-program-title">Ton programme</h2>
@@ -209,7 +161,7 @@ export function WorkoutSetup({
       </div>
 
       <div className="en-cta">
-        <button className="en-go" onClick={onContinue}>Choisir la musique</button>
+        <button className="en-go" onClick={onContinue} disabled={mode === 'run' && !validRunProgram(runProgram)}>Choisir la musique</button>
       </div>
     </div>
   );
@@ -232,7 +184,7 @@ export function Entry({
   onSettings: () => void;
   onStart: (s: Session) => void;
 }) {
-  const { prefs, reply, mode, withGoal, goal, gym } = draft;
+  const { prefs, reply, mode, gym, runProgram } = draft;
   const extra = useMemo(() => draft.extra ?? [], [draft.extra]);
   const set = (patch: Partial<EntryDraft>) => onDraft({ ...draft, ...patch });
   const draftRef = useRef(draft);
@@ -356,7 +308,6 @@ export function Entry({
   };
 
   // ---- mode
-  const pace = targetPaceMinPerKm(goal);
 
   // ---- go
   const [going, setGoing] = useState(false);
@@ -390,7 +341,7 @@ export function Entry({
       coachId: baseId,
       coachPrompt: generated ? edited : undefined,
       mode,
-      run: mode === 'run' ? (withGoal && pace !== null ? goal : null) : undefined,
+      runProgram: mode === 'run' ? runProgram : undefined,
       gym: mode === 'gym' ? gym : undefined,
       playlist: tracks.map((t) => t.id),
     };
@@ -469,7 +420,6 @@ export function Entry({
               <span className="en-adapt-b">Adaptative</span>
               <span>
                 Générée pour toi : elle se cale sur ton allure en direct
-                {mode === 'run' && withGoal && pace !== null ? ` et sur ta cadence cible (${fmtMinPerKm(pace)} /km)` : ''}
                 {tasteN ? `, et apprend de tes ${tasteN} vote${tasteN > 1 ? 's' : ''}${favArtists.length ? ` (plus ${deList(favArtists, ', ')})` : ''}` : ', et apprend de tes J\'aime / Moins de ça'}.
               </span>
             </p>
@@ -504,13 +454,14 @@ export function Entry({
       <div className="en-rail" ref={rail} onScroll={onRailScroll} role="listbox" aria-label="Coachs">
         {cards.map((c, i) => {
           const on = c.id === coachPrefs.coachId;
+          const color = coachColor(c.id);
           return (
             <button
               key={c.id}
               role="option"
               aria-selected={on}
               className={`en-card${on ? ' on' : ''}`}
-              style={{ background: coachColor(c.id) }}
+              style={coachGradient(color)}
               onClick={() => tapCard(i)}
             >
               <span className="en-card-top">
@@ -521,7 +472,9 @@ export function Entry({
                   </span>
                 )}
               </span>
-              <span className="en-avatar" aria-hidden="true">{coachEmoji(c.id) ?? coachInitials(c.id, c.name)}</span>
+              <span className="en-avatar" aria-hidden="true">
+                {coachEmoji(c.id) ?? coachInitials(c.id, c.name)}
+              </span>
               <span className="en-card-b">
                 <span className="en-card-n">{c.name}</span>
                 <span className="en-card-t">{c.tagline}</span>

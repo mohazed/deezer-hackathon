@@ -24,6 +24,24 @@ export interface RunGoal {
   targetMin: number; // e.g. 50  -> 5:00 /km
 }
 
+export interface RunIntervalGroup {
+  id: number;
+  repeats: number;
+  effortUnit?: 'time' | 'distance';
+  effortSec: number;
+  effortKm?: number;
+  effortSpeedKmh?: number;
+  recoverySec: number;
+}
+
+export interface RunProgram {
+  warmupSec: number;
+  warmupSpeedKmh?: number;
+  groups: RunIntervalGroup[];
+  cooldownSec: number;
+  cooldownSpeedKmh?: number;
+}
+
 /** One programmed exercise of a gym session (lane 3). */
 export interface ExercisePlan {
   id: string;
@@ -66,6 +84,7 @@ export interface SessionConfig {
   coachPrompt?: string;
   mode: 'run' | 'gym';
   run?: RunGoal | null; // null = free run (today's behaviour)
+  runProgram?: RunProgram;
   gym?: GymProgram;
   /** Track ids chosen by buildPlaylist() for this session. */
   playlist: number[];
