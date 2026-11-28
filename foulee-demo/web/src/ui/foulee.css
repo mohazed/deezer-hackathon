@@ -14,6 +14,8 @@
   --font: 'Figtree', 'Avenir Next', 'Segoe UI', sans-serif;
   --display: 'Space Grotesk', 'Figtree', system-ui, sans-serif;
   --surface2: #2A2535;
+  /* Cadence colour set: violet stays the brand, the others give each thing its own colour */
+  --c-violet: #A238FF; --c-pink: #FF4FA3; --c-blue: #3D8BFF; --c-mint: #2EE6A6; --c-orange: #FF8A3D; --c-yellow: #FFD23F;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }

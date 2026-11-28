@@ -309,18 +309,16 @@
 .rp-h { font-family: var(--display, 'Space Grotesk'), sans-serif; font-size: 22px; font-weight: 700; letter-spacing: -.02em; margin: 4px 0 0; }
 
 /* ready-made sessions: horizontal, swipeable */
-.rp-presets { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 2px 16px 6px; scrollbar-width: none; }
+.rp-presets { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 4px 8px; margin: 0 -4px; scrollbar-width: none; }
 .rp-presets::-webkit-scrollbar { display: none; }
-.rp-preset { scroll-snap-align: start; flex: none; width: 132px; text-align: left; display: grid; gap: 2px; padding: 12px; border-radius: 14px;
-  background: #1B1722; border: 1.5px solid #2A2535; transition: border-color .15s, background .15s, transform .1s; }
-.rp-preset b { font-family: var(--display, 'Space Grotesk'), sans-serif; font-size: 16px; font-weight: 700; letter-spacing: -.01em; margin-top: 8px; }
-.rp-preset span { font-size: 12px; color: var(--dz-mute); }
-.rp-preset[aria-checked=true] { border-color: var(--dz-accent); background: #24163a; }
+.rp-preset { scroll-snap-align: start; flex: none; width: 128px; min-height: 132px; text-align: left; display: flex; flex-direction: column; justify-content: flex-end; gap: 1px; padding: 12px;
+  border-radius: 16px; color: #0F0D13; position: relative; overflow: hidden; transition: transform .1s, box-shadow .15s; }
+.rp-preset em { font-style: normal; font-family: var(--display, 'Space Grotesk'), sans-serif; font-weight: 700; font-size: 32px; letter-spacing: -.045em; line-height: .95; margin-bottom: auto; white-space: nowrap; }
+.rp-preset b { font-family: var(--display, 'Space Grotesk'), sans-serif; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.rp-preset span { font-size: 12px; font-weight: 600; opacity: .72; }
+.rp-preset[aria-checked=true] { box-shadow: 0 0 0 3px #0F0D13, 0 0 0 5px #fff; }
+.rp-preset[aria-checked=true]::after { content: '✓'; position: absolute; bottom: 12px; right: 12px; width: 22px; height: 22px; border-radius: 50%; background: #0F0D13; color: #fff; font-size: 13px; font-weight: 800; display: grid; place-items: center; }
 .rp-preset:active { transform: scale(.97); }
-.rp-mini { display: flex; align-items: flex-end; gap: 2px; height: 34px; }
-.rp-mini i { flex-basis: 0; min-width: 3px; border-radius: 2px; background: #6B5A8E; }
-.rp-mini i.k-effort { background: var(--dz-accent); }
-.rp-mini i.k-recovery { background: #3A3347; }
 
 /* the session */
 .rp-track-card { background: #1B1722; border-radius: 18px; padding: 16px; display: grid; gap: 14px; }
@@ -329,17 +327,15 @@
 .rp-total span { color: var(--dz-mute); font-size: 14px; font-weight: 600; }
 .rp-track { display: flex; align-items: stretch; gap: 3px; height: 92px; }
 .rp-pad { flex-basis: 0; min-width: 5px; height: 100%; padding: 0; display: flex; align-items: flex-end; border-radius: 4px; background: transparent; }
-.rp-pad i { display: block; width: 100%; border-radius: 4px; background: #4A3A66; transition: background .2s, height .25s ease, box-shadow .2s; }
-.rp-pad.k-effort i { background: #6A34A8; }
-.rp-pad.k-recovery i { background: #2A2535; }
-.rp-pad.on i { background: #8A6BB8; }
-.rp-pad.on.k-effort i { background: var(--dz-accent); box-shadow: 0 0 14px rgba(162,56,255,.55); }
-.rp-pad.on.k-recovery i { background: #4A4258; }
+.rp-pad i { display: block; width: 100%; border-radius: 4px; background: var(--pad, #A238FF); opacity: .38; transition: opacity .2s, height .25s ease, box-shadow .2s; }
+.rp-pad.k-recovery i { opacity: .22; }
+.rp-pad.on i { opacity: 1; box-shadow: 0 0 14px color-mix(in srgb, var(--pad, #A238FF) 60%, transparent); }
+.rp-pad.on.k-recovery i { opacity: .75; }
 .rp-pad:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .rp-legend { display: flex; flex-wrap: wrap; gap: 6px; }
 .rp-chip { font-size: 13px; font-weight: 700; padding: 7px 12px; border-radius: 999px; color: var(--dz-mute); border: 1.5px dashed #3A3347; }
 .rp-chip.set { border-style: solid; border-color: #2A2535; background: #2A2535; color: var(--dz-fg); }
-.rp-chip.on { background: var(--dz-accent); border-color: var(--dz-accent); color: #fff; }
+.rp-chip.on { background: #fff; border-color: #fff; color: #0F0D13; }
 
 /* tune the selected step */
 .rp-panel { background: #1B1722; border-radius: 18px; padding: 16px; display: grid; gap: 14px; animation: rp-in .22s ease-out; }

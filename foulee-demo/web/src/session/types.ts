@@ -61,6 +61,16 @@ export interface ExercisePlan {
   kind?: 'lift' | 'station' | 'run';
   /** "Chanson surprise" gag on the first set of this exercise. */
   surprise?: boolean;
+  /** Set / rep / rest settings changed for this exercise only (the common settings no longer overwrite them). */
+  custom?: boolean;
+}
+
+/** Settings shared by every lift of the programme (set once, applied to all non-custom exercises). */
+export interface GymDefaults {
+  sets: number;
+  reps: number | string;
+  restSetSec: number;
+  restExerciseSec: number;
 }
 
 export interface GymProgram {
@@ -75,6 +85,8 @@ export interface GymProgram {
   name?: string;
   /** Template id it came from (lane 3 templates), if any. */
   templateId?: string;
+  /** Common settings for all exercises (entry screen). */
+  defaults?: GymDefaults;
 }
 
 export interface SessionConfig {

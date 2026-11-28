@@ -1,7 +1,7 @@
 // Gym program editor (entry screen sheet): templates, saved programs, exercises with sets / reps / load / rest,
 // timed and distance sets for Hyrox, drag or arrows to reorder, total estimated duration.
 import { type PointerEvent as RPointerEvent, useMemo, useRef, useState } from 'react';
-import type { ExercisePlan, GymProgram } from '../session/types';
+import type { ExercisePlan, GymDefaults, GymProgram } from '../session/types';
 import {
   EXERCISE_SUGGESTIONS,
   estimateDurationSec,
@@ -13,8 +13,15 @@ import {
   totalPlanSets,
   withPlan,
 } from './plan';
-import { type SavedProgram, TEMPLATES, deleteSavedProgram, loadSavedPrograms, programFromTemplate, saveProgram } from './templates';
+import { type SavedProgram, deleteSavedProgram, loadSavedPrograms, saveProgram } from './templates';
 import './gym.css';
+
+/** Short rest label for the compact steppers: "1:30", "3 min". */
+function fmtRestShort(sec: number): string {
+  if (sec <= 0) return 'Enchaîné';
+  if (sec < 60) return `${sec} s`;
+  return sec % 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : `${sec / 60} min`;
+}
 
 function fmtRest(sec: number): string {
   if (sec <= 0) return 'Enchaîné';
@@ -50,6 +57,18 @@ function Stepper({ label, value, min, max, step, format, onChange, compact }: St
   );
 }
 
+/** One colour per exercise (Cadence colour set), so the grid, the dots and the rows match. */
+export const EX_COLORS = ['#A238FF', '#FF4FA3', '#3D8BFF', '#2EE6A6', '#FF8A3D', '#FFD23F'];
+const exColor = (i: number) => EX_COLORS[i % EX_COLORS.length];
+
+/** Common settings: from the programme, else from its first lift. */
+function defaultsOf(p: GymProgram, plan: ExercisePlan[]): GymDefaults {
+  if (p.defaults) return p.defaults;
+  const f = plan.find((e) => e.kind !== 'run' && e.kind !== 'station') ?? plan[0];
+  return { sets: f?.sets ?? 4, reps: f?.reps ?? 10, restSetSec: f?.restAfterSetSec ?? 90, restExerciseSec: f?.restAfterExerciseSec ?? 150 };
+}
+const QUICK_REPS: (number | string)[] = [6, 8, 10, 12, 15];
+
 type SetMode = 'reps' | 'chrono' | 'distance';
 const modeOf = (e: ExercisePlan): SetMode => (e.durationSec ? 'chrono' : e.distanceLabel ? 'distance' : 'reps');
 const REPS_CHIPS: (number | string)[] = [5, 8, 10, 12, 15, '8-10', 'AMRAP'];
@@ -61,6 +80,7 @@ function ExerciseEditor({
   onChange,
   onRemove,
   onDuplicate,
+  onReset,
   canRemove,
 }: {
   e: ExercisePlan;
@@ -68,6 +88,7 @@ function ExerciseEditor({
   onChange(p: Partial<ExercisePlan>): void;
   onRemove(): void;
   onDuplicate(): void;
+  onReset?: () => void;
   canRemove: boolean;
 }) {
   const mode = modeOf(e);
@@ -222,6 +243,11 @@ function ExerciseEditor({
       </details>
 
       <div className="gym-row end">
+        {onReset && (
+          <button type="button" className="gym-btn gym-soft small" onClick={onReset}>
+            Réglages communs
+          </button>
+        )}
         <button type="button" className="gym-btn gym-soft small" onClick={onDuplicate}>
           Dupliquer
         </button>
@@ -238,20 +264,20 @@ function SetGrid({ plan, max = 6, onPick, active }: { plan: ExercisePlan[]; max?
   const rows = Math.min(max, Math.max(...plan.map((e) => e.sets), 1));
   return (
     <span className={`gym-grid-seq${onPick ? ' big' : ''}`} aria-hidden={onPick ? undefined : true}>
-      {plan.map((e) => {
+      {plan.map((e, ci) => {
         const col = (
           <>
             {Array.from({ length: rows }, (_, r) => (
-              <i key={r} className={r < Math.min(e.sets, rows) ? (e.kind === 'run' ? 'run' : 'on') : ''} />
+              <i key={r} className={r < Math.min(e.sets, rows) ? 'on' : ''} />
             ))}
           </>
         );
         return onPick ? (
-          <button key={e.id} type="button" className={`gym-grid-col${active === e.id ? ' sel' : ''}`} aria-label={e.name || 'Exercice'} onClick={() => onPick(e.id)}>
+          <button key={e.id} type="button" className={`gym-grid-col${active === e.id ? ' sel' : ''}`} style={{ ['--ex' as string]: exColor(ci) }} aria-label={e.name || 'Exercice'} onClick={() => onPick(e.id)}>
             {col}
           </button>
         ) : (
-          <span key={e.id} className="gym-grid-col">{col}</span>
+          <span key={e.id} className="gym-grid-col" style={{ ['--ex' as string]: exColor(ci) }}>{col}</span>
         );
       })}
     </span>
@@ -290,7 +316,30 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
   };
 
   const commit = (next: ExercisePlan[], extra?: Partial<GymProgram>) => props.onChange(withPlan(p, next, extra));
-  const patch = (id: string, change: Partial<ExercisePlan>) => commit(plan.map((e) => (e.id === id ? { ...e, ...change } : e)));
+  const defs = defaultsOf(p, plan);
+  const COMMON: (keyof ExercisePlan)[] = ['sets', 'reps', 'restAfterSetSec', 'restAfterExerciseSec', 'durationSec', 'distanceLabel'];
+  const patch = (id: string, change: Partial<ExercisePlan>) =>
+    commit(plan.map((e) => (e.id === id ? { ...e, ...change, custom: e.custom || COMMON.some((k) => k in change) } : e)));
+  /** Change a common setting: every lift that was not tuned on its own follows. */
+  const setDefaults = (d: Partial<GymDefaults>) => {
+    const next = { ...defs, ...d };
+    commit(
+      plan.map((e) =>
+        e.custom || e.kind === 'run' || e.kind === 'station'
+          ? e
+          : { ...e, sets: next.sets, reps: e.durationSec || e.distanceLabel ? e.reps : next.reps, restAfterSetSec: next.restSetSec, restAfterExerciseSec: next.restExerciseSec },
+      ),
+      { defaults: next },
+    );
+  };
+  const resetToCommon = (id: string) =>
+    commit(plan.map((e) => (e.id === id ? { ...e, custom: false, sets: defs.sets, reps: defs.reps, restAfterSetSec: defs.restSetSec, restAfterExerciseSec: defs.restExerciseSec, durationSec: undefined, distanceLabel: undefined } : e)));
+  const quickAdd = (name: string) => {
+    const e: ExercisePlan = { id: newExerciseId(), name, sets: defs.sets, reps: defs.reps, restAfterSetSec: defs.restSetSec, restAfterExerciseSec: defs.restExerciseSec, kind: 'lift' };
+    commit([...plan, e]);
+    flash(`« ${name} » ajouté`);
+  };
+  const [adding, setAdding] = useState('');
   const remove = (exercise: ExercisePlan) => {
     if (plan.length <= 1) return;
     setUndo(p);
@@ -306,21 +355,12 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
     commit(next);
   };
   const add = (kind: 'lift' | 'run' | 'station') => {
-    const last = plan[plan.length - 1];
     const e: ExercisePlan =
       kind === 'run'
         ? { id: newExerciseId(), name: 'Run', sets: 1, distanceLabel: '1 km', restAfterSetSec: 0, restAfterExerciseSec: 0, kind: 'run' }
         : kind === 'station'
           ? { id: newExerciseId(), name: 'Wall balls', sets: 1, reps: 50, loadKg: 6, restAfterSetSec: 0, restAfterExerciseSec: 0, kind: 'station' }
-          : {
-              id: newExerciseId(),
-              name: '',
-              sets: last?.kind === 'lift' ? last.sets : 3,
-              reps: 10,
-              restAfterSetSec: last?.kind === 'lift' ? last.restAfterSetSec : 90,
-              restAfterExerciseSec: last?.kind === 'lift' ? last.restAfterExerciseSec : 150,
-              kind: 'lift',
-            };
+          : { id: newExerciseId(), name: '', sets: defs.sets, reps: defs.reps, restAfterSetSec: defs.restSetSec, restAfterExerciseSec: defs.restExerciseSec, kind: 'lift' };
     commit([...plan, e]);
     setOpen(e.id);
   };
@@ -405,6 +445,8 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
   const duration = estimateDurationSec(plan);
   const sets = totalPlanSets(plan);
   const activeTpl = p.templateId;
+  const inPlan = new Set(plan.map((e) => e.name));
+  const suggestions = EXERCISE_SUGGESTIONS.filter((n) => !inPlan.has(n) && n !== 'Run' && (hyrox || !['SkiErg', 'Sled push', 'Sled pull', 'Burpee broad jumps', 'Farmers carry', 'Sandbag lunges', 'Wall balls'].includes(n))).slice(0, 6);
 
   return (
     <div className="gym-root gym-setup">
@@ -413,23 +455,6 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
           <option key={n} value={n} />
         ))}
       </datalist>
-
-      <div className="gym-sec-h">Séances prêtes</div>
-      <div className="gym-tpls" role="list">
-        {TEMPLATES.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="listitem"
-            className={`gym-tpl${activeTpl === t.id ? ' on' : ''}${t.style === 'hyrox' ? ' hyrox' : ''}`}
-            onClick={() => applyProgram(programFromTemplate(t.id), t.name)}
-          >
-            <SetGrid plan={t.plan.map((e, j) => ({ ...e, id: `${t.id}-${j}` }))} max={5} />
-            <b>{t.name}</b>
-            <span>{t.blurb}</span>
-          </button>
-        ))}
-      </div>
 
       {saved.length > 0 && (
         <>
@@ -475,6 +500,30 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
         <SetGrid plan={plan} max={8} active={open} onPick={(id) => setOpen(open === id ? null : id)} />
       </div>
 
+      {!hyrox && (
+        <section className="gym-defaults" aria-label="Réglages pour tous les exercices">
+          <div className="gym-defaults-h">
+            <b>Pour tous les exercices</b>
+            <span>Touche un exercice pour le régler à part.</span>
+          </div>
+          <div className="gym-grid2">
+            <Stepper compact label="Séries" value={defs.sets} min={1} max={10} step={1} onChange={(v) => setDefaults({ sets: v })} />
+            <Stepper compact label="Repos entre séries" value={defs.restSetSec} min={0} max={600} step={15} format={fmtRestShort} onChange={(v) => setDefaults({ restSetSec: v })} />
+          </div>
+          <div className="gym-field">
+            <span>Répétitions</span>
+            <div className="gym-chips">
+              {QUICK_REPS.map((r) => (
+                <button key={r} type="button" className={`gym-chip${`${defs.reps}` === `${r}` ? ' on' : ''}`} onClick={() => setDefaults({ reps: r })}>
+                  {r}
+                </button>
+              ))}
+            </div>
+          </div>
+          <Stepper compact label="Repos entre exercices" value={defs.restExerciseSec} min={0} max={900} step={15} format={fmtRest} onChange={(v) => setDefaults({ restExerciseSec: v })} />
+        </section>
+      )}
+
       <div className="gym-ex-list" ref={listRef}>
         {plan.map((e, i) => {
           const isOpen = open === e.id;
@@ -485,7 +534,7 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
             <div
               key={e.id}
               className={`gym-ex${isOpen ? ' open' : ''}${dragging ? ' dragging' : ''}${e.kind === 'run' ? ' run' : ''}`}
-              style={drag ? { transform: `translateY(${dragging ? drag.dy : shiftFor(i)}px)` } : undefined}
+              style={{ ['--ex' as string]: exColor(i), ...(drag ? { transform: `translateY(${dragging ? drag.dy : shiftFor(i)}px)` } : {}) }}
             >
               <div className="gym-ex-reveal">
                 {canSwipe && <div className="gym-ex-delete" aria-hidden="true">Supprimer</div>}
@@ -527,6 +576,7 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
                         <b>
                           {e.name || 'Nouvel exercice'}
                           {e.surprise && <i className="gym-ex-flag">surprise</i>}
+                          {e.custom && !hyrox && <i className="gym-ex-flag own">réglé à part</i>}
                         </b>
                         <span className="gym-ex-dots" aria-hidden="true">
                           {Array.from({ length: Math.min(e.sets, 10) }, (_, k) => <i key={k} />)}
@@ -553,6 +603,7 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
                       canRemove={plan.length > 1}
                       onChange={(c) => patch(e.id, c)}
                       onRemove={() => remove(e)}
+                      onReset={e.custom && !hyrox ? () => resetToCommon(e.id) : undefined}
                       onDuplicate={() => {
                         const copy = { ...e, id: newExerciseId() };
                         const next = [...plan];
@@ -572,10 +623,36 @@ export function GymSetup(props: { value: GymProgram; onChange(p: GymProgram): vo
         })}
       </div>
 
+      {!hyrox && (
+        <section className="gym-quick" aria-label="Ajouter un exercice">
+          <b>Ajouter un exercice</b>
+          <div className="gym-chips">
+            {suggestions.map((n) => (
+              <button key={n} type="button" className="gym-chip add" onClick={() => quickAdd(n)}>
+                + {n}
+              </button>
+            ))}
+          </div>
+          <form
+            className="gym-quick-free"
+            onSubmit={(ev) => {
+              ev.preventDefault();
+              if (adding.trim()) quickAdd(adding.trim());
+              setAdding('');
+            }}
+          >
+            <input className="gym-input" list="gym-ex-suggest" value={adding} placeholder="Autre exercice…" aria-label="Nom d'un autre exercice" onChange={(ev) => setAdding(ev.target.value)} />
+            <button type="submit" className="gym-btn gym-primary small" disabled={!adding.trim()}>Ajouter</button>
+          </form>
+        </section>
+      )}
+
       <div className="gym-row">
-        <button type="button" className="gym-btn gym-add" onClick={() => add('lift')}>
-          + Exercice
-        </button>
+        {hyrox && (
+          <button type="button" className="gym-btn gym-add" onClick={() => add('lift')}>
+            + Exercice
+          </button>
+        )}
         {hyrox && (
           <>
             <button type="button" className="gym-btn gym-add" onClick={() => add('run')}>

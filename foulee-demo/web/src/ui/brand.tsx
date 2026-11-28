@@ -10,6 +10,8 @@ const P = '#A238FF';
 const W = '#FFFFFF';
 // 5×5 step grid, row by row: P = lit step, W = playhead, . = off
 const GRID = ['.PPP.', 'P....', 'P....', 'P....', '.PPW.'];
+/** Cadence colour set, one per sequencer column on decorative strips (the logo itself stays violet). */
+const STRIP = ['#A238FF', '#FF4FA3', '#3D8BFF', '#2EE6A6', '#FF8A3D', '#FFD23F'];
 
 /** App icon: the step grid in a rounded dark tile. `animated`: the playhead walks the C. */
 export function CadenceMark({ size = 32, animated = false, tile = true }: { size?: number; animated?: boolean; tile?: boolean }) {
@@ -66,7 +68,7 @@ export function SequencerStrip({ cols = 10, rows = 5, head = 4, className = '' }
             cx={c * cell + cell / 2}
             cy={r * cell + cell / 2}
             r={cell * 0.3}
-            fill={c === head ? W : lit(r, c) ? P : '#2A2535'}
+            fill={c === head ? W : lit(r, c) ? STRIP[c % STRIP.length] : '#2A2535'}
             style={{ animationDelay: `${c * 0.12}s` }}
             className={c === head ? 'cad-head' : undefined}
           />
