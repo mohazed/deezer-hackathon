@@ -56,7 +56,11 @@ function hashRand(id: number): () => number {
 }
 
 /** Shortest and longest track the engine will make (s). */
-export const MIN_LENGTH = 32;
+export const MIN_LENGTH = 30;
+/** A 30 s preview is looped at most this many times, so a phrase is never heard three times in a row. */
+export const MAX_REPEATS = 1;
+/** Below this hype a preview plays once, as it is (no loop). */
+export const LOOP_HYPE = 0.6;
 export const MAX_LENGTH = 120;
 
 /**
@@ -66,6 +70,8 @@ export const MAX_LENGTH = 120;
  */
 export function targetLength(t: Pick<Track, 'id' | 'energy'> & Partial<HypeFields>, ctx: LengthContext = {}): number {
   const hype = hypeScore(t);
+  // previews are 30 s: only strong tracks get their hook once more, the others play once and make way
+  if (hype < LOOP_HYPE) return MIN_LENGTH;
   let len = baseLength(hype);
   if (ctx.phase === 'effort') {
     // keep the energy: hype tracks ride the whole effort, weak ones make way quickly
@@ -96,7 +102,7 @@ export function chooseLoop(t: Pick<Track, 'downbeats' | 'hookStart' | 'duration'
       if (end === undefined || end > latest) continue;
       const len = end - ds[i];
       if (len < 4) break;
-      const repeats = Math.max(0, Math.min(8, Math.round((target - dur) / len)));
+      const repeats = Math.max(0, Math.min(MAX_REPEATS, Math.round((target - dur) / len)));
       return repeats > 0 ? { start: ds[i], end, repeats } : null;
     }
   }

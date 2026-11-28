@@ -12,16 +12,16 @@ describe('extended mix', () => {
     const lp = chooseLoop(track, 30, 60)!;
     expect(lp.start).toBe(8.5);
     expect(lp.end).toBe(24.5);
-    expect(lp.repeats).toBe(2); // 30 s + 2 × 16 s ≈ 62 s
+    expect(lp.repeats).toBe(1); // a preview is looped once at most: 30 s + 16 s ≈ 46 s
   });
 
   it('keeps the beat grid regular across the loop', () => {
     const { track: x, loop } = extendTrack(track, 30, 60);
     expect(loop).not.toBeNull();
-    expect(x.duration).toBeCloseTo(62);
+    expect(x.duration).toBeCloseTo(46);
     const gaps = x.beats.slice(1).map((b, i) => b - x.beats[i]);
     for (const g of gaps) expect(g).toBeCloseTo(0.5);
-    expect(x.downbeats.length).toBe(downbeats.length + 2 * 8);
+    expect(x.downbeats.length).toBe(downbeats.length + 8);
   });
 
   it('maps virtual time back to the preview', () => {
@@ -51,8 +51,7 @@ describe('extended mix', () => {
     expect(banger).toBeLessThanOrEqual(110);
     expect(midT).toBeGreaterThanOrEqual(50);
     expect(midT).toBeLessThanOrEqual(70);
-    expect(weak).toBeGreaterThanOrEqual(35);
-    expect(weak).toBeLessThanOrEqual(45);
+    expect(weak).toBe(MIN_LENGTH); // weak previews play once, unlooped
     expect(baseLength(0)).toBe(35);
     expect(baseLength(1)).toBe(110);
     expect(hypeScore({ energy: 0.5, calm: true })).toBeLessThan(hypeScore({ energy: 0.5, hookStart: 9, moods: ['motivation'] }));
@@ -62,14 +61,14 @@ describe('extended mix', () => {
     const hype = { id: 5, energy: 0.85 };
     const weak = { id: 6, energy: 0.3 };
     expect(targetLength(hype, { phase: 'effort', rand: mid })).toBeGreaterThan(targetLength(hype, { rand: mid }));
-    expect(targetLength(weak, { phase: 'effort', rand: mid })).toBeLessThan(targetLength(weak, { rand: mid }));
+    expect(targetLength(weak, { phase: 'effort', rand: mid })).toBeLessThanOrEqual(targetLength(weak, { rand: mid }));
   });
 
   it('recovery gives calmer medium lengths', () => {
     const banger = targetLength({ id: 7, energy: 1 }, { phase: 'recup', rand: mid });
     const weak = targetLength({ id: 8, energy: 0.1 }, { phase: 'recup', rand: mid });
     expect(banger).toBeLessThanOrEqual(70);
-    expect(weak).toBeGreaterThanOrEqual(40);
+    expect(weak).toBe(MIN_LENGTH);
     expect(banger).toBeGreaterThan(weak);
   });
 
@@ -93,8 +92,9 @@ describe('extended mix', () => {
       if (!lp) continue;
       expect(downbeats).toContain(lp.start);
       expect(downbeats).toContain(lp.end);
+      expect(lp.repeats).toBeLessThanOrEqual(1);
       const { track: x } = extendTrack(track, 30, target);
-      expect(Math.abs(x.duration - target)).toBeLessThanOrEqual(8); // within half an 8-bar phrase
+      expect(x.duration).toBeLessThanOrEqual(30 + 16 + 0.01); // never more than one extra phrase
     }
   });
 
