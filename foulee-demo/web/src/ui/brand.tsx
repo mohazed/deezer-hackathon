@@ -23,16 +23,16 @@ const LANES = [
 const RUNNER = { cx: 60.28, cy: 37.74 };
 
 /**
- * The Piste mark. `tile`: in a rounded dark tile (app icon). `animated`: beats at ~170 steps/min.
- * `on`: lane colour. On a coloured field (`on` not purple) the middle lane turns ink and the runner red.
- * (`off` / `head` are kept for callers of the old step-grid mark: `head` colours the middle lane there.)
+ * The Piste mark, always in its own colours: purple / lane red / purple lanes and a white runner.
+ * `tile`: in a rounded dark tile (app icon). `animated`: beats at ~170 steps/min.
+ * `on` / `off` / `head` come from the old step-grid mark: a caller passing `on` other than purple puts the
+ * mark on a coloured field, so it gets its dark tile there to keep the colours readable.
  */
 export function CadenceMark({
   size = 32,
   animated = false,
   tile = true,
   on = P,
-  head,
 }: {
   size?: number;
   animated?: boolean;
@@ -42,30 +42,28 @@ export function CadenceMark({
   head?: string;
 }) {
   const onColour = on.toUpperCase() !== P;
-  const mid = onColour ? head ?? INK : R;
-  const runner = onColour ? R : W;
+  const tiled = tile || onColour;
   return (
     <svg
       className={`cad-mark${animated ? ' cad-anim' : ''}`}
       width={size}
       height={size}
-      viewBox={tile ? '-14 -14 128 128' : '0 0 100 100'}
+      viewBox={tiled ? '-14 -14 128 128' : '0 0 100 100'}
       role="img"
       aria-label={BRAND}
     >
-      {tile && <rect x={-14} y={-14} width={128} height={128} rx={30} fill={INK} />}
+      {tiled && <rect x={-14} y={-14} width={128} height={128} rx={30} fill={INK} />}
       <g fill="none" strokeWidth={8} strokeLinecap="round">
-        <path className="cad-lane cad-l1" d={LANES[0]} stroke={on} />
-        <path className="cad-lane cad-l2" d={LANES[1]} stroke={mid} />
-        <path className="cad-lane cad-l3" d={LANES[2]} stroke={on} />
+        <path className="cad-lane cad-l1" d={LANES[0]} stroke={P} />
+        <path className="cad-lane cad-l2" d={LANES[1]} stroke={R} />
+        <path className="cad-lane cad-l3" d={LANES[2]} stroke={P} />
       </g>
       <circle
         className="cad-runner"
         cx={RUNNER.cx}
         cy={RUNNER.cy}
         r={7.5}
-        fill={runner}
-        {...(onColour ? { stroke: INK, strokeWidth: 3 } : {})}
+        fill={W}
       />
     </svg>
   );
