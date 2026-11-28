@@ -17,6 +17,7 @@ interface Deck {
   el: HTMLAudioElement;
   gain: GainNode;
   track: Track | null;
+  unlocked: boolean;
 }
 
 function url(file: string): string {
@@ -40,7 +41,6 @@ export class GymAudio {
   private timer: number | null = null;
   private speaking = 0;
   private unlocked = false;
-  private decksUnlocked = false;
   private deckMode: 'set' | 'rest' | null = null;
   onTrack: ((t: Track | null) => void) | null = null;
   onVoice: ((text: string | null) => void) | null = null;
@@ -67,7 +67,11 @@ export class GymAudio {
       const gain = this.ctx.createGain();
       gain.gain.value = 0;
       src.connect(gain).connect(this.musicBus);
-      this.decks.push({ el, gain, track: null });
+      const deck: Deck = { el, gain, track: null, unlocked: false };
+      el.addEventListener('ended', () => {
+        if (this.decks[this.active] === deck && el.ended) this.watch();
+      });
+      this.decks.push(deck);
     }
     tracks.forEach((t) => this.byId.set(t.id, t));
     this.setPool = setTracks(tracks);
@@ -91,23 +95,18 @@ export class GymAudio {
   unlock(): void {
     primeGymAudio();
     void this.ctx.resume();
-    // Retried on every gesture until a deck really played (the first call may come from mount, outside a tap).
-    if (!this.decksUnlocked) {
-      const first = this.restPool[0] ?? this.setPool[0];
-      for (const d of this.decks) {
-        if (!d.el.src && first) d.el.src = url(first.file);
-        if (!d.el.paused) {
-          this.decksUnlocked = true;
-          continue;
-        }
-        d.el.play().then(
-          () => {
-            this.decksUnlocked = true;
-            if (d.track == null) d.el.pause();
-          },
-          () => {},
-        );
-      }
+    // Retry each deck on gestures until it has played. Browsers can permit one deck and block the other.
+    const first = this.restPool[0] ?? this.setPool[0];
+    for (const d of this.decks) {
+      if (d.unlocked) continue;
+      if (!d.el.src && first) d.el.src = url(first.file);
+      void d.el.play().then(
+        () => {
+          d.unlocked = true;
+          if (d.track == null) d.el.pause();
+        },
+        () => {},
+      );
     }
     if (this.unlocked) return;
     this.unlocked = true;
@@ -212,7 +211,10 @@ export class GymAudio {
     };
     if (inc.el.readyState >= 1) seek();
     else inc.el.addEventListener('loadedmetadata', seek, { once: true });
-    void inc.el.play().catch(() => {});
+    void inc.el.play().then(
+      () => { inc.unlocked = true; },
+      () => {},
+    );
     inc.gain.gain.cancelScheduledValues(now);
     inc.gain.gain.setValueAtTime(0, now);
     inc.gain.gain.linearRampToValueAtTime(1, now + FADE_SEC);
@@ -321,6 +323,7 @@ export class GymAudio {
   }
 
   dispose(): void {
+    this.mode = 'stop';
     if (this.timer != null) window.clearInterval(this.timer);
     this.decks.forEach((d) => {
       d.el.pause();
