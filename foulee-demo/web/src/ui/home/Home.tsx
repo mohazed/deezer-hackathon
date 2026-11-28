@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Track } from '../../engine';
 import type { MusicPrefs } from '../../session/types';
-import { dailyMixes, flowMix, loadCatalog, mixName, type Mix } from '../../playlist';
-import { IconBell, IconExplore, IconGear, IconHeart, IconHome, IconPlay, IconSearch } from './icons';
+import { dailyMixes, flowMix, loadCatalog, loadSavedMixes, mixName, savedToMix, type Mix } from '../../playlist';
+import { loadTaste, tasteOf, vote } from '../../stats';
+import { usePreview } from './usePreview';
+import { IconBell, IconExplore, IconGear, IconHeart, IconHome, IconPause, IconPlay, IconSearch } from './icons';
 import { CadenceMark, TAGLINE } from '../brand';
 import { MixCover } from './MixCover';
 
@@ -38,7 +40,14 @@ const Beat = () => (
   </span>
 );
 
-export function Home({ onFoulee, onMix }: { onFoulee: () => void; onMix: (mix: Mix) => void }) {
+const FILTERS = ['Tout', 'Musique', 'Podcasts', 'Livres audio'] as const;
+type Filter = (typeof FILTERS)[number];
+
+export function Home({ onFoulee, onMix, onSettings }: { onFoulee: () => void; onMix: (mix: Mix) => void; onSettings?: () => void }) {
+  const [filter, setFilter] = useState<Filter>('Tout');
+  const { playing, toggle } = usePreview();
+  const [taste, setTaste] = useState(loadTaste);
+  const [saved] = useState(loadSavedMixes);
   const [cat, setCat] = useState<Track[]>([]);
   useEffect(() => {
     loadCatalog().then(setCat, () => setCat([]));
@@ -47,6 +56,8 @@ export function Home({ onFoulee, onMix }: { onFoulee: () => void; onMix: (mix: M
   const flow = (t: FlowTile) => () => onMix(flowMix(cat, t));
   const ready = cat.length > 0;
   const np = dailies[0]?.tracks[0] ?? cat[0];
+  const mine = useMemo(() => saved.map((x, i) => savedToMix(x, cat, i)).filter((m): m is Mix => !!m), [saved, cat]);
+  const music = filter === 'Tout' || filter === 'Musique';
 
   return (
     <div className="dz">
@@ -55,19 +66,37 @@ export function Home({ onFoulee, onMix }: { onFoulee: () => void; onMix: (mix: M
           M
         </div>
         <h1 className="dz-hello">Bonjour Mohamed</h1>
-        <span className="dz-top-i" aria-hidden="true">
-          <IconBell />
-          <IconGear />
+        <span className="dz-top-i">
+          <span aria-hidden="true">
+            <IconBell />
+          </span>
+          {onSettings && (
+            <button className="en-icon" aria-label="Réglages des coachs" onClick={onSettings}>
+              <IconGear />
+            </button>
+          )}
         </span>
       </header>
 
-      <div className="dz-chips" aria-hidden="true">
-        <span className="on">Tout</span>
-        <span>Musique</span>
-        <span>Podcasts</span>
-        <span>Livres audio</span>
+      <div className="dz-chips" role="radiogroup" aria-label="Filtrer l'accueil">
+        {FILTERS.map((f) => (
+          <button key={f} role="radio" aria-checked={filter === f} className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>
+            {f}
+          </button>
+        ))}
       </div>
 
+      {!music && (
+        <p className="dz-empty">
+          Pas de {filter === 'Podcasts' ? 'podcasts' : 'livres audio'} dans cette démo : Cadence fait courir sur de la musique.
+          <button className="dz-start" onClick={() => setFilter('Musique')}>
+            Voir la musique
+          </button>
+        </p>
+      )}
+
+      {music && (
+      <>
       <div className="dz-qa">
         <button className="dz-qa-i" onClick={onFoulee}>
           <span className="dz-qa-c dz-qa-cad">
@@ -158,15 +187,41 @@ export function Home({ onFoulee, onMix }: { onFoulee: () => void; onMix: (mix: M
         </div>
       </section>
 
+      {mine.length > 0 && (
+        <section className="dz-sec">
+          <h2>Tes playlists</h2>
+          <div className="dz-shelf">
+            {mine.map((m) => (
+              <button key={m.id} className="dz-cv" onClick={() => onMix(m)} aria-label={m.title}>
+                <MixCover title={m.title} color={m.color} img={m.cover} />
+                <b>{m.title}</b>
+                <small>{m.tracks.length} titres, {m.artists}</small>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      </>
+      )}
+
       {np && (
-        <div className="dz-mini" aria-hidden="true">
+        <div className="dz-mini">
           {np.cover ? <img src={np.cover} alt="" /> : <i />}
-          <span>
+          <button className="dz-mini-t" onClick={() => dailies[0] && onMix(dailies[0])} aria-label={`Ouvrir ${dailies[0]?.title ?? 'la playlist'}`}>
             <b>{np.title}</b>
             <small>{np.artist}</small>
-          </span>
-          <IconHeart />
-          <IconPlay />
+          </button>
+          <button
+            className={`en-icon${tasteOf(taste, np.id) === 'like' ? ' on' : ''}`}
+            aria-label="Coup de cœur"
+            aria-pressed={tasteOf(taste, np.id) === 'like'}
+            onClick={() => setTaste(vote(np, 'like'))}
+          >
+            <IconHeart filled={tasteOf(taste, np.id) === 'like'} />
+          </button>
+          <button className="en-icon" aria-label={playing === np.id ? "Arrêter l'extrait" : "Écouter l'extrait"} onClick={() => toggle(np)}>
+            {playing === np.id ? <IconPause /> : <IconPlay />}
+          </button>
         </div>
       )}
 

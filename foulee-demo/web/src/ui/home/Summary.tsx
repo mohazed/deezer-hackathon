@@ -27,6 +27,7 @@ import {
 } from '../../stats';
 import { fmtMinPerKm } from './logic';
 import { CadenceMark } from '../brand';
+import { saveMix } from '../../playlist';
 
 const W = 320;
 const H = 72;
@@ -109,6 +110,7 @@ function Recap({
   unit,
   stats,
   tracks,
+  saveAs,
 }: {
   kicker: string;
   title: string;
@@ -116,8 +118,11 @@ function Recap({
   unit: string;
   stats: { v: string; l: string }[];
   tracks: Track[];
+  /** name the tracks get when saved as a playlist ("Enregistrer") */
+  saveAs: string;
 }) {
   const [shared, setShared] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
   const day = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const text = `${title} ${big} ${unit}, ${stats.map((x) => `${x.v} ${x.l}`).join(', ')}. Avec Cadence, ma musique suit ma foulée.`;
   const share = async () => {
@@ -169,6 +174,19 @@ function Recap({
         <button className="sum-share" onClick={() => void share()}>
           {shared ?? 'Partager'}
         </button>
+        {tracks.length > 0 && (
+          <button
+            className="sum-save"
+            aria-pressed={saved}
+            disabled={saved}
+            onClick={() => {
+              saveMix(saveAs, tracks);
+              setSaved(true);
+            }}
+          >
+            {saved ? 'Dans Tes playlists' : 'Enregistrer'}
+          </button>
+        )}
       </div>
     </>
   );
@@ -196,6 +214,7 @@ function RunBody({ data, head }: { data: SessionSummary; head: { kicker: string;
           { v: cad !== null ? String(cad) : '–', l: 'pas/min' },
         ].slice(0, 3)}
         tracks={data.tracks}
+        saveAs={`Course du ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`}
       />
       {target ? (
         <div className="sum-target tnum">
@@ -264,6 +283,7 @@ function GymBody({ data, head }: { data: SessionSummary; head: { kicker: string;
           ...(g && g.volumeKg ? [{ v: `${g.volumeKg.toLocaleString('fr-FR')} kg`, l: 'volume' }] : []),
         ]}
         tracks={data.tracks}
+        saveAs={`${g?.style === 'hyrox' ? 'Hyrox' : 'Muscu'} du ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`}
       />
       {g && g.exercises.length > 0 && (
         <div className="sum-card">

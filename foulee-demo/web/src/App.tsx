@@ -22,7 +22,7 @@ type Screen =
   | { name: 'playlist'; mix: Mix }
   | { name: 'entry' }
   | { name: 'music' }
-  | { name: 'coaches' }
+  | { name: 'coaches'; back?: 'home' | 'music' }
   | { name: 'run'; session: Session }
   | { name: 'gym'; session: Session }
   | { name: 'summary'; data: SessionSummary };
@@ -69,6 +69,7 @@ export default function App() {
             setScreen({ name: 'entry' });
           }}
           onMix={(mix) => setScreen({ name: 'playlist', mix })}
+          onSettings={() => setScreen({ name: 'coaches', back: 'home' })}
         />
       );
     case 'playlist': {
@@ -109,7 +110,7 @@ export default function App() {
         />
       );
     case 'coaches':
-      return <CoachSettings coachPrefs={coachPrefs} onCoachPrefs={setCoachPrefs} onBack={() => setScreen({ name: 'music' })} />;
+      return <CoachSettings coachPrefs={coachPrefs} onCoachPrefs={setCoachPrefs} onBack={() => setScreen({ name: screen.back ?? 'music' })} />;
     case 'run':
       return <RunScreen session={screen.session} onFinish={finishRun} />;
     case 'gym':
