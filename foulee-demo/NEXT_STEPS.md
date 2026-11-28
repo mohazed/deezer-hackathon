@@ -10,9 +10,8 @@ Mis à jour le 28 nov. 2026 (passe v3, lane D). Court et actionnable. Les comman
 - [ ] Faire un tour complet Run : objectif 10 km en 50 min, Lecture, Sprint, Récup, Terminer. Vérifier le résumé : courbe de cadence, « X t'a fait passer de … à … pas/min », carte stat artiste.
 - [ ] Faire un tour complet Muscu puis Hyrox : GO, une série, repos, les 10 dernières secondes, Quitter. Le résumé doit afficher « interrompue », le bon style, les séries et le volume.
 - [ ] Voter « J'aime » sur 2 ou 3 titres dans le résumé, puis rouvrir Musique : le badge « Adaptative » cite tes votes.
-- [ ] Vider les votes avant la prise propre : dans la console, `localStorage.removeItem('foulee.taste.v1')`.
+- [ ] Vider les votes avant la prise propre : dans la console, `localStorage.removeItem('foulee.taste.v1'); localStorage.removeItem('foulee.votes.v1')`.
 - [ ] Téléphone : luminosité au max, mode Ne pas déranger, volume vérifié, écouteurs Bluetooth appairés (Play/Pause sur l'écouteur = GO en muscu).
-- [ ] Vérifier qu'aucune voix de coach n'est en cours de régénération (`web/public/audio/coaches/**` stable).
 - [ ] `cd web && npx tsc -b && npx vitest run` passe avant la prise.
 
 ## Démo / pitch
@@ -36,18 +35,19 @@ Mis à jour le 28 nov. 2026 (passe v3, lane D). Court et actionnable. Les comman
 ## Commandes utiles
 
 - **Régénérer les voix des coachs avec Gradium** (dès que `GRADIUM_API_KEY` est défini, détails dans `voice/README.md`) :
-  1. Remplacer les `REPLACE_*` de `voice/coaches/lines.json` par de vrais `gradiumVoiceId`.
+  1. Vérifier les `gradiumVoiceId` de `voice/coaches/lines.json` (pris dans la doc Gradium, jamais testés).
   2. `GRADIUM_API_KEY=... python3 voice/build_coaches.py --engine gradium --force`
   3. `python3 voice/build_coaches.py --validate`
 - **Rendu hors ligne d'un seul coach** : `python3 voice/build_coaches.py --only zen,mamie`
-- **Préparer une playlist Deezer** (BPM et temps forts calculés avec beat_this) : `cd pipeline && .venv/bin/python deezer_import.py <lien-ou-id-playlist>` (script ajouté par la lane B ; s'il manque, utiliser la chaîne `fetch.py → analyse.py → select_tracks.py → validate.py`, voir `pipeline/README.md`).
+- **Préparer une playlist Deezer** (BPM et temps forts calculés avec beat_this) : `cd pipeline && .venv/bin/python deezer_import.py <lien-ou-id-playlist>`.
 - **Tests et typage** : `cd web && npx tsc -b && npx vitest run`
 
 ## Dette technique
 
 - Le résumé de course lit la cadence par la poignée de debug `globalThis.__foulee` (voir `web/src/stats/recorder.ts`), car `RunScreen` garde son moteur pour lui. À faire : que `RunScreen` passe `samples` dans `SummaryData` (App les utilise déjà en priorité), ou qu'il expose l'objet `engine`.
-- L'import et la recherche Deezer passent par des adaptateurs tolérants (`web/src/stats/adapters.ts`). Il faut les aligner sur les vraies signatures de `web/src/playlist/index.ts` une fois la lane B fusionnée. Les titres importés doivent aussi pouvoir être joués par le moteur de course, qui ne lit que `catalog.json` aujourd'hui.
-- Les votes vivent en double, en local (`foulee.taste.v1`) et dans le stockage de la lane B. Il faut garder une seule source.
+- Les votes du résumé (`foulee.votes.v1`) et les goûts de la playlist adaptative (`foulee.taste.v1`) sont deux stockages : en garder un seul.
+- Les titres Deezer importés sont analysés dans le navigateur (moins précis que beat_this : temps fort parfois décalé de 2 temps). Pour la démo, préférer une playlist préparée avec `deezer_import.py`.
+- Les routes `/api/deezer` n'existent que sur le serveur de dev Vite (pas en build de prod).
 - `SummaryData` (dans `RunScreen.tsx`) et `SessionSummary` (dans `stats/index.ts`) se recouvrent. Il faut en garder un seul, dans `session/types.ts`.
 - Pas de tests de composants React (seulement les fonctions pures). Ajouter Testing Library pour Entry et Summary si le temps le permet.
 - Les extraits Deezer expirent (URL signées) : prévoir de les rafraîchir avant chaque démo hors catalogue local.
