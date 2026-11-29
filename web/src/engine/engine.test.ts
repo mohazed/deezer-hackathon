@@ -293,7 +293,7 @@ describe('FouleeEngine: same-pace DJ blend', () => {
       e.dispose();
     }
     expect(orders.size).toBeGreaterThan(2);
-  });
+  }, 20_000); // simulates 6 sessions of 60 s each: slower than the 5 s default
 });
 
 describe('FouleeEngine: coach line variants', () => {

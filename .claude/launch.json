@@ -6,7 +6,7 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "--prefix",
-        "foulee-demo/web",
+        "web",
         "run",
         "dev",
         "--",
@@ -21,13 +21,14 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "--prefix",
-        "foulee-demo/web",
+        "web",
         "run",
         "dev:phone",
         "--",
         "--port",
         "5174",
-        "--strictPort"
+        "--strictPort",
+        "--bypass-lock"
       ],
       "port": 5174
     },
@@ -36,7 +37,7 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "--prefix",
-        "foulee-demo/web",
+        "web",
         "run",
         "dev:deezer"
       ],
@@ -48,7 +49,7 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "--prefix",
-        "foulee-demo/web",
+        "web",
         "run",
         "dev",
         "--",

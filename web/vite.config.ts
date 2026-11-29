@@ -77,7 +77,7 @@ function deezerApi(server: ViteDevServer) {
 
 // Repo-root .env (git-ignored): GRADIUM_API_KEY, ANTHROPIC_API_KEY… for the dev API handlers only.
 function loadRootEnv(root: string) {
-  for (const p of [join(root, '..', '..', '.env'), join(root, '..', '.env'), join(root, '.env')]) {
+  for (const p of [join(root, '..', '.env'), join(root, '.env')]) {
     if (!existsSync(p)) continue
     for (const line of readFileSync(p, 'utf8').split('\n')) {
       const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/)

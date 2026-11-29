@@ -5,7 +5,7 @@ Outputs:
   ../web/public/voice.json               {"voice": ..., "lines": [...]}
   ../web/public/audio/voice/compare/<variant>/<id>.mp3 + ../web/public/voice-compare.html  (--compare)
 
-Usage (from foulee-demo/voice):
+Usage (from voice/):
   .venv/bin/python generate.py                         # default variant (cb-0.75), all lines
   .venv/bin/python generate.py --variant cb-0.9        # regenerate everything with another variant
   .venv/bin/python generate.py --compare cb-0.6,cb-0.9,kyutai-happy   # sample lines + compare page
@@ -488,7 +488,7 @@ li {{ margin:4px 0; list-style:none; }} ul {{ padding:0; }} code {{ font-size:13
 </style></head><body>
 <h1>Foulée coach voice: pick a variant</h1>
 <p>Same 4 sample lines per variant. To use one in the app, run
-<code>cd foulee-demo/voice &amp;&amp; .venv/bin/python generate.py --variant &lt;name&gt;</code>.
+<code>cd voice &amp;&amp; .venv/bin/python generate.py --variant &lt;name&gt;</code>.
 Artist and friend use other voices.</p>
 <div class="wrap"><table><tr><th>line</th>{head}</tr>{''.join(rows)}</table></div>
 <h2>Full set in the app now ({current or '?'})</h2>

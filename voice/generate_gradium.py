@@ -6,7 +6,7 @@ the real API. Based on the official docs:
   https://docs.gradium.ai/guides/voice-settings             json_config: temp (0-1.4), padding_bonus (-2..4, negative = faster)
   https://docs.gradium.ai/guides/voices/voice-design        voices designed from a text description
 
-Usage (from foulee-demo/voice):
+Usage (from voice/):
   GRADIUM_API_KEY=... .venv/bin/python generate.py --variant gradium
   GRADIUM_API_KEY=... .venv/bin/python generate.py --compare gradium
 """
@@ -35,7 +35,7 @@ MODEL_NAME = "default"  # Gradium production TTS model (48 kHz)
 def load_env() -> None:
     """Read GRADIUM_API_KEY (and friends) from the repo-root .env when not already in the environment."""
     from pathlib import Path
-    for p in (Path(__file__).resolve().parents[2] / ".env", Path(__file__).resolve().parents[1] / ".env"):
+    for p in (Path(__file__).resolve().parents[1] / ".env",):
         if p.exists():
             for line in p.read_text().splitlines():
                 k, sep, v = line.strip().partition("=")

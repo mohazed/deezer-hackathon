@@ -1,6 +1,6 @@
 # Foulée : ce qui reste à faire
 
-Mis à jour le 28 nov. 2026 (passe v3, lane D). Court et actionnable. Les commandes se lancent depuis `foulee-demo/`.
+Mis à jour le 28 nov. 2026 (passe v3, lane D). Court et actionnable. Les commandes se lancent depuis la racine du repo.
 
 ## Avant le tournage (checklist)
 
@@ -19,7 +19,7 @@ Mis à jour le 28 nov. 2026 (passe v3, lane D). Court et actionnable. Les comman
 Sans connexion, l'appli joue les extraits de 30 s (au plus une reprise par titre). Avec un compte Premium connecté, le moteur choisit toujours les titres (BPM des extraits), coupe l'audio des extraits et le SDK Deezer joue le morceau complet du même titre (départ à 20 s, volume baissé quand le coach parle).
 
 1. Une fois : installer le SDK privé avec le jeton JFrog du staff (ne pas le coller dans le code ni dans le chat) :
-   `cd foulee-demo/web && read -rs JFROG_TOKEN && export JFROG_TOKEN && node ../deezer-kit/unaite-deezer-sample-typescript/scripts/install-sdk.mjs && unset JFROG_TOKEN`
+   `cd web && read -rs JFROG_TOKEN && export JFROG_TOKEN && node ../deezer-kit/unaite-deezer-sample-typescript/scripts/install-sdk.mjs && unset JFROG_TOKEN`
 2. `DEEZER_CLIENT_ID` et `DEEZER_APP_ID` dans le `.env` racine (déjà fait, non commité).
 3. `npm run dev:deezer` puis ouvrir **http://localhost:3000** (pas une IP : le callback OAuth est enregistré sur cette origine).
 4. Accueil → « Se connecter avec Deezer » → mot de passe tapé sur la page Deezer → retour sur l'appli « Morceaux complets activés ».

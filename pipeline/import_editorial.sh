@@ -1,6 +1,6 @@
 #!/bin/sh
 # Grow the catalog from Deezer editorial playlists (public API, no key), beat_this on each preview.
-# Run from foulee-demo/pipeline. ~1 h on CPU for all of them; tracks already in the catalog are skipped.
+# Run from pipeline/. ~1 h on CPU for all of them; tracks already in the catalog are skipped.
 # Then: .venv/bin/python validate.py --no-clicks
 cd "$(dirname "$0")"
 for spec in \

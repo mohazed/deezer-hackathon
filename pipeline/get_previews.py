@@ -1,7 +1,7 @@
 """Download the 30 s Deezer previews listed in web/public/catalog.json.
 
 The previews are not in git (copyrighted audio). Run this once after cloning:
-    python3 foulee-demo/pipeline/get_previews.py
+    python3 pipeline/get_previews.py
 Standard library only. The beat data in catalog.json was computed on these exact previews.
 """
 import json

@@ -2,7 +2,7 @@
 
 Stdlib only (the web dev server spawns it with plain python3), so it calls the Messages API over HTTP.
 
-Usage (from foulee-demo/):
+Usage (from the repo root):
   ANTHROPIC_API_KEY=... python3 voice/write_lines.py --coach zen --prompt "Un coach zen qui parle comme un moine" \
       --out voice/raw/coaches/custom/my-zen.json
   ... --render --out-id custom-abc123    # also render it with build_coaches.py (Gradium if key, else macOS say)

@@ -94,7 +94,7 @@ class Throttle:
 
 throttle = Throttle(8.0)
 session = requests.Session()
-session.headers["User-Agent"] = "foulee-demo/0.1"
+session.headers["User-Agent"] = "cadence/0.1"
 
 
 def get(url, **params):

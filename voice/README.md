@@ -12,7 +12,7 @@ Outputs:
 1. Open `http://localhost:<vite port>/voice-compare.html` and listen to the 4 sample lines (welcome, rhythm_warning, slowing_beat, speeding_beat) for each variant.
 2. Regenerate the whole set with the one you like:
    ```bash
-   cd foulee-demo/voice
+   cd voice
    .venv/bin/python generate.py --variant cb-0.9      # or cb-0.6, cb-0.75, kyutai-happy, say, gradium
    ```
    This takes about 15 minutes for Chatterbox on CPU and 4 minutes for Kyutai. Raw wavs are cached per variant in `raw/<variant>/`, so add `--force` to re-run TTS.
@@ -124,7 +124,7 @@ Files:
 - `../web/server/coachLines.ts`: `POST /api/coach-lines` handler; spawns `write_lines.py --render` into
   `audio/coaches/custom-<hash>/`. Returns 501 without `ANTHROPIC_API_KEY`. `{probe: true}` returns `{available}` so the entry screen can say, before Go, that an edited or custom prompt will not be applied offline; a custom prompt then borrows the closest preset (`closestCoach` in `web/src/coach/index.ts`) and the session shows that coach's name, not "Mon coach".
 
-Commands (from `foulee-demo/`, plain `python3`, needs ffmpeg):
+Commands (from the repo root, plain `python3`, needs ffmpeg):
 ```bash
 python3 voice/build_coaches.py                     # all coaches, best engine available
 python3 voice/build_coaches.py --only zen,mamie

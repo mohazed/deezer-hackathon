@@ -8,7 +8,7 @@ Tracks are either **half-time** (70–100 BPM, `stepsPerBeat: 2`) or **full-time
 
 ## Setup (once)
 ```sh
-cd foulee-demo/pipeline
+cd pipeline
 uv venv .venv --python 3.12
 uv pip install --python .venv/bin/python requests numpy librosa soundfile torch torchaudio \
   https://github.com/CPJKU/beat_this/archive/main.zip

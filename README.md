@@ -12,8 +12,8 @@ Deezer hackathon project (codename Foulée) by Mohamed Zouad, Victor Lemaitre, Y
 
 ## Run it
 ```sh
-python3 foulee-demo/pipeline/get_previews.py   # downloads the 30 s Deezer previews (not in git)
-cd foulee-demo/web
+python3 pipeline/get_previews.py   # downloads the 30 s Deezer previews (not in git)
+cd web
 npm install
 npm run dev          # laptop: http://localhost:5173, pace from the slider
 npm run dev:phone    # phone: HTTPS on the Wi-Fi, pace from the accelerometer
@@ -25,22 +25,21 @@ npm run dev:deezer   # Deezer login and full tracks: http://localhost:3000 only
 **Optional keys:** put these in a `.env` file at the repo root (it is git-ignored). The app runs without them, using the pre-generated coach audio.
 - `GRADIUM_API_KEY`: live text-to-speech for custom coaches.
 - `ANTHROPIC_API_KEY`: plain-language music search and custom coach lines.
-- `DEEZER_CLIENT_ID` and `DEEZER_APP_ID`: Deezer login and full tracks (see `foulee-demo/NEXT_STEPS.md`).
+- `DEEZER_CLIENT_ID` and `DEEZER_APP_ID`: Deezer login and full tracks (see `NEXT_STEPS.md`).
 
 **Checks:**
 ```sh
-cd foulee-demo/web
+cd web
 npx tsc -b && npx vitest run
 ```
 
 ## Folders
-- `foulee-demo/web`: Vite + React + TypeScript app. It holds the Web Audio engine (`src/engine`), the gym mode (`src/gym`), the cadence sensor (`src/sensor`), the screens (`src/ui`) and the dev API handlers (`server/`).
-- `foulee-demo/pipeline`: fetches tracks from Deezer and runs beat_this to build `catalog.json`.
-- `foulee-demo/voice`: generates the coach lines. `coaches/clones/` holds the Gradium clone sources; the generated `voice.json` and mp3s are committed under `web/public/audio/coaches/`.
-- `foulee-demo/design`: screen mockups.
-- `foulee-demo/CONTRACT.md`: shared specification between the lanes.
-- `foulee-demo/NEXT_STEPS.md`: pre-demo checklist and what is left to do (in French).
-- `PLAYBOOK.md`: hackathon playbook.
+- `web/`: Vite + React + TypeScript app. It holds the Web Audio engine (`src/engine`), the gym mode (`src/gym`), the cadence sensor (`src/sensor`), the screens (`src/ui`) and the dev API handlers (`server/`).
+- `pipeline/`: fetches tracks from Deezer and runs beat_this to build `catalog.json`.
+- `voice/`: generates the coach lines. `coaches/clones/` holds the Gradium clone sources; the generated `voice.json` and mp3s are committed under `web/public/audio/coaches/`.
+- `design/`: screen mockups.
+- `CONTRACT.md`: shared specification between the lanes.
+- `NEXT_STEPS.md`: pre-demo checklist and what is left to do (in French).
 
 ## Team
 - Mohamed Zouad, M2 IASD
@@ -49,4 +48,4 @@ npx tsc -b && npx vitest run
 - Amine Rouibi, M2 IASD
 
 ## Credits
-Coach voices: Gradium text-to-speech for every coach; Éric and Tibo are cloned from real voices. `foulee-demo/voice` can also generate lines with Chatterbox (MIT) and reference voices from the Expresso dataset (CC-BY-NC 4.0, non-commercial). Music: Deezer API previews and the Deezer SDK.
+Coach voices: Gradium text-to-speech for every coach; Éric and Tibo are cloned from real voices. `voice/` can also generate lines with Chatterbox (MIT) and reference voices from the Expresso dataset (CC-BY-NC 4.0, non-commercial). Music: Deezer API previews and the Deezer SDK.

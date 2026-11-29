@@ -9,7 +9,7 @@ Source samples: `../eric.mp3`, `../tibo.mp3` → clean WAV here → Gradium `POS
 
 Re-clone:
 ```bash
-# from foulee-demo/, with GRADIUM_API_KEY set
+# from the repo root, with GRADIUM_API_KEY set
 curl -sS -X POST https://api.gradium.ai/api/voices/ \
   -H "x-api-key: $GRADIUM_API_KEY" \
   -F audio_file=@voice/coaches/clones/eric.wav -F name=eric -F language=fr -F enhance=true

@@ -14,7 +14,7 @@ A web app that simulates a running DJ. No real running: a **pace slider** (120â€
 
 ## Folder layout
 ```
-foulee-demo/
+./
   CONTRACT.md            this file
   pipeline/              Python: Deezer fetch + preview download + beat_this analysis   (owner: content agent)
     .venv/               its own venv (uv)
