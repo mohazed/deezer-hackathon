@@ -1,6 +1,6 @@
 # Cadence: your music follows your stride
 
-Deezer hackathon project (codename Foulée). Cadence is a running and workout companion: it reads your step cadence and plays the Deezer track whose BPM matches it, while a voice coach talks you through the session.
+Deezer hackathon project (codename Foulée) by Amine Rouibi, Mohamed Zouad, Victor Lemaitre and Yanis Allal. Cadence is a running and workout companion: it reads your step cadence and plays the Deezer track whose BPM matches it, while a voice coach talks you through the session.
 
 ## What it does
 - **Run**: set a goal (distance, time or pace) and the engine picks and blends tracks at your cadence. It supports sprint and recovery intervals, a live BPM chip, and a summary with the cadence curve and the artist that pushed you.
@@ -41,6 +41,12 @@ npx tsc -b && npx vitest run
 - `foulee-demo/CONTRACT.md`: shared specification between the lanes.
 - `foulee-demo/NEXT_STEPS.md`: pre-demo checklist and what is left to do (in French).
 - `PLAYBOOK.md`: hackathon playbook.
+
+## Team
+- Amine Rouibi, M2 IASD
+- Mohamed Zouad, M2 IASD
+- Victor Lemaitre, IASD
+- Yanis Allal, M2 MVA
 
 ## Credits
 Coach voices: Gradium text-to-speech for every coach; Éric and Tibo are cloned from real voices. `foulee-demo/voice` can also generate lines with Chatterbox (MIT) and reference voices from the Expresso dataset (CC-BY-NC 4.0, non-commercial). Music: Deezer API previews and the Deezer SDK.
