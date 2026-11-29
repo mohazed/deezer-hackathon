@@ -175,6 +175,11 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
             </div>
           </div>
           <div className="pl-np-r">
+            {shown && s.current && bpm !== null && (
+              <span className="pl-bpm tnum" title={`Tempo du morceau : ${bpm} BPM`}>
+                <CountUp value={bpm} /> BPM
+              </span>
+            )}
             <button
               className={`pl-icon heart${isLiked ? ' on' : ''}`}
               aria-label="Coup de cœur"
@@ -189,11 +194,6 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
             >
               <Icon.heart on={isLiked} />
             </button>
-            {shown && s.current && bpm !== null && (
-              <span className="pl-bpm tnum" title={`Tempo du morceau : ${bpm} BPM`}>
-                <CountUp value={bpm} /> BPM
-              </span>
-            )}
           </div>
         </div>
 
