@@ -1,0 +1,288 @@
+{
+  "voice": "gradium",
+  "variant": "coach-eric",
+  "coach": "eric",
+  "lang": "fr",
+  "lines": [
+    {
+      "id": "welcome",
+      "role": "coach",
+      "text": "Écoutez-moi bien. La musique suit désormais vos pas.",
+      "file": "audio/coaches/eric/welcome.mp3",
+      "duration": 2.767
+    },
+    {
+      "id": "countdown_3",
+      "role": "countdown",
+      "text": "Trois !",
+      "file": "audio/coaches/eric/countdown_3.mp3",
+      "duration": 0.332
+    },
+    {
+      "id": "countdown_2",
+      "role": "countdown",
+      "text": "Deux !",
+      "file": "audio/coaches/eric/countdown_2.mp3",
+      "duration": 0.308
+    },
+    {
+      "id": "countdown_1",
+      "role": "countdown",
+      "text": "Un !",
+      "file": "audio/coaches/eric/countdown_1.mp3",
+      "duration": 0.332
+    },
+    {
+      "id": "countdown_go",
+      "role": "countdown",
+      "text": "Allez !",
+      "file": "audio/coaches/eric/countdown_go.mp3",
+      "duration": 0.356
+    },
+    {
+      "id": "sprint_end",
+      "role": "coach",
+      "text": "Voilà l'effort. Maintenant vous respirez. C'est un ordre.",
+      "file": "audio/coaches/eric/sprint_end.mp3",
+      "duration": 3.332
+    },
+    {
+      "id": "recup_start",
+      "role": "coach",
+      "text": "Récupération. Vous respirez. Vous ne cédez pas.",
+      "file": "audio/coaches/eric/recup_start.mp3",
+      "duration": 3.012
+    },
+    {
+      "id": "recup_end",
+      "role": "coach",
+      "text": "On reprend. La volonté ne se négocie pas.",
+      "file": "audio/coaches/eric/recup_end.mp3",
+      "duration": 2.848
+    },
+    {
+      "id": "steady",
+      "role": "coach",
+      "text": "Tenez ce rythme. C'est exactement cela.",
+      "file": "audio/coaches/eric/steady.mp3",
+      "duration": 2.476
+    },
+    {
+      "id": "rhythm_warning",
+      "role": "coach",
+      "text": "Vous perdez le rythme. Reprenez-vous, ou je ralentis la musique.",
+      "file": "audio/coaches/eric/rhythm_warning.mp3",
+      "duration": 3.776
+    },
+    {
+      "id": "back_on_beat",
+      "role": "coach",
+      "text": "Ah. Vous êtes de nouveau sur le temps. Bien.",
+      "file": "audio/coaches/eric/back_on_beat.mp3",
+      "duration": 2.556
+    },
+    {
+      "id": "slowing_beat",
+      "role": "coach",
+      "text": "Je ralentis. Vous l'avez voulu.",
+      "file": "audio/coaches/eric/slowing_beat.mp3",
+      "duration": 1.875
+    },
+    {
+      "id": "speeding_beat",
+      "role": "coach",
+      "text": "Plus vite ? Soit. J'accélère.",
+      "file": "audio/coaches/eric/speeding_beat.mp3",
+      "duration": 2.578
+    },
+    {
+      "id": "gym_countdown",
+      "role": "coach",
+      "text": "Dans dix secondes. En place. Pas d'excuse.",
+      "file": "audio/coaches/eric/gym_countdown.mp3",
+      "duration": 2.901
+    },
+    {
+      "id": "gym_set_start",
+      "role": "coach",
+      "text": "La série commence. Donnez tout.",
+      "file": "audio/coaches/eric/gym_set_start.mp3",
+      "duration": 1.846
+    },
+    {
+      "id": "gym_set_end",
+      "role": "coach",
+      "text": "Série terminée. Digne.",
+      "file": "audio/coaches/eric/gym_set_end.mp3",
+      "duration": 1.72
+    },
+    {
+      "id": "gym_rest_start",
+      "role": "coach",
+      "text": "Repos. Buvez. Préparez la suite.",
+      "file": "audio/coaches/eric/gym_rest_start.mp3",
+      "duration": 2.481
+    },
+    {
+      "id": "gym_rest_nudge_1",
+      "role": "coach",
+      "text": "Ce n'est pas le moment de mollir.",
+      "file": "audio/coaches/eric/gym_rest_nudge_1.mp3",
+      "duration": 1.345
+    },
+    {
+      "id": "gym_rest_nudge_2",
+      "role": "coach",
+      "text": "La prochaine série décidera de tout.",
+      "file": "audio/coaches/eric/gym_rest_nudge_2.mp3",
+      "duration": 1.604
+    },
+    {
+      "id": "gym_rest_nudge_3",
+      "role": "coach",
+      "text": "Debout. On ne plie pas.",
+      "file": "audio/coaches/eric/gym_rest_nudge_3.mp3",
+      "duration": 1.441
+    },
+    {
+      "id": "gym_rest_10s",
+      "role": "coach",
+      "text": "Dix secondes. Remettez-vous en ordre de bataille.",
+      "file": "audio/coaches/eric/gym_rest_10s.mp3",
+      "duration": 2.374
+    },
+    {
+      "id": "gym_exercise_done",
+      "role": "coach",
+      "text": "Exercice achevé. Au suivant. Sans faiblesse.",
+      "file": "audio/coaches/eric/gym_exercise_done.mp3",
+      "duration": 2.879
+    },
+    {
+      "id": "gym_session_done",
+      "role": "coach",
+      "text": "Séance terminée. Vous avez tenu. C'est cela, la volonté.",
+      "file": "audio/coaches/eric/gym_session_done.mp3",
+      "duration": 3.928
+    },
+    {
+      "id": "gym_pause",
+      "role": "coach",
+      "text": "Pause. Prenez votre temps. Je reste.",
+      "file": "audio/coaches/eric/gym_pause.mp3",
+      "duration": 2.576
+    },
+    {
+      "id": "gym_resume",
+      "role": "coach",
+      "text": "On reprend. L'effort continue.",
+      "file": "audio/coaches/eric/gym_resume.mp3",
+      "duration": 1.868
+    },
+    {
+      "id": "run_target_cadence",
+      "role": "coach",
+      "text": "Votre objectif est fixé. Tenez-le. Point final.",
+      "file": "audio/coaches/eric/run_target_cadence.mp3",
+      "duration": 3.505
+    },
+    {
+      "id": "run_target_cadence_150",
+      "role": "coach",
+      "text": "Cadence cible : 150. Vous ne descendez pas en dessous.",
+      "file": "audio/coaches/eric/run_target_cadence_150.mp3",
+      "duration": 3.554
+    },
+    {
+      "id": "run_target_cadence_155",
+      "role": "coach",
+      "text": "Cadence cible : 155. Vous ne descendez pas en dessous.",
+      "file": "audio/coaches/eric/run_target_cadence_155.mp3",
+      "duration": 3.855
+    },
+    {
+      "id": "run_target_cadence_160",
+      "role": "coach",
+      "text": "Cadence cible : 160. Vous ne descendez pas en dessous.",
+      "file": "audio/coaches/eric/run_target_cadence_160.mp3",
+      "duration": 3.783
+    },
+    {
+      "id": "run_target_cadence_165",
+      "role": "coach",
+      "text": "Cadence cible : 165. Vous ne descendez pas en dessous.",
+      "file": "audio/coaches/eric/run_target_cadence_165.mp3",
+      "duration": 3.604
+    },
+    {
+      "id": "run_target_cadence_170",
+      "role": "coach",
+      "text": "Cadence cible : 170. Vous ne descendez pas en dessous.",
+      "file": "audio/coaches/eric/run_target_cadence_170.mp3",
+      "duration": 3.66
+    },
+    {
+      "id": "run_target_cadence_175",
+      "role": "coach",
+      "text": "Cadence cible : 175. Vous ne descendez pas en dessous.",
+      "file": "audio/coaches/eric/run_target_cadence_175.mp3",
+      "duration": 3.635
+    },
+    {
+      "id": "run_target_cadence_180",
+      "role": "coach",
+      "text": "Cadence cible : 180. Vous ne descendez pas en dessous.",
+      "file": "audio/coaches/eric/run_target_cadence_180.mp3",
+      "duration": 3.515
+    },
+    {
+      "id": "run_target_cadence_185",
+      "role": "coach",
+      "text": "Cadence cible : 185. Vous ne descendez pas en dessous.",
+      "file": "audio/coaches/eric/run_target_cadence_185.mp3",
+      "duration": 3.953
+    },
+    {
+      "id": "run_target_cadence_190",
+      "role": "coach",
+      "text": "Cadence cible : 190. Vous ne descendez pas en dessous.",
+      "file": "audio/coaches/eric/run_target_cadence_190.mp3",
+      "duration": 3.752
+    },
+    {
+      "id": "run_target_cadence_195",
+      "role": "coach",
+      "text": "Cadence cible : 195. Vous ne descendez pas en dessous.",
+      "file": "audio/coaches/eric/run_target_cadence_195.mp3",
+      "duration": 3.626
+    },
+    {
+      "id": "pace_up",
+      "role": "coach",
+      "text": "Plus vite ? Soit. J'accélère.",
+      "file": "audio/coaches/eric/pace_up.mp3",
+      "duration": 2.578
+    },
+    {
+      "id": "pace_down",
+      "role": "coach",
+      "text": "Je ralentis. Vous l'avez voulu.",
+      "file": "audio/coaches/eric/pace_down.mp3",
+      "duration": 1.875
+    },
+    {
+      "id": "artist_km5",
+      "role": "artist",
+      "text": "Five K! I'm running with you, don't stop now!",
+      "file": "audio/voice/artist_km5.mp3",
+      "duration": 2.59
+    },
+    {
+      "id": "friend_cheer",
+      "role": "friend",
+      "text": "Let's gooo! We're so proud of you!",
+      "file": "audio/voice/friend_cheer.mp3",
+      "duration": 1.95
+    }
+  ]
+}

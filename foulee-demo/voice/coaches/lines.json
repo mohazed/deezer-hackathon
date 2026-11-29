@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Source of truth for Foulée coaches (CONTRACT.md Revision 3). Edit here, then run: python3 voice/build_coaches.py. run_target_cadence_<n> lines are expanded from cadenceTemplate for n = 150..195 step 5. artist_km5 and friend_cheer are shared (artist / friend voices) and are not per coach. tibo uses a Gradium clone from voice/coaches/clones/.",
+  "note": "Source of truth for Foulée coaches (CONTRACT.md Revision 3). Edit here, then run: python3 voice/build_coaches.py. run_target_cadence_<n> lines are expanded from cadenceTemplate for n = 150..195 step 5. artist_km5 and friend_cheer are shared (artist / friend voices) and are not per coach. eric/tibo use Gradium clones from voice/coaches/clones/.",
   "coaches": [
     {
       "id": "hype-us",
@@ -486,6 +486,51 @@
       "gradium": {
         "temp": 0.9,
         "padding_bonus": -0.5
+      }
+    },
+    {
+      "id": "eric",
+      "name": "Éric",
+      "tagline": "Ton tribun. Il te sermonne, mais tu tiens le rythme.",
+      "lang": "fr",
+      "prompt": "Tu es Éric, un coach de course à la voix de tribun français. Tu parles français soutenu, emphatique, avec des phrases qui martèlent. Tu rappelles l'effort, la volonté, la discipline. Tu tutoies le coureur avec une autorité solennelle, jamais vulgaire. Courtes phrases percutantes.",
+      "gradiumVoiceId": "6CmH3jlDRJN1tZwV",
+      "say": {
+        "voice": "Jacques",
+        "rate": 185
+      },
+      "lines": {
+        "welcome": "Écoutez-moi bien. La musique suit désormais vos pas.",
+        "countdown_3": "Trois !",
+        "countdown_2": "Deux !",
+        "countdown_1": "Un !",
+        "countdown_go": "Allez !",
+        "sprint_end": "Voilà l'effort. Maintenant vous respirez. C'est un ordre.",
+        "recup_start": "Récupération. Vous respirez. Vous ne cédez pas.",
+        "recup_end": "On reprend. La volonté ne se négocie pas.",
+        "steady": "Tenez ce rythme. C'est exactement cela.",
+        "rhythm_warning": "Vous perdez le rythme. Reprenez-vous, ou je ralentis la musique.",
+        "back_on_beat": "Ah. Vous êtes de nouveau sur le temps. Bien.",
+        "slowing_beat": "Je ralentis. Vous l'avez voulu.",
+        "speeding_beat": "Plus vite ? Soit. J'accélère.",
+        "gym_countdown": "Dans dix secondes. En place. Pas d'excuse.",
+        "gym_set_start": "La série commence. Donnez tout.",
+        "gym_set_end": "Série terminée. Digne.",
+        "gym_rest_start": "Repos. Buvez. Préparez la suite.",
+        "gym_rest_nudge_1": "Ce n'est pas le moment de mollir.",
+        "gym_rest_nudge_2": "La prochaine série décidera de tout.",
+        "gym_rest_nudge_3": "Debout. On ne plie pas.",
+        "gym_rest_10s": "Dix secondes. Remettez-vous en ordre de bataille.",
+        "gym_exercise_done": "Exercice achevé. Au suivant. Sans faiblesse.",
+        "gym_session_done": "Séance terminée. Vous avez tenu. C'est cela, la volonté.",
+        "gym_pause": "Pause. Prenez votre temps. Je reste.",
+        "gym_resume": "On reprend. L'effort continue.",
+        "run_target_cadence": "Votre objectif est fixé. Tenez-le. Point final.",
+        "cadenceTemplate": "Cadence cible : {n}. Vous ne descendez pas en dessous."
+      },
+      "gradium": {
+        "temp": 0.75,
+        "padding_bonus": 0.2
       }
     },
     {
