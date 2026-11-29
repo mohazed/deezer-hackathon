@@ -21,6 +21,9 @@ describe('run talk policy', () => {
     expect(p.allow('slowing_beat', 'coach', 500)).toBe(true);
     expect(p.allow('rhythm_warning', 'coach', 600)).toBe(true);
     expect(classifyRunLine('pace_up', 'coach')).toBe('drift');
+    expect(classifyRunLine('rhythm_warning_fast~2', 'coach')).toBe('drift');
+    expect(classifyRunLine('rhythm_warning_slow', 'coach')).toBe('drift');
+    expect(classifyRunLine('run_target_cadence_172~1', 'coach')).toBe('phase');
   });
 
   it('announces every km, even right after another line', () => {

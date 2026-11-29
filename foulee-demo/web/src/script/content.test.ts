@@ -19,7 +19,7 @@ describe('session script', () => {
       expect(s.some((l) => l.key.startsWith('dj@') || l.role === 'artist')).toBe(false);
       expect(s.some((l) => /^(steady|back_on_beat)/.test(l.key) || l.key.includes('@'))).toBe(false);
       for (const l of s) expect(l.text).not.toMatch(/HUMBLE|Kendrick|One More Time|Daft Punk/);
-      for (const k of ['recup_start~0', 'recup_end~0', 'sprint_end~0', 'rhythm_warning~0', 'slowing_beat~0', 'speeding_beat~0'])
+      for (const k of ['recup_start~0', 'recup_end~0', 'sprint_end~0', 'rhythm_warning_slow~0', 'rhythm_warning_fast~0', 'slowing_beat~0', 'speeding_beat~0', 'run_target_cadence_170~0'])
         expect(s.some((l) => l.key === k)).toBe(true);
       for (let n = 1; n <= 5; n++) expect(s.some((l) => l.key === `km_${n}`)).toBe(true);
       for (const l of s) expect(l.text).not.toMatch(/undefined|NaN|\$\{/);
@@ -30,7 +30,7 @@ describe('session script', () => {
     const s = gymScript('grande-soeur', plan, tracks);
     const get = (k: string) => s.find((l) => l.key === k)?.text ?? '';
     expect(get('gym_set_start:0:0')).toMatch(/Squat, série 1 sur 3\. 5 reps à 80 kilos/);
-    expect(get('gym_set_start:0:2')).toMatch(/Dernière série/);
+    expect(get('gym_set_start:0:2')).toMatch(/dernière|la der\b|ultime|plus qu'une/i);
     expect(get('gym_rest_start:0:1')).toMatch(/2 sur 3/);
     expect(get('gym_exercise_done:1')).toMatch(/Ensuite : Développé couché, 2 séries de 8 reps à 60 kilos/);
     expect(get('djg@1')).toContain('HUMBLE.');

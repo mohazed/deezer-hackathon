@@ -11,12 +11,16 @@
 // Line keys (consumed by the run engine and the gym session):
 //   djg@<trackId>           short DJ line after a gym set starts on that track
 //   <id>~<n>                coach variants for a run line (recup_start, recup_end, sprint_end,
-//                           rhythm_warning, slowing_beat, speeding_beat)
+//                           rhythm_warning_slow/_fast, slowing_beat, speeding_beat,
+//                           run_target_cadence_<spm>) and for gym_set_end / gym_pause / gym_resume;
+//                           players pick one at random, never one of the last few (./variety.ts)
 //   km_<n>                  km milestone (goal aware)
 //   gym_set_start:<ex>:<set>, gym_rest_start:<ex>:<set>, gym_set_end:<ex>:<set>, gym_rest_10s:<ex>:<set>
 //   gym_exercise_done:<nextEx>, gym_rest_nudge_<k>:<ex>, gym_session_done, gym_countdown, welcome
 import type { Track } from '../engine/types';
 import type { ExercisePlan, RunGoal } from '../session/types';
+import { bankFor, type Situation } from './lines';
+import { LinePicker, sample, type Rng } from './variety';
 
 export interface ScriptLine {
   key: string;
@@ -55,7 +59,7 @@ export function personaFor(coachId: string, lang?: Lang): Persona {
 }
 
 // ---------------------------------------------------------------- helpers
-/** Deterministic pick so the same session reads the same, but lines vary between keys. */
+/** Deterministic pick (DJ lines): the same track reads the same. Coach lines use ./lines.ts banks + ./variety.ts. */
 function hash(s: string): number {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
@@ -66,7 +70,6 @@ const call = (p: Persona, seed: string) => {
   const c = pick(p.call, seed);
   return c ? `, ${c}` : '';
 };
-const wow = (p: Persona, seed: string) => pick(p.wow, seed);
 
 /** "Lose Yourself (From 8 Mile) [2016 Remaster]" → "Lose Yourself". */
 export function cleanTitle(t: string): string {
@@ -132,65 +135,125 @@ export function djRunLine(p: Persona, t: Track): string {
   return pick(byStyle[p.style] ?? byStyle.hype, s);
 }
 
+// ---------------------------------------------------------------- variety (phrase banks, see ./lines.ts)
+/** Random source + per-situation no-recent-repeat memory shared by the lines of one script. */
+export interface VarietyCtx {
+  rng: Rng;
+  pk: LinePicker;
+}
+export const varietyCtx = (rng: Rng = Math.random): VarietyCtx => ({ rng, pk: new LinePicker(rng) });
+
+export interface PhraseVars {
+  tc?: number | null;
+  n?: number;
+  left?: number;
+  pace?: string;
+  goal?: string;
+  ex?: string;
+}
+
+const PH = /\{(call|wow|tc|n|left|pace|goal|ex)\}/g;
+const rnd = <T,>(arr: readonly T[], rng: Rng): T => arr[Math.floor(rng() * arr.length)];
+
+/** Fill one template; null when it needs a value we don't have (e.g. {left} without a goal). */
+function fill(p: Persona, tpl: string, v: PhraseVars, rng: Rng): string | null {
+  let missing = false;
+  const out = tpl.replace(PH, (_, k: string) => {
+    if (k === 'call') {
+      const c = rnd(p.call, rng);
+      return c ? `, ${c}` : '';
+    }
+    if (k === 'wow') return rnd(p.wow, rng);
+    const x = v[k as keyof PhraseVars];
+    if (x == null || x === '') missing = true;
+    return String(x ?? '');
+  });
+  if (missing) return null;
+  const t = out
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([,.])/g, '$1')
+    .replace(/\b1 (kilomètre|kilometre|borne)s\b/g, '1 $1') // "1 kilomètres" → "1 kilomètre"
+    .replace(/\bEt de 1\b/g, "Et d'un")
+    .trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/** Templates of a situation usable with these values; with `prefer`, those using one of these placeholders first. */
+function templates(p: Persona, sit: Situation, v: PhraseVars, prefer: string[] = []): string[] {
+  const all = bankFor(p.style, p.lang)[sit].filter((t) => [...t.matchAll(PH)].every(([, k]) => k === 'call' || k === 'wow' || (v[k as keyof PhraseVars] ?? '') !== ''));
+  const pref = prefer.length ? all.filter((t) => prefer.some((k) => t.includes(`{${k}}`))) : [];
+  return pref.length ? pref : all;
+}
+
+/** Every variant of a situation for this persona, filled (distinct). */
+export function phraseVariants(p: Persona, sit: Situation, v: PhraseVars = {}, rng: Rng = Math.random, prefer?: string[]): string[] {
+  return [...new Set(templates(p, sit, v, prefer).map((t) => fill(p, t, v, rng)).filter((t): t is string => !!t))];
+}
+
+/** One variant, random but never one of the last few used for this situation in `ctx`. */
+export function phrase(p: Persona, sit: Situation, v: PhraseVars = {}, ctx: VarietyCtx = varietyCtx(), prefer?: string[]): string {
+  const ts = templates(p, sit, v, prefer);
+  if (!ts.length) return '';
+  return fill(p, ctx.pk.pick(sit, ts), v, ctx.rng) ?? '';
+}
+
 // ---------------------------------------------------------------- coach (run)
-type RunVariants = Record<'rhythm_warning' | 'slowing_beat' | 'speeding_beat' | 'recup_start' | 'recup_end' | 'sprint_end', string[]>;
+/** Run line ids (engine keys `<id>~<n>`) and the phrase situation each one says. */
+export const RUN_SITUATIONS = {
+  recup_start: 'recup_start',
+  recup_end: 'recup_end',
+  sprint_end: 'sprint_end',
+  speeding_beat: 'pace_up',
+  slowing_beat: 'pace_down',
+  rhythm_warning_slow: 'drift_slow',
+  rhythm_warning_fast: 'drift_fast',
+} as const satisfies Record<string, Situation>;
+export type RunLineId = keyof typeof RUN_SITUATIONS;
+type RunVariants = Record<RunLineId, string[]>;
 
-export function runCoachVariants(p: Persona, targetCadence: number | null): RunVariants {
-  const tc = targetCadence;
-  if (p.lang === 'fr') {
-    return {
-      rhythm_warning: [
-        `Tu décroches du temps${call(p, 'rw1')}. Raccourcis la foulée, accélère les pas${tc ? `, vise ${tc}` : ''}. Sinon je ralentis la musique.`,
-        `Eh, tu traînes. Compte avec le kick : un, deux, un, deux. Je te laisse deux mesures.`,
-      ],
-      slowing_beat: [`Tu ralentis, je baisse le tempo avec toi. Reprends ton souffle.`, `On baisse l'allure. Ce n'est pas un échec, c'est de la gestion.`],
-      speeding_beat: [`Tu accélères ? Alors je monte le tempo, suis-le.`, `${wow(p, 'sb2')} T'as des jambes aujourd'hui, on monte l'allure.`],
-      recup_start: [`Récup. On baisse l'allure${call(p, 'rs1')}. Inspire trois pas, expire trois pas.`, `On redescend. Allure tranquille, respire par le ventre.`],
-      recup_end: [`Fin de la récup. On remonte l'allure, regard devant, ça repart.`, `C'est reparti${call(p, 're2')}. Relance progressive, pas de sprint tout de suite.`],
-      sprint_end: [`${wow(p, 'se1')} Sprint bouclé. On relâche l'allure, épaules basses, souffle long.`, `Fin du sprint${call(p, 'se2')}. Tu ralentis, tu récupères ton souffle.`],
-    };
+/**
+ * Rendered variants per run situation and session. The engine picks among them at random without
+ * repeating the last ones; a fresh random subset is drawn every session, so over several runs the coach
+ * uses the whole bank while a session stays at ~4 renders per situation (Gradium requests at start).
+ */
+export const RUN_VARIANTS_PER_SESSION = 4;
+
+/** All variants (count = Infinity) or a random `count` of them, per run line id. */
+export function runCoachVariants(p: Persona, targetCadence: number | null, opts: { rng?: Rng; count?: number } = {}): RunVariants {
+  const rng = opts.rng ?? Math.random;
+  const v: PhraseVars = { tc: targetCadence };
+  const out = {} as RunVariants;
+  for (const [id, sit] of Object.entries(RUN_SITUATIONS) as [RunLineId, Situation][]) {
+    const all = phraseVariants(p, sit, v, rng);
+    out[id] = opts.count == null ? all : sample(all, opts.count, rng);
   }
-  return {
-    rhythm_warning: [
-      `You're falling off the beat${call(p, 'rw1')}. Shorter stride, quicker feet${tc ? `, aim for ${tc}` : ''}. Or I slow the music.`,
-      `Hey, you're dragging. Count with the kick: one, two, one, two. Two bars to fix it.`,
-    ],
-    slowing_beat: [`You're easing off, I'm bringing the tempo down with you. Get your breath back.`, `Pace coming down. That's not quitting, that's pacing.`],
-    speeding_beat: [`You're pushing? Then I'm pushing the tempo. Chase it.`, `${wow(p, 'sb2')} Got legs today, pace going up.`],
-    recup_start: [`Recovery. Pace comes down${call(p, 'rs1')}. Breathe in 3 steps, out 3 steps.`, `Bring it down. Easy pace, belly breathing.`],
-    recup_end: [`Recovery's over. Pace back up, eyes forward, here we go.`, `Back to work${call(p, 're2')}. Build it up, no sprint yet.`],
-    sprint_end: [`${wow(p, 'se1')} Sprint done. Ease off the pace, drop those shoulders.`, `Sprint over${call(p, 'se2')}. Slow it down, get your breath back.`],
-  };
+  return out;
 }
 
-export function welcomeLine(p: Persona, goal: RunGoal | null): string {
-  const g = goal ? `${goal.distanceKm} km en ${goal.targetMin} minutes` : '';
-  const ge = goal ? `${goal.distanceKm} K in ${goal.targetMin} minutes` : '';
-  if (p.lang === 'fr') {
-    return goal
-      ? `On y va${call(p, 'w')} ! Objectif ${g}. Je te préviens à chaque changement d'allure et à chaque kilomètre.`
-      : `C'est parti${call(p, 'w')} ! Tu cours, je cale la musique sur tes pas.`;
-  }
-  return goal
-    ? `Let's go${call(p, 'w')}! Goal: ${ge}. I'll call every pace change and every K.`
-    : `Let's go${call(p, 'w')}! You run, I lock the music to your steps.`;
+/** Target-cadence announcement variants (engine key `run_target_cadence_<tc>~<n>`). */
+export function targetVariants(p: Persona, tc: number, opts: { rng?: Rng; count?: number } = {}): string[] {
+  const all = phraseVariants(p, 'target', { tc }, opts.rng);
+  return opts.count == null ? all : sample(all, opts.count, opts.rng);
 }
 
-export function kmLine(p: Persona, n: number, goal: RunGoal | null): string {
-  const left = goal ? Math.max(0, goal.distanceKm - n) : 0;
-  const pace = goal ? goal.targetMin / goal.distanceKm : 0;
+function goalText(p: Persona, goal: RunGoal | null): string {
+  if (!goal) return '';
+  return p.lang === 'fr' ? `${goal.distanceKm} km en ${goal.targetMin} minutes` : `${goal.distanceKm} K in ${goal.targetMin} minutes`;
+}
+
+export function welcomeLine(p: Persona, goal: RunGoal | null, ctx: VarietyCtx = varietyCtx()): string {
+  return phrase(p, 'welcome', { goal: goalText(p, goal) }, ctx, goal ? ['goal'] : []);
+}
+
+export function kmLine(p: Persona, n: number, goal: RunGoal | null, ctx: VarietyCtx = varietyCtx()): string {
+  if (!goal) return phrase(p, 'km', { n }, ctx);
+  const left = Math.max(0, goal.distanceKm - n);
+  if (left === 0) return phrase(p, 'km_goal', { n: goal.distanceKm }, ctx);
+  const pace = goal.targetMin / goal.distanceKm;
   const pm = Math.floor(pace);
   const ps = Math.round((pace - pm) * 60);
-  if (p.lang === 'fr') {
-    const tp = ps ? `${pm} minutes ${ps}` : `${pm} minutes`;
-    if (goal && left === 0) return `${goal.distanceKm} kilomètres ! Objectif atteint${call(p, 'k')}. ${wow(p, 'kd')}`;
-    return goal
-      ? `Kilomètre ${n}. Encore ${left}. On reste à ${tp} au kilo.`
-      : `Kilomètre ${n}${call(p, 'k' + n)} ! ${wow(p, 'k' + n)} Garde ce rythme.`;
-  }
-  const tp = ps ? `${pm}:${String(ps).padStart(2, '0')}` : `${pm} minutes`;
-  if (goal && left === 0) return `${goal.distanceKm} K! Goal smashed${call(p, 'k')}. ${wow(p, 'kd')}`;
-  return goal ? `Kilometre ${n}. ${left} to go. Holding ${tp} per K.` : `Kilometre ${n}${call(p, 'k' + n)}! ${wow(p, 'k' + n)} Keep it rolling.`;
+  const tp = p.lang === 'fr' ? (ps ? `${pm} minutes ${ps}` : `${pm} minutes`) : ps ? `${pm}:${String(ps).padStart(2, '0')}` : `${pm} minutes`;
+  return phrase(p, 'km', { n, left: Math.round(left * 10) / 10, pace: tp }, ctx);
 }
 
 // ---------------------------------------------------------------- gym
@@ -270,90 +333,75 @@ const RUN_CUES: [string, string][] = [
   ['Relâche les mains et les épaules, laisse la musique te porter.', 'Loose hands, loose shoulders, let the music carry you.'],
 ];
 
-export function setStartLine(p: Persona, plan: ExercisePlan[], ex: number, set: number): string {
+export function setStartLine(p: Persona, plan: ExercisePlan[], ex: number, set: number, ctx: VarietyCtx = varietyCtx()): string {
   const e = plan[ex];
   const n = set + 1;
   const w = workLabel(e, p.lang);
   const runIdx = plan.filter((x, i) => x.kind === 'run' && i < ex).length;
   const cue = e.kind === 'run' ? RUN_CUES[runIdx % RUN_CUES.length][p.lang === 'fr' ? 0 : 1] : cueFor(e.name, p.lang);
   const last = n === e.sets && e.sets > 1;
-  const seed = `ss${ex}.${set}`;
   const tag = stationTag(plan, ex, p.lang);
-  if (p.lang === 'fr') {
-    const head = e.kind === 'run' && tag ? tag.trim().replace(/\.$/, '') : tag + (e.sets > 1 ? `${e.name}, série ${n} sur ${e.sets}` : e.name);
-    const lastBit = last ? ` Dernière série${call(p, seed)}, tu vides le réservoir.` : '';
-    return n === 1 ? `${head}. ${w ? w + '. ' : ''}${cue}${lastBit}` : `${head}${w ? ', ' + w : ''}.${lastBit || ' ' + pick(['Même qualité que la précédente.', 'Une rep après l’autre.', 'Respire en haut, souffle en poussant.'], seed)}`;
-  }
-  const head = e.kind === 'run' && tag ? tag.trim().replace(/\.$/, '') : tag + (e.sets > 1 ? `${e.name}, set ${n} of ${e.sets}` : e.name);
-  const lastBit = last ? ` Last set${call(p, seed)}, empty the tank.` : '';
-  return n === 1 ? `${head}. ${w ? w + '. ' : ''}${cue}${lastBit}` : `${head}${w ? ', ' + w : ''}.${lastBit || ' ' + pick(['Same quality as the last one.', 'One rep at a time.', 'Breathe at the top, exhale on the push.'], seed)}`;
+  const lastBit = last ? ' ' + phrase(p, 'last_set', { ex: e.name }, ctx) : '';
+  const fr = p.lang === 'fr';
+  const head = e.kind === 'run' && tag ? tag.trim().replace(/\.$/, '') : tag + (e.sets > 1 ? `${e.name}, ${fr ? 'série' : 'set'} ${n} ${fr ? 'sur' : 'of'} ${e.sets}` : e.name);
+  return n === 1 ? `${head}. ${w ? w + '. ' : ''}${cue}${lastBit}` : `${head}${w ? ', ' + w : ''}.${lastBit || ' ' + phrase(p, 'set_tail', { ex: e.name }, ctx)}`;
 }
 
 /** Said at the start of a rest between two sets of the same exercise (ex/set = the upcoming one). */
-export function restStartLine(p: Persona, plan: ExercisePlan[], ex: number, set: number): string {
+export function restStartLine(p: Persona, plan: ExercisePlan[], ex: number, set: number, ctx: VarietyCtx = varietyCtx()): string {
   const e = plan[ex];
   const r = secLabel(e.restAfterSetSec, p.lang);
-  const seed = `rs${ex}.${set}`;
-  if (p.lang === 'fr') {
-    return pick(
-      [`${wow(p, seed)} Repos ${r}. Prochaine : série ${set + 1} sur ${e.sets} de ${e.name}. Bois une gorgée, respire par le nez.`, `Série validée. ${r} de repos${call(p, seed)}, et on attaque la ${set + 1} sur ${e.sets}.`],
-      seed,
-    );
-  }
-  return pick(
-    [`${wow(p, seed)} Rest ${r}. Next: ${e.name}, set ${set + 1} of ${e.sets}. Sip some water, breathe through the nose.`, `Set locked in. ${r} rest${call(p, seed)}, then set ${set + 1} of ${e.sets}.`],
-    seed,
-  );
+  const end = phrase(p, 'set_end', { ex: e.name }, ctx);
+  const tip = phrase(p, 'rest_tip', { ex: e.name }, ctx);
+  const info =
+    p.lang === 'fr'
+      ? rnd([`Repos ${r}. Prochaine : série ${set + 1} sur ${e.sets} de ${e.name}.`, `${r} de repos, puis la série ${set + 1} sur ${e.sets}.`, `Repos ${r}, ensuite série ${set + 1} sur ${e.sets}.`], ctx.rng)
+      : rnd([`Rest ${r}. Next: ${e.name}, set ${set + 1} of ${e.sets}.`, `${r} rest, then set ${set + 1} of ${e.sets}.`, `Rest ${r}, then set ${set + 1} of ${e.sets}.`], ctx.rng);
+  return `${end} ${info} ${tip}`;
 }
 
 /** Said when an exercise is finished (nextEx = the next exercise). */
-export function exerciseDoneLine(p: Persona, plan: ExercisePlan[], doneEx: number): string {
+export function exerciseDoneLine(p: Persona, plan: ExercisePlan[], doneEx: number, ctx: VarietyCtx = varietyCtx()): string {
   const d = plan[doneEx];
   const nx = plan[doneEx + 1];
   if (!nx) return '';
   const r = secLabel(d.restAfterExerciseSec, p.lang);
   const w = workLabel(nx, p.lang);
-  const seed = `ed${doneEx}`;
+  const cheer = phrase(p, 'ex_done', { ex: d.name }, ctx);
   if (p.lang === 'fr') {
-    return `${d.name}, terminé ! ${wow(p, seed)} ${r} de pause. Ensuite : ${nx.name}${nx.sets > 1 ? `, ${nx.sets} séries${w ? ` de ${w}` : ''}` : w ? `, ${w}` : ''}. Prépare ton poste.`;
+    return `${d.name}, terminé ! ${cheer} ${r} de pause. Ensuite : ${nx.name}${nx.sets > 1 ? `, ${nx.sets} séries${w ? ` de ${w}` : ''}` : w ? `, ${w}` : ''}. Prépare ton poste.`;
   }
-  return `${d.name}, done! ${wow(p, seed)} ${r} break. Up next: ${nx.name}${nx.sets > 1 ? `, ${nx.sets} sets${w ? ` of ${w}` : ''}` : w ? `, ${w}` : ''}. Set up your station.`;
+  return `${d.name}, done! ${cheer} ${r} break. Up next: ${nx.name}${nx.sets > 1 ? `, ${nx.sets} sets${w ? ` of ${w}` : ''}` : w ? `, ${w}` : ''}. Set up your station.`;
 }
 
-export function rest10Line(p: Persona, plan: ExercisePlan[], ex: number, set: number): string {
+export function rest10Line(p: Persona, plan: ExercisePlan[], ex: number, set: number, ctx: VarietyCtx = varietyCtx()): string {
   const e = plan[ex];
-  const cardio = /run|course|ski|row|sled|burpee|carry|wall/i.test(e.name);
-  if (p.lang === 'fr') return `Dix secondes. ${e.name}${e.sets > 1 ? `, série ${set + 1}` : ''}. ${cardio ? 'Tu te places, ça part.' : 'Mains en place, gainage.'}`;
-  return `Ten seconds. ${e.name}${e.sets > 1 ? `, set ${set + 1}` : ''}. Get in position.`;
+  const go = phrase(p, 'ten_s', { ex: e.name }, ctx);
+  if (p.lang === 'fr') return `Dix secondes. ${e.name}${e.sets > 1 ? `, série ${set + 1}` : ''}. ${go}`;
+  return `Ten seconds. ${e.name}${e.sets > 1 ? `, set ${set + 1}` : ''}. ${go}`;
 }
 
-export function restNudgeLine(p: Persona, plan: ExercisePlan[], ex: number, k: number): string {
+export function restNudgeLine(p: Persona, plan: ExercisePlan[], ex: number, k: number, ctx: VarietyCtx = varietyCtx()): string {
   const e = plan[ex];
-  const cue = cueFor(e.name, p.lang);
-  const seed = `rn${ex}.${k}`;
-  if (p.lang === 'fr') {
-    return [
-      `Visualise la prochaine série : ${lower(cue)}`,
-      `Secoue les bras, garde le cœur chaud${call(p, seed)}. ${e.name} arrive.`,
-      `${wow(p, seed)} Tu te lèves, tu respires fort deux fois, on y retourne.`,
-    ][(k - 1) % 3];
-  }
-  return [`Picture the next set: ${lower(cue)}`, `Shake out your arms, keep the heart warm${call(p, seed)}. ${e.name} is coming.`, `${wow(p, seed)} Stand up, two big breaths, we go again.`][(k - 1) % 3];
+  // the first nudge of a rest replays the technique cue, the others come from the bank
+  if (k === 1) return p.lang === 'fr' ? `Visualise la prochaine série : ${lower(cueFor(e.name, p.lang))}` : `Picture the next set: ${lower(cueFor(e.name, p.lang))}`;
+  return phrase(p, 'nudge', { ex: e.name }, ctx);
 }
 
-export function sessionDoneLine(p: Persona, plan: ExercisePlan[]): string {
+export function sessionDoneLine(p: Persona, plan: ExercisePlan[], ctx: VarietyCtx = varietyCtx()): string {
   const sets = plan.reduce((n, e) => n + e.sets, 0);
   const vol = plan.reduce((n, e) => n + (e.loadKg && typeof e.reps === 'number' ? e.loadKg * e.reps * e.sets : 0), 0);
+  const end = phrase(p, 'session_done', {}, ctx);
+  const c = rnd(p.call, ctx.rng);
+  const who = c ? `, ${c}` : '';
   if (p.lang === 'fr') {
-    return `Séance terminée${call(p, 'sd')} ! ${plan.length} exercices, ${sets} séries${vol ? `, ${Math.round(vol / 100) / 10} tonnes soulevées` : ''}. ${wow(p, 'sd')} Étire-toi, bois, mange.`;
+    return `Séance terminée${who} ! ${plan.length} exercices, ${sets} séries${vol ? `, ${Math.round(vol / 100) / 10} tonnes soulevées` : ''}. ${end}`;
   }
-  return `Session complete${call(p, 'sd')}! ${plan.length} exercises, ${sets} sets${vol ? `, ${Math.round(vol / 100) / 10} tonnes lifted` : ''}. ${wow(p, 'sd')} Stretch, hydrate, refuel.`;
+  return `Session complete${who}! ${plan.length} exercises, ${sets} sets${vol ? `, ${Math.round(vol / 100) / 10} tonnes lifted` : ''}. ${end}`;
 }
 
-export function gymCountdownLine(p: Persona, plan: ExercisePlan[]): string {
-  const e = plan[0];
-  if (p.lang === 'fr') return `Dix secondes. On ouvre avec ${e.name}. Je gère la musique, toi tu gères la barre.`;
-  return `Ten seconds. We open with ${e.name}. I run the music, you run the bar.`;
+export function gymCountdownLine(p: Persona, plan: ExercisePlan[], ctx: VarietyCtx = varietyCtx()): string {
+  return phrase(p, 'countdown', { ex: plan[0]?.name }, ctx);
 }
 
 /** Short DJ tag after a set starts: names the track that plays for this set. */
@@ -368,46 +416,92 @@ export function djGymLine(p: Persona, t: Track): string {
 // ---------------------------------------------------------------- whole scripts
 const uniqTracks = (tracks: Track[]) => [...new Map(tracks.map((t) => [t.id, t])).values()];
 
-/**
- * Run script, most urgent first: welcome, pace-change lines, km milestones. Nothing about the tracks
- * (`tracks` is kept in the signature for callers).
- */
-export function runScript(coachId: string, _tracks: Track[], goal: RunGoal | null, targetCadence: number | null, lang?: Lang): ScriptLine[] {
-  const p = personaFor(coachId, lang);
-  const out: ScriptLine[] = [{ key: 'welcome', text: welcomeLine(p, goal), role: 'coach' }];
-  const v = runCoachVariants(p, targetCadence);
-  for (const [id, texts] of Object.entries(v)) texts.forEach((text, i) => out.push({ key: `${id}~${i}`, text, role: 'coach' }));
-  const kms = goal ? Math.ceil(goal.distanceKm) : 5;
-  for (let n = 1; n <= kms; n++) out.push({ key: `km_${n}`, text: kmLine(p, n, goal), role: 'coach' });
+export interface ScriptOptions {
+  /** random source (default Math.random; seed it in tests) */
+  rng?: Rng;
+  /** rendered variants per run situation (default RUN_VARIANTS_PER_SESSION) */
+  perSituation?: number;
+}
+
+/** `<id>~<n>` lines, interleaved so every situation gets its first variant before any gets a second. */
+function interleave(groups: [string, string[]][]): ScriptLine[] {
+  const out: ScriptLine[] = [];
+  const max = Math.max(0, ...groups.map(([, t]) => t.length));
+  for (let i = 0; i < max; i++) for (const [id, texts] of groups) if (texts[i]) out.push({ key: `${id}~${i}`, text: texts[i], role: 'coach' });
   return out;
 }
 
-/** Gym script for the resolved plan: every set start, rest and transition named. */
-export function gymScript(coachId: string, plan: ExercisePlan[], tracks: Track[], lang?: Lang): ScriptLine[] {
+/**
+ * Run script, most urgent first: welcome, a random subset of the pace-change variants (interleaved),
+ * km milestones (each a different phrasing). Nothing about the tracks (`tracks` kept for callers).
+ */
+export function runScript(coachId: string, _tracks: Track[], goal: RunGoal | null, targetCadence: number | null, lang?: Lang, opts: ScriptOptions = {}): ScriptLine[] {
   const p = personaFor(coachId, lang);
-  const out: ScriptLine[] = [{ key: 'gym_countdown:0:0', text: gymCountdownLine(p, plan), role: 'coach' }];
+  const ctx = varietyCtx(opts.rng);
+  const count = opts.perSituation ?? RUN_VARIANTS_PER_SESSION;
+  const out: ScriptLine[] = [{ key: 'welcome', text: welcomeLine(p, goal, ctx), role: 'coach' }];
+  const v = runCoachVariants(p, targetCadence, { rng: ctx.rng, count });
+  const groups: [string, string[]][] = Object.entries(v);
+  if (targetCadence != null) groups.unshift([`run_target_cadence_${targetCadence}`, targetVariants(p, targetCadence, { rng: ctx.rng, count })]);
+  out.push(...interleave(groups));
+  const kms = goal ? Math.ceil(goal.distanceKm) : 5;
+  for (let n = 1; n <= kms; n++) out.push({ key: `km_${n}`, text: kmLine(p, n, goal, ctx), role: 'coach' });
+  return out;
+}
+
+/**
+ * Lines that depend on the run-goal target, rendered once it is known (calibration): the target
+ * announcement and the drift warnings that can name the cadence.
+ */
+export function runTargetScript(coachId: string, targetCadence: number, lang?: Lang, opts: ScriptOptions = {}): ScriptLine[] {
+  const p = personaFor(coachId, lang);
+  const rng = opts.rng ?? Math.random;
+  const count = opts.perSituation ?? RUN_VARIANTS_PER_SESSION;
+  const v = runCoachVariants(p, targetCadence, { rng, count });
+  return interleave([
+    [`run_target_cadence_${targetCadence}`, targetVariants(p, targetCadence, { rng, count })],
+    ['rhythm_warning_slow', v.rhythm_warning_slow],
+    ['rhythm_warning_fast', v.rhythm_warning_fast],
+  ]);
+}
+
+/** Gym script for the resolved plan: every set start, rest and transition named, phrasing varied. */
+export function gymScript(coachId: string, plan: ExercisePlan[], tracks: Track[], lang?: Lang, opts: ScriptOptions = {}): ScriptLine[] {
+  const p = personaFor(coachId, lang);
+  const ctx = varietyCtx(opts.rng);
+  const out: ScriptLine[] = [{ key: 'gym_countdown:0:0', text: gymCountdownLine(p, plan, ctx), role: 'coach' }];
   plan.forEach((e, ex) => {
     for (let s = 0; s < e.sets; s++) {
-      out.push({ key: `gym_set_start:${ex}:${s}`, text: setStartLine(p, plan, ex, s), role: 'coach' });
+      out.push({ key: `gym_set_start:${ex}:${s}`, text: setStartLine(p, plan, ex, s, ctx), role: 'coach' });
       if (s + 1 < e.sets) {
-        out.push({ key: `gym_rest_start:${ex}:${s + 1}`, text: restStartLine(p, plan, ex, s + 1), role: 'coach' });
-        out.push({ key: `gym_rest_10s:${ex}:${s + 1}`, text: rest10Line(p, plan, ex, s + 1), role: 'coach' });
+        out.push({ key: `gym_rest_start:${ex}:${s + 1}`, text: restStartLine(p, plan, ex, s + 1, ctx), role: 'coach' });
+        out.push({ key: `gym_rest_10s:${ex}:${s + 1}`, text: rest10Line(p, plan, ex, s + 1, ctx), role: 'coach' });
       }
     }
     // no rest after this exercise (Hyrox chains run → station): the next set start says it all
     if (ex + 1 < plan.length && e.restAfterExerciseSec > 0) {
-      out.push({ key: `gym_exercise_done:${ex + 1}`, text: exerciseDoneLine(p, plan, ex), role: 'coach' });
-      out.push({ key: `gym_rest_10s:${ex + 1}:0`, text: rest10Line(p, plan, ex + 1, 0), role: 'coach' });
+      out.push({ key: `gym_exercise_done:${ex + 1}`, text: exerciseDoneLine(p, plan, ex, ctx), role: 'coach' });
+      out.push({ key: `gym_rest_10s:${ex + 1}:0`, text: rest10Line(p, plan, ex + 1, 0, ctx), role: 'coach' });
     }
     const rests = (e.sets > 1 && e.restAfterSetSec > 0) || (ex > 0 && plan[ex - 1].restAfterExerciseSec > 0);
-    if (rests) for (let k = 1; k <= 3; k++) out.push({ key: `gym_rest_nudge_${k}:${ex}`, text: restNudgeLine(p, plan, ex, k), role: 'coach' });
+    if (rests) for (let k = 1; k <= 3; k++) out.push({ key: `gym_rest_nudge_${k}:${ex}`, text: restNudgeLine(p, plan, ex, k, ctx), role: 'coach' });
   });
-  out.push({ key: 'gym_session_done', text: sessionDoneLine(p, plan), role: 'coach' });
+  out.push({ key: 'gym_session_done', text: sessionDoneLine(p, plan, ctx), role: 'coach' });
+  // lines without a per-set key (set end with no rest after it, pause, resume): a few random variants
+  // each, picked at random by the player (src/gym/audio.ts) without repeating the last ones
+  const few = (sit: Situation) => sample(phraseVariants(p, sit, {}, ctx.rng), GYM_VARIANTS_PER_SESSION, ctx.rng);
+  const generic = interleave([
+    ['gym_set_end', few('set_end')],
+    ['gym_pause', few('pause')],
+    ['gym_resume', few('resume')],
+  ]);
   const dj = uniqTracks(tracks)
     .slice(0, 30)
     .map((t): ScriptLine => ({ key: `djg@${t.id}`, text: djGymLine(p, t), role: 'artist' }));
   // what is needed earliest first: countdown, first set, the DJ tags, then the rest in session order
   const [head, rest] = [out.slice(0, 2), out.slice(2)];
-  return [...head, ...dj, ...rest].filter((l) => l.text);
+  return [...head, ...dj, ...rest, ...generic].filter((l) => l.text);
 }
 
+/** Rendered variants per session for the gym lines that have no per-set key (set end, pause, resume). */
+export const GYM_VARIANTS_PER_SESSION = 4;

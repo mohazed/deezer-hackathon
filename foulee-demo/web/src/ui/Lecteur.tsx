@@ -53,7 +53,6 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
   const own = useRunStats(live && !stats, s.pace);
   const run = stats ?? own;
   const [starting, setStarting] = useState(false);
-  const [sprintFrom, setSprintFrom] = useState<number | null>(null);
   const [liked, setLiked] = useState<Record<number, boolean>>({});
   const [taste, setTaste] = useState(loadTaste);
   const [drawer, setDrawer] = useState(false);
@@ -72,14 +71,6 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
     if (src === 'slider') disableSensor();
   };
 
-  // The engine enters sprint mode at the tap; the sprint track starts on "go".
-  // Show "Décompte…" until the track changes (or 8 s pass, as a safety net).
-  useEffect(() => {
-    if (sprintFrom === null) return;
-    const id = setTimeout(() => setSprintFrom(null), 8000);
-    return () => clearTimeout(id);
-  }, [sprintFrom]);
-  const sprintAsked = sprintFrom !== null && s.mode === 'sprint' && s.current?.id === sprintFrom;
 
   const bpm = s.trackBpm !== null ? Math.round(s.trackBpm) : null;
   const ratio = s.matchRatio;
@@ -103,7 +94,7 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
   };
 
   const sprinting = s.mode === 'sprint';
-  const sprintLabel = cd || sprintAsked ? 'Décompte…' : sprinting ? 'Sprint !' : 'Sprint';
+  const sprintLabel = sprinting ? 'Sprint en cours : arrêter' : 'Lancer un sprint';
   const close = onFinish ?? (() => engine?.stop());
 
   // Status pill on the cover.
@@ -184,8 +175,8 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
             </div>
           </div>
           {shown && s.current && bpm !== null && (
-            <span className="pl-bpm tnum" key={s.current.id} title={`Tempo du morceau : ${bpm} BPM`}>
-              <b>{bpm}</b> BPM
+            <span className="pl-bpm tnum" title={`Tempo du morceau : ${bpm} BPM`}>
+              <CountUp value={bpm} /> BPM
             </span>
           )}
           <button
@@ -234,50 +225,49 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
             <IconNext />
           </button>
         </nav>
-        {/* Récup / Sprint: a row of their own right above the cadence pill (in free and programmed runs) */}
-        <div className="pl-modes" role="group" aria-label="Récupération et sprint">
+        {/* one row: Récup on the left, the cadence pill (opens the target slider) in the middle, Sprint on the right */}
+        <div className="pl-dock">
           <button
             className="pl-mode recup"
             role="switch"
             aria-checked={s.mode === 'recup'}
+            aria-label={s.mode === 'recup' ? 'Récupération en cours : arrêter' : 'Lancer une récupération'}
             disabled={!live}
             onClick={() => engine?.setRecup(s.mode !== 'recup')}
           >
             <i aria-hidden="true" />
-            {s.mode === 'recup' ? 'Récup en cours' : 'Récup'}
+            Récup
           </button>
+          <PaceSheet
+            warn={warning}
+            ready={ready}
+            target={target}
+            start={targetCadence ?? null}
+            pace={s.pace}
+            onSet={(v) => engine?.setTargetCadence(v)}
+          >
+            <CadenceMark size={26} />
+            <span className="pl-cad-v">
+              <span>
+                <b>{s.pace}</b> pas/min
+              </span>
+              <small>{musicCadence !== null ? `musique ${musicCadence}` : 'ta foulée'}</small>
+            </span>
+          </PaceSheet>
           <button
             className="pl-mode sprint"
-            aria-pressed={sprinting || sprintAsked || !!cd}
-            disabled={!live || sprinting || !!cd}
-            onClick={() => {
-              setSprintFrom(s.current?.id ?? null);
-              engine?.sprint();
-            }}
+            role="switch"
+            aria-checked={sprinting}
+            aria-label={sprintLabel}
+            disabled={!live}
+            onClick={() => (sprinting ? engine?.stopSprint?.() : engine?.sprint())}
           >
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
               <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="currentColor" />
             </svg>
-            {sprintLabel}
+            {sprinting ? 'Stop' : 'Sprint'}
           </button>
         </div>
-
-        <PaceSheet
-          warn={warning}
-          ready={ready}
-          target={target}
-          start={targetCadence ?? null}
-          pace={s.pace}
-          onSet={(v) => engine?.setTargetCadence(v)}
-        >
-          <CadenceMark size={30} />
-          <span className="pl-cad-v">
-            <span>
-              <b>{s.pace}</b> pas/min
-            </span>
-            <small>{musicCadence !== null ? `musique ${musicCadence}` : 'ta foulée'}</small>
-          </span>
-        </PaceSheet>
         {live && s.next && (
           <div className="pl-next">
             <span>À suivre</span>
@@ -368,4 +358,21 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
       </aside>
     </div>
   );
+}
+
+/** Counts point by point from the previous value to the new one (BPM between two tracks). */
+function CountUp({ value }: { value: number }) {
+  const [shownV, setShownV] = useState(value);
+  useEffect(() => {
+    if (shownV === value) return;
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const diff = Math.abs(value - shownV);
+    const jump = reduce || diff > 80;
+    // about 1 s for the whole climb, never slower than 90 ms a point
+    const stepMs = jump ? 0 : Math.min(90, Math.max(18, 1000 / diff));
+    const id = window.setTimeout(() => setShownV((v) => (jump ? value : v + Math.sign(value - v))), stepMs);
+    return () => window.clearTimeout(id);
+  }, [value, shownV]);
+  const dir = shownV < value ? ' up' : shownV > value ? ' down' : '';
+  return <b className={`pl-bpm-n${dir}`}>{shownV}</b>;
 }

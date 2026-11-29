@@ -263,6 +263,20 @@ describe('FouleeEngine: same-pace DJ blend', () => {
     e.dispose();
   });
 
+  it('sprint is a toggle: faster music across several tracks until stopSprint', async () => {
+    const tracks = [86, 86.3, 85.8, 96, 98, 99, 97, 95.5, 86.1].map(track);
+    const { e, step } = await started(tracks, 2);
+    e.setPace(172);
+    step(5);
+    e.sprint();
+    step(100); // well past one 30 s preview
+    expect(e.getState().mode).toBe('sprint');
+    expect(e.getState().trackBpm ?? 0).toBeGreaterThan(93);
+    e.stopSprint();
+    expect(e.getState().mode).toBe('run');
+    e.dispose();
+  });
+
   it('different seeds open and continue in a different order', async () => {
     const orders = new Set<string>();
     for (const seed of [1, 2, 3, 4, 5, 6]) {
@@ -279,5 +293,31 @@ describe('FouleeEngine: same-pace DJ blend', () => {
       e.dispose();
     }
     expect(orders.size).toBeGreaterThan(2);
+  });
+});
+
+describe('FouleeEngine: coach line variants', () => {
+  const buf = (d: number) => ({ duration: d, sampleRate: 44100, numberOfChannels: 1, length: d * 44100 }) as AudioBuffer;
+  it('picks script variants at random, never one of the last few, and peek matches the next play', () => {
+    const e = new FouleeEngine([track(86)], 'catalog', 1, new Map(), 'fallback', { voiceUrl: null, rng: seededRandom(3) });
+    // renders arrive out of order: gaps in the indices are fine
+    e.addLines([0, 1, 2, 4, 5, 6, 7, 9].map((i) => ({ key: `recup_start~${i}`, text: `r${i}`, role: 'coach' as const, buffer: buf(1 + i / 10) })));
+    const seen: string[] = [];
+    for (let k = 0; k < 200; k++) {
+      const peek = (e as Peek).lineFor('recup_start').line.text;
+      const got = (e as Peek).lineFor('recup_start', undefined, true).line.text;
+      expect(got).toBe(peek);
+      expect(seen.slice(-4)).not.toContain(got);
+      seen.push(got);
+    }
+    expect(new Set(seen).size).toBe(8);
+  });
+
+  it('falls back to the coach voice.json clips, `<id>~<n>` included', () => {
+    const v = (id: string) => ({ line: { id, role: 'coach' as const, text: id, file: '', duration: 1 }, buffer: buf(1) });
+    const voices = new Map([['sprint_end', v('sprint_end')], ['sprint_end~1', v('sprint_end~1')], ['sprint_end~2', v('sprint_end~2')]]);
+    const e = new FouleeEngine([track(86)], 'catalog', 1, voices, 'voice', { voiceUrl: null, rng: seededRandom(4) });
+    const got = new Set(Array.from({ length: 30 }, () => (e as Peek).lineFor('sprint_end', undefined, true).line.text));
+    expect(got).toEqual(new Set(['sprint_end', 'sprint_end~1', 'sprint_end~2']));
   });
 });

@@ -19,7 +19,7 @@ import type { Session } from './Entry';
 import { advanceRunProgress, INITIAL_RUN_PROGRESS, phaseProgress, RUN_PHASE_LABELS, runPhases } from '../../session/runProgram';
 import { CALIBRATION_SEC, CUSTOM_COACH, addOnce, coachEmoji, fmtMinPerKm, targetPaceMinPerKm } from './logic';
 import { pushSample, type RunSample } from '../../stats';
-import { personaFor, renderScript, runCoachVariants, runScript, type ScriptLine } from '../../script';
+import { renderScript, runScript, runTargetScript, type ScriptLine } from '../../script';
 
 export interface SummaryData {
   mode: 'run' | 'gym';
@@ -210,8 +210,8 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
     // the target is for the coach only: the music keeps following the runner's measured pace
     setTargetCadence(engine, cadence);
     setTarget({ cadence, strideM });
-    // the coach now knows the target: re-render the warnings with the number in them
-    speak.current(runCoachVariants(personaFor(coachId), cadence).rhythm_warning.map((text, i) => ({ key: `rhythm_warning~${i}`, text, role: 'coach' as const })));
+    // the coach now knows the target: render its announcement + drift warnings with the number in them
+    speak.current(runTargetScript(coachId, cadence));
     runAdaptive('run', cadence);
   };
   const lastTap = useRef(0);

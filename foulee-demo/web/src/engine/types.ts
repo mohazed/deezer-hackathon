@@ -93,6 +93,8 @@ export interface Engine {
   previousTrack?(): void;
   signalRunPhase(effort: boolean): void;
   sprint(): void;
+  /** Stop a running sprint (the sprint is a toggle: it lasts until this is called). */
+  stopSprint?(): void;
   artistCheer(): void;
   friendCheer(): void;
   getState(): EngineState;

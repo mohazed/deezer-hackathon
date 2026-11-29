@@ -18,7 +18,7 @@ export type RunLineKind =
 export type LineRole = 'coach' | 'countdown' | 'artist' | 'friend';
 
 const PHASE = /^(recup_start|recup_end|sprint_end|run_target_cadence(_\d+)?)([~@].*)?$/;
-const DRIFT = /^(rhythm_warning|slowing_beat|speeding_beat|pace_up|pace_down)([~@].*)?$/;
+const DRIFT = /^(rhythm_warning(_fast|_slow)?|slowing_beat|speeding_beat|pace_up|pace_down)([~@].*)?$/;
 
 export function classifyRunLine(id: string, role?: LineRole): RunLineKind {
   if (role === 'artist' || role === 'friend') return 'muted';

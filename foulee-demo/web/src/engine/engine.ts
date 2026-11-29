@@ -16,6 +16,7 @@ import {
 import { resetRhythm, stepRhythm, type RhythmPhase } from './rhythm';
 import { normalizeTarget, targetLineId } from './target';
 import { RunVoicePolicy } from '../coach/policy';
+import { LinePicker } from '../script/variety';
 import { matchRatio, pickOpener, pickTrack, playedTester, stepsOf, tempoError, trackCadence, trackKey, trackMatches } from './selection';
 import {
   barDuration,
@@ -83,8 +84,11 @@ export const TUNING = {
   GO_DUCK: 0.6,
   /** the GO overlay stays at least this long (s) */
   GO_HOLD: 0.7,
-  /** sprint lasts this many beats of the sprint track */
-  SPRINT_BEATS: 16,
+  /** sprint: the music's cadence goes up by at least this factor / this many spm (whichever is more) */
+  SPRINT_BOOST: 1.1,
+  SPRINT_MIN_RISE: 15,
+  /** sprint: never ask for more than this cadence */
+  SPRINT_MAX_PACE: 200,
   /** demo runner (slider source): the pace eases down to this in a récup */
   RECUP_PACE: 140,
   PACE_EASE_SEC: 3,
@@ -263,6 +267,10 @@ export class FouleeEngine implements Engine {
   private followPaceUntil = 0;
   private ease: { from: number; to: number; start: number; dur: number } | null = null;
   private savedPace: number | null = null;
+  /** sprint (toggle): minimum cadence of the music until the runner stops the sprint (null = no sprint) */
+  private sprintPace: number | null = null;
+  /** pace before the sprint, restored when it stops (demo runner) */
+  private preSprintPace: number | null = null;
   private duckEnd = 0;
   private startedAt = 0;
 
@@ -287,7 +295,8 @@ export class FouleeEngine implements Engine {
   private bounds = new WeakMap<AudioBuffer, { start: number; end: number }>();
   /** Session-script lines (coach + DJ, see src/script): `dj@<id>`, `<line>@<id>`, `<line>~<n>`, `km_<n>`… */
   private extra = new Map<string, DecodedVoice>();
-  private variantIdx = new Map<string, number>();
+  /** random variant choice per line id, never one of the last few (src/script/variety.ts) */
+  private picker: LinePicker;
   private djDone = new Set<number>();
   /** run talk policy: pace changes, km and start only (src/coach/policy.ts) */
   private talk = new RunVoicePolicy();
@@ -305,6 +314,7 @@ export class FouleeEngine implements Engine {
     this.voiceUrl = opts.voiceUrl === null ? null : (opts.voiceUrl || 'voice.json');
     this.voiceLang = opts.voiceLang;
     this.rng = opts.rng ?? Math.random;
+    this.picker = new LinePicker(this.rng);
     this.catalogSource = catalogSource;
     this.catalogListed = catalogListed;
     this.voices = voices;
@@ -402,6 +412,8 @@ export class FouleeEngine implements Engine {
 
     this.state = { ...this.state, playing: true, paused: false, countdown: null, positionSec: offset, rhythmWarning: false, transition: 'none' };
     if (this.state.mode === 'sprint') this.state.mode = 'run';
+    this.sprintPace = null;
+    this.preSprintPace = null;
     this.pushEvent('start', `Start — ${this.state.pace} spm`);
     this.landTrack(inst);
     this.paceDirty = false;
@@ -472,6 +484,8 @@ export class FouleeEngine implements Engine {
     this.ease = null;
     this.rhythm = resetRhythm();
     cancelAnimationFrame(this.raf);
+    this.sprintPace = null;
+    this.preSprintPace = null;
     this.state = {
       ...this.state,
       playing: false,
@@ -517,9 +531,11 @@ export class FouleeEngine implements Engine {
     this.emit();
   }
 
-  /** Nearest run_target_cadence line with real audio (no speech fallback for these). */
+  /** Script variants for this exact target if rendered, else the nearest run_target_cadence clip (no speech fallback). */
   private targetLine(spm: number): string | null {
-    return targetLineId(spm, (id) => !!this.voices.get(id)?.buffer);
+    const exact = `run_target_cadence_${spm}`;
+    if (this.scriptVariants(exact).length) return exact;
+    return targetLineId(spm, (id) => this.variants(id).length > 0);
   }
 
   /**
@@ -529,9 +545,10 @@ export class FouleeEngine implements Engine {
    */
   setRecup(on: boolean): void {
     if (on && this.state.mode !== 'recup') {
+      const beforeSprint = this.preSprintPace;
       this.cancelSprint();
       this.clearRhythm();
-      this.savedPace = this.state.pace;
+      this.savedPace = beforeSprint ?? this.state.pace;
       this.state = { ...this.state, mode: 'recup' };
       this.easePace(TUNING.RECUP_PACE); // demo runner slows down (a real sensor overrides it)
       this.paceDirty = false;
@@ -627,7 +644,13 @@ export class FouleeEngine implements Engine {
     const { plan } = pick;
     const clips = sets[Number(pick.key)].clips;
 
-    const lt = this.pick(this.state.pace, 'sprint', this.lastInst()?.lt.track.id ?? null);
+    // the music goes up straight away and stays up until stopSprint()
+    const from = this.state.pace;
+    this.preSprintPace = from;
+    this.sprintPace = Math.min(TUNING.SPRINT_MAX_PACE, Math.round(Math.max(from * TUNING.SPRINT_BOOST, from + TUNING.SPRINT_MIN_RISE)));
+    this.easePace(this.sprintPace); // demo runner speeds up (a real sensor overrides it)
+    this.paceFollowRef = this.sprintPace;
+    const lt = this.pick(this.sprintPace, 'sprint', this.lastInst()?.lt.track.id ?? null);
     this.planTransition(lt, 'sprint', plan.go);
 
     const times = [...plan.counts, plan.go];
@@ -655,21 +678,26 @@ export class FouleeEngine implements Engine {
     this.pushEvent('sprint', `Sprint! countdown ${how}${plan.stride > 1 ? `, every ${plan.stride} beats` : ''}`);
     this.emit();
 
-    const end = plan.go + TUNING.SPRINT_BEATS * beatPeriod(lt.track);
-    this.actions.push({
-      at: end,
-      audio: false,
-      tag: 'sprint',
-      fn: () => {
-        if (this.state.mode !== 'sprint') return;
-        this.state = { ...this.state, mode: 'run' };
-        this.pushEvent('sprint', 'Sprint over');
-        const D = this.nextDownbeatTime();
-        if (D !== null) this.playVoice('sprint_end', D, undefined, { trackId: this.lastInst()?.lt.track.id });
-        this.clearRhythm();
-        this.emit();
-      },
-    });
+    this.state.next = this.predictNext()?.track ?? null;
+  }
+
+  /** Stop the sprint (toggle off): the music follows the runner's pace back down. */
+  stopSprint(): void {
+    if (this.state.mode !== 'sprint') return;
+    const back = this.preSprintPace ?? TUNING.DEFAULT_PACE;
+    this.cancelSprint();
+    this.easePace(back); // demo runner slows back down (a real sensor overrides it)
+    this.paceDirty = false;
+    this.paceFollowRef = this.state.pace;
+    this.followPaceUntil = wall() + TUNING.PACE_EASE_SEC + TUNING.PACE_FOLLOW_AFTER_RECUP;
+    this.clearRhythm();
+    this.pushEvent('sprint', `Sprint over — back to ${back} spm`);
+    if (this.state.playing) {
+      const D = this.nextDownbeatTime();
+      if (D !== null) this.playVoice('sprint_end', D, undefined, { trackId: this.lastInst()?.lt.track.id });
+    }
+    this.state.next = this.predictNext()?.track ?? null;
+    this.emit();
   }
 
   private setCountdown(c: EngineState['countdown']) {
@@ -887,11 +915,17 @@ export class FouleeEngine implements Engine {
   }
 
   // ------------------------------------------------------------ selection
+  /** The cadence the music must match: the runner's pace, never below the sprint floor during a sprint. */
+  private musicPace(pace: number, mode: Mode): number {
+    return mode === 'sprint' && this.sprintPace !== null ? Math.max(pace, this.sprintPace) : pace;
+  }
+
   /**
    * `targetPace` is a cadence (steps/min): always the runner's measured pace, never the coach's target.
    * Shuffled among equally good matches; never a track already played this session while another fits.
    */
   private pick(targetPace: number, mode: Mode, excludeId: number | null): LoadedTrack {
+    targetPace = this.musicPace(targetPace, mode);
     const t = pickTrack(
       this.catalog.map((l) => l.track),
       { targetPace, mode, recent: this.recent, excludeId, rand: this.rng, played: this.played, playedKeys: this.playedKeys },
@@ -949,7 +983,7 @@ export class FouleeEngine implements Engine {
     if (!this.catalog.length) return null;
     const mode = this.state.mode;
     const exclude = this.lastInst()?.lt.track.id ?? null;
-    this.queued = this.pick(this.state.pace, mode === 'sprint' ? 'run' : mode, exclude);
+    this.queued = this.pick(this.state.pace, mode, exclude);
     return this.queued;
   }
 
@@ -960,11 +994,10 @@ export class FouleeEngine implements Engine {
     this.queued = null;
     if (
       q &&
-      mode !== 'sprint' &&
       q.track.id !== excludeId &&
       !playedTester(this.catalog.map((l) => l.track), this.played, this.playedKeys)(q.track) &&
       this.catalog.some((l) => l.track.id === q.track.id) &&
-      trackMatches(pace, q.track, mode === 'recup' ? 0.06 : 0.04)
+      trackMatches(this.musicPace(pace, mode), q.track, mode === 'recup' ? 0.06 : 0.04)
     ) {
       return q;
     }
@@ -1211,39 +1244,52 @@ export class FouleeEngine implements Engine {
     return true;
   }
 
-  /** Script variants `<id>~0..9` for an id (rotated on every play). */
+  /**
+   * Variants of a line id: the session script's `<id>~<n>` (rendered ones, gaps allowed), else the coach's
+   * voice.json `<id>` plus its `<id>~<n>` clips. One is picked at random on every play, never one of the
+   * last few (see lineFor).
+   */
   private variants(id: string): DecodedVoice[] {
-    const out: DecodedVoice[] = [];
-    for (let i = 0; i < 10; i++) {
-      const v = this.extra.get(`${id}~${i}`);
-      if (!v?.buffer) break;
-      out.push(v);
+    const out = this.scriptVariants(id);
+    if (out.length) return out;
+    const base = this.voices.get(id);
+    if (base?.buffer) out.push(base);
+    for (let i = 0; i < 32; i++) {
+      const v = this.voices.get(`${id}~${i}`);
+      if (v?.buffer) out.push(v);
     }
     return out;
   }
 
   /**
-   * Line for an id: the session script first (track-specific `<id>@<trackId>`, then a rotating variant,
-   * then a replacement under the same id), then the coach's voice.json, its alias, speech/beep fallback.
+   * Line for an id: the session script first (track-specific `<id>@<trackId>`, then a random variant,
+   * then a replacement under the same id), then the coach's voice.json (random among `<id>`, `<id>~<n>`),
+   * its alias, speech/beep fallback. `advance` consumes the pick; without it, the same upcoming pick is
+   * returned (durations are measured before a line plays).
    */
   private lineFor(id: string, trackId?: number, advance = false): DecodedVoice {
     if (trackId != null) {
       const t = this.extra.get(`${id}@${trackId}`);
       if (t?.buffer) return t;
     }
-    const vs = this.variants(id);
-    if (vs.length) {
-      const n = this.variantIdx.get(id) ?? 0;
-      if (advance) this.variantIdx.set(id, n + 1);
-      return vs[n % vs.length];
-    }
     const x = this.extra.get(id);
-    if (x?.buffer) return x;
+    if (x?.buffer && !this.scriptVariants(id).length) return x;
+    const vs = this.variants(id);
+    if (vs.length) return vs[advance ? this.picker.take(id, vs.length) : this.picker.peek(id, vs.length)];
     const v = this.voices.get(id);
-    if (v?.buffer) return v;
     const alias = VOICE_ALIASES[id] ? this.voices.get(VOICE_ALIASES[id]) : undefined;
     if (alias?.buffer) return alias;
     return v ?? fallbackVoice(id);
+  }
+
+  /** Rendered session-script variants `<id>~<n>` (gaps allowed: renders arrive out of order). */
+  private scriptVariants(id: string): DecodedVoice[] {
+    const out: DecodedVoice[] = [];
+    for (let i = 0; i < 32; i++) {
+      const v = this.extra.get(`${id}~${i}`);
+      if (v?.buffer) out.push(v);
+    }
+    return out;
   }
 
   private voiceDuration(id: string): number {
@@ -1385,6 +1431,8 @@ export class FouleeEngine implements Engine {
     if (this.state.mode !== 'sprint') return;
     this.actions = this.actions.filter((a) => a.tag !== 'sprint');
     this.state = { ...this.state, mode: 'run', countdown: null };
+    this.sprintPace = null;
+    this.preSprintPace = null;
   }
 
   // ------------------------------------------------------------ pace & rhythm
@@ -1417,10 +1465,10 @@ export class FouleeEngine implements Engine {
    */
   private followPace() {
     this.paceDirty = false;
-    const pace = this.state.pace;
-    const ref = this.lastInst();
     const mode = this.state.mode;
-    if (!ref || !this.state.playing || this.pending || mode === 'sprint') return;
+    const pace = this.musicPace(this.state.pace, mode);
+    const ref = this.lastInst();
+    if (!ref || !this.state.playing || this.pending) return;
     if (trackMatches(pace, ref.lt.track, mode === 'recup' ? 0.06 : 0.04)) return;
     const lt = this.pick(pace, mode, ref.lt.track.id);
     if (tempoError(trackCadence(lt.track), pace) >= tempoError(trackCadence(ref.lt.track), pace) - 1e-9) return;
@@ -1464,7 +1512,9 @@ export class FouleeEngine implements Engine {
     this.rhythm = r.phase;
     switch (r.action) {
       case 'warn': {
-        const played = this.playVoice('rhythm_warning', this.nextBeatTime());
+        // direction-specific script lines when rendered (runner ahead of / behind the beat)
+        const dirId = this.state.pace > trackCadence(track) ? 'rhythm_warning_fast' : 'rhythm_warning_slow';
+        const played = this.playVoice(this.variants(dirId).length ? dirId : 'rhythm_warning', this.nextBeatTime());
         if (played) this.rhythm = { kind: 'warning', until: played.at + played.dur + TUNING.RHYTHM_GRACE_BARS * bar };
         this.state = { ...this.state, rhythmWarning: true };
         this.pushEvent('pace_change', 'Losing rhythm — warning', { paceChanged: false });
@@ -1622,7 +1672,8 @@ export class FouleeEngine implements Engine {
     if (this.pending && this.pending.commitAt - now <= TUNING.LOOKAHEAD) this.commit(this.pending);
 
     // pace-follow: récup, and run mode right after a récup (debounced, measured pace only)
-    const following = this.state.mode === 'recup' || (this.state.mode === 'run' && wall() < this.followPaceUntil);
+    const following =
+      this.state.mode === 'recup' || this.state.mode === 'sprint' || (this.state.mode === 'run' && wall() < this.followPaceUntil);
     if (this.paceDirty && following && !this.ease && wall() - this.lastPaceChangeAt >= TUNING.PACE_DEBOUNCE) {
       this.followPace();
     } else if (!following) {

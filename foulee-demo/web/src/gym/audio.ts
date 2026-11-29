@@ -6,6 +6,7 @@ import { pickNext, restTracks, setTracks, startOffset } from './music';
 import { primeGymAudio, releaseGymAudio } from './unlock';
 import { previousAction, rewindHistory } from '../engine/previous';
 import type { GymVoice } from './voice';
+import { LinePicker } from '../script/variety';
 
 const BASE = import.meta.env.BASE_URL ?? '/';
 const SET_GAIN = 1.0;
@@ -363,20 +364,35 @@ export class GymAudio {
     for (const l of lines) this.script.set(l.key, { text: l.text, buffer: l.buffer });
   }
 
+  /** Random choice among script variants `<id>~<n>` (never one of the last few). */
+  private picker = new LinePicker();
+
+  /** The script line for `key`, or one of its `<key>~<n>` variants. */
+  private scriptLine(key: string): { text: string; buffer: AudioBuffer } | undefined {
+    const hit = this.script.get(key);
+    if (hit) return hit;
+    const vs: { text: string; buffer: AudioBuffer }[] = [];
+    for (let i = 0; i < 32; i++) {
+      const v = this.script.get(`${key}~${i}`);
+      if (v) vs.push(v);
+    }
+    return vs.length ? this.picker.pick(key, vs) : undefined;
+  }
+
   hasScript(key: string): boolean {
-    return this.script.has(key);
+    return this.script.has(key) || [...this.script.keys()].some((k) => k.startsWith(`${key}~`));
   }
 
   /** First rendered script line among `keys`, else the coach's line `id`. */
   sayFirst(keys: string[], id: string | null): void {
-    const k = keys.find((x) => this.script.has(x));
+    const k = keys.find((x) => this.hasScript(x));
     if (k) this.say(k);
     else if (id) this.say(id);
   }
 
   /** Coach line by id; music ducks under it. Missing lines fall back to speechSynthesis. */
   say(id: string): void {
-    const sc = this.script.get(id);
+    const sc = this.scriptLine(id);
     const line = sc ? { id, text: sc.text, buffer: sc.buffer, lang: this.voice.lang } : this.voice.get(id);
     if (!line) return;
     this.speaking++;

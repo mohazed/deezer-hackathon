@@ -508,8 +508,6 @@ body { font-family: var(--n-ui); background: var(--n-bg); }
 .pl-ctrl { justify-content: center; gap: 40px; margin-top: 12px; }
 .pl-skip { width: 48px; height: 48px; margin: 0; }
 .pl-skip:disabled { opacity: .4; }
-.pl-modes { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
-.pl-modes .pl-btn { min-width: 112px; padding: 10px 16px; }
 .pl-cad { padding-right: 6px; }
 .pl-cad-v { display: grid; line-height: 1.15; min-width: 0; }
 .pl-cad-v small { font-size: 11.5px; color: rgba(255, 255, 255, .62); white-space: nowrap; }
