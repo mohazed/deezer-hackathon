@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Source of truth for the 10 Foulée coaches (CONTRACT.md Revision 3). Edit here, then run: voice/.venv/bin/python voice/build_coaches.py. run_target_cadence_<n> lines are expanded from cadenceTemplate for n = 150..195 step 5. artist_km5 and friend_cheer are shared (artist / friend voices) and are not per coach.",
+  "note": "Source of truth for Foulée coaches (CONTRACT.md Revision 3). Edit here, then run: python3 voice/build_coaches.py. run_target_cadence_<n> lines are expanded from cadenceTemplate for n = 150..195 step 5. artist_km5 and friend_cheer are shared (artist / friend voices) and are not per coach. eric/tibo use Gradium clones from voice/coaches/clones/.",
   "coaches": [
     {
       "id": "hype-us",
@@ -485,6 +485,96 @@
       },
       "gradium": {
         "temp": 0.9,
+        "padding_bonus": -0.5
+      }
+    },
+    {
+      "id": "eric",
+      "name": "Éric",
+      "tagline": "Ton tribun. Il te sermonne, mais tu tiens le rythme.",
+      "lang": "fr",
+      "prompt": "Tu es Éric, un coach de course à la voix de tribun français. Tu parles français soutenu, emphatique, avec des phrases qui martèlent. Tu rappelles l'effort, la volonté, la discipline. Tu tutoies le coureur avec une autorité solennelle, jamais vulgaire. Courtes phrases percutantes.",
+      "gradiumVoiceId": "6CmH3jlDRJN1tZwV",
+      "say": {
+        "voice": "Jacques",
+        "rate": 185
+      },
+      "lines": {
+        "welcome": "Écoutez-moi bien. La musique suit désormais vos pas.",
+        "countdown_3": "Trois !",
+        "countdown_2": "Deux !",
+        "countdown_1": "Un !",
+        "countdown_go": "Allez !",
+        "sprint_end": "Voilà l'effort. Maintenant vous respirez. C'est un ordre.",
+        "recup_start": "Récupération. Vous respirez. Vous ne cédez pas.",
+        "recup_end": "On reprend. La volonté ne se négocie pas.",
+        "steady": "Tenez ce rythme. C'est exactement cela.",
+        "rhythm_warning": "Vous perdez le rythme. Reprenez-vous, ou je ralentis la musique.",
+        "back_on_beat": "Ah. Vous êtes de nouveau sur le temps. Bien.",
+        "slowing_beat": "Je ralentis. Vous l'avez voulu.",
+        "speeding_beat": "Plus vite ? Soit. J'accélère.",
+        "gym_countdown": "Dans dix secondes. En place. Pas d'excuse.",
+        "gym_set_start": "La série commence. Donnez tout.",
+        "gym_set_end": "Série terminée. Digne.",
+        "gym_rest_start": "Repos. Buvez. Préparez la suite.",
+        "gym_rest_nudge_1": "Ce n'est pas le moment de mollir.",
+        "gym_rest_nudge_2": "La prochaine série décidera de tout.",
+        "gym_rest_nudge_3": "Debout. On ne plie pas.",
+        "gym_rest_10s": "Dix secondes. Remettez-vous en ordre de bataille.",
+        "gym_exercise_done": "Exercice achevé. Au suivant. Sans faiblesse.",
+        "gym_session_done": "Séance terminée. Vous avez tenu. C'est cela, la volonté.",
+        "gym_pause": "Pause. Prenez votre temps. Je reste.",
+        "gym_resume": "On reprend. L'effort continue.",
+        "run_target_cadence": "Votre objectif est fixé. Tenez-le. Point final.",
+        "cadenceTemplate": "Cadence cible : {n}. Vous ne descendez pas en dessous."
+      },
+      "gradium": {
+        "temp": 0.75,
+        "padding_bonus": 0.2
+      }
+    },
+    {
+      "id": "tibo",
+      "name": "Tibo",
+      "tagline": "Coach YouTube. Motivation max, zero excuse.",
+      "lang": "fr",
+      "prompt": "Tu es Tibo, un coach sportif français façon YouTube fitness. Tu parles français familier, énergique, tu dis « mon gars » (jamais « les gars »), « on est parti », « allez ». Tu motives à fond, tu chambre un peu, tu pousses sans être méchant. Phrases courtes, punchy.",
+      "gradiumVoiceId": "114WUXOBbqgs1OjL",
+      "say": {
+        "voice": "Thomas",
+        "rate": 210
+      },
+      "lines": {
+        "welcome": "Salut mon gars ! Je cale le son sur tes pas, on est parti !",
+        "countdown_3": "Trois !",
+        "countdown_2": "Deux !",
+        "countdown_1": "Un !",
+        "countdown_go": "Go !",
+        "sprint_end": "Ouais ! Ça c'est de l'intensité. Respire maintenant.",
+        "recup_start": "Récup active. Tu respires, tu secoues les bras.",
+        "recup_end": "Allez, on repart, zero excuse !",
+        "steady": "Garde ce rythme, c'est nickel mon gars.",
+        "rhythm_warning": "Eh oh, tu perds le rythme ! Je ralentis si tu te ressaisis pas.",
+        "back_on_beat": "Voilà ! T'es revenu sur le beat, propre.",
+        "slowing_beat": "Bon, je ralentis le son, récupère-toi.",
+        "speeding_beat": "Tu veux plus vite ? Ok, j'accélère, on y va !",
+        "gym_countdown": "Dans dix secondes mon gars, en place !",
+        "gym_set_start": "C'est parti pour la série ! Allez !",
+        "gym_set_end": "Série pliée ! Bien joué.",
+        "gym_rest_start": "Repos. Bois un coup, on relâche.",
+        "gym_rest_nudge_1": "Reste focus, la transformation elle se fait là.",
+        "gym_rest_nudge_2": "Prochaine série, tu donnes tout. Mental.",
+        "gym_rest_nudge_3": "Secoue-toi, on y retourne bientôt.",
+        "gym_rest_10s": "Plus que dix secondes, on se remotive !",
+        "gym_exercise_done": "Exercice terminé ! Au suivant, allez !",
+        "gym_session_done": "Séance finie mon gars ! T'as tout donné, respect.",
+        "gym_pause": "Pause. Prends ton temps, je t'attends.",
+        "gym_resume": "On reprend ! Allez, c'est reparti !",
+        "run_target_cadence": "Objectif calé. Suis mon rythme et c'est plié.",
+        "cadenceTemplate": "Cadence cible {n}. Tu descends pas en dessous, hein !"
+      },
+      "gradium": {
+        "temp": 1.0,
         "padding_bonus": -0.5
       }
     }

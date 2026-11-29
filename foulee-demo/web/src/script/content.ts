@@ -51,6 +51,8 @@ export const PERSONAS: Record<string, Persona> = {
   zen: { lang: 'fr', style: 'zen', call: ['', ''], wow: ['Très bien.', 'Parfait.', 'Belle énergie.'] },
   mamie: { lang: 'fr', style: 'granny', call: ['mon chéri', 'mon trésor', 'mon petit'], wow: ['Oh là là !', 'Bravo mon chéri !', 'Que tu es fort !'] },
   'prof-philo': { lang: 'fr', style: 'philo', call: ['cher élève', 'jeune stoïcien'], wow: ['Admirable.', 'Sublime.', 'Voilà la volonté.'] },
+  eric: { lang: 'fr', style: 'philo', call: ['ami', 'citoyen'], wow: ['Voilà.', 'Bien.', 'C\'est cela.'] },
+  tibo: { lang: 'fr', style: 'buddy', call: ['mon gars', 'champion'], wow: ['Allez !', 'On est parti !', 'Propre !'] },
 };
 
 export function personaFor(coachId: string, lang?: Lang): Persona {

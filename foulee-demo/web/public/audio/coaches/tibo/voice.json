@@ -1,0 +1,288 @@
+{
+  "voice": "gradium",
+  "variant": "coach-tibo",
+  "coach": "tibo",
+  "lang": "fr",
+  "lines": [
+    {
+      "id": "welcome",
+      "role": "coach",
+      "text": "Salut mon gars ! Je cale le son sur tes pas, on est parti !",
+      "file": "audio/coaches/tibo/welcome.mp3",
+      "duration": 3.361
+    },
+    {
+      "id": "countdown_3",
+      "role": "countdown",
+      "text": "Trois !",
+      "file": "audio/coaches/tibo/countdown_3.mp3",
+      "duration": 0.37
+    },
+    {
+      "id": "countdown_2",
+      "role": "countdown",
+      "text": "Deux !",
+      "file": "audio/coaches/tibo/countdown_2.mp3",
+      "duration": 0.373
+    },
+    {
+      "id": "countdown_1",
+      "role": "countdown",
+      "text": "Un !",
+      "file": "audio/coaches/tibo/countdown_1.mp3",
+      "duration": 0.342
+    },
+    {
+      "id": "countdown_go",
+      "role": "countdown",
+      "text": "Go !",
+      "file": "audio/coaches/tibo/countdown_go.mp3",
+      "duration": 0.317
+    },
+    {
+      "id": "sprint_end",
+      "role": "coach",
+      "text": "Ouais ! Ça c'est de l'intensité. Respire maintenant.",
+      "file": "audio/coaches/tibo/sprint_end.mp3",
+      "duration": 2.541
+    },
+    {
+      "id": "recup_start",
+      "role": "coach",
+      "text": "Récup active. Tu respires, tu secoues les bras.",
+      "file": "audio/coaches/tibo/recup_start.mp3",
+      "duration": 2.779
+    },
+    {
+      "id": "recup_end",
+      "role": "coach",
+      "text": "Allez, on repart, zero excuse !",
+      "file": "audio/coaches/tibo/recup_end.mp3",
+      "duration": 1.762
+    },
+    {
+      "id": "steady",
+      "role": "coach",
+      "text": "Garde ce rythme, c'est nickel mon gars.",
+      "file": "audio/coaches/tibo/steady.mp3",
+      "duration": 2.149
+    },
+    {
+      "id": "rhythm_warning",
+      "role": "coach",
+      "text": "Eh oh, tu perds le rythme ! Je ralentis si tu te ressaisis pas.",
+      "file": "audio/coaches/tibo/rhythm_warning.mp3",
+      "duration": 3.212
+    },
+    {
+      "id": "back_on_beat",
+      "role": "coach",
+      "text": "Voilà ! T'es revenu sur le beat, propre.",
+      "file": "audio/coaches/tibo/back_on_beat.mp3",
+      "duration": 2.258
+    },
+    {
+      "id": "slowing_beat",
+      "role": "coach",
+      "text": "Bon, je ralentis le son, récupère-toi.",
+      "file": "audio/coaches/tibo/slowing_beat.mp3",
+      "duration": 2.363
+    },
+    {
+      "id": "speeding_beat",
+      "role": "coach",
+      "text": "Tu veux plus vite ? Ok, j'accélère, on y va !",
+      "file": "audio/coaches/tibo/speeding_beat.mp3",
+      "duration": 2.675
+    },
+    {
+      "id": "gym_countdown",
+      "role": "coach",
+      "text": "Dans dix secondes mon gars, en place !",
+      "file": "audio/coaches/tibo/gym_countdown.mp3",
+      "duration": 2.14
+    },
+    {
+      "id": "gym_set_start",
+      "role": "coach",
+      "text": "C'est parti pour la série ! Allez !",
+      "file": "audio/coaches/tibo/gym_set_start.mp3",
+      "duration": 2.107
+    },
+    {
+      "id": "gym_set_end",
+      "role": "coach",
+      "text": "Série pliée ! Bien joué.",
+      "file": "audio/coaches/tibo/gym_set_end.mp3",
+      "duration": 1.886
+    },
+    {
+      "id": "gym_rest_start",
+      "role": "coach",
+      "text": "Repos. Bois un coup, on relâche.",
+      "file": "audio/coaches/tibo/gym_rest_start.mp3",
+      "duration": 2.102
+    },
+    {
+      "id": "gym_rest_nudge_1",
+      "role": "coach",
+      "text": "Reste focus, la transformation elle se fait là.",
+      "file": "audio/coaches/tibo/gym_rest_nudge_1.mp3",
+      "duration": 2.639
+    },
+    {
+      "id": "gym_rest_nudge_2",
+      "role": "coach",
+      "text": "Prochaine série, tu donnes tout. Mental.",
+      "file": "audio/coaches/tibo/gym_rest_nudge_2.mp3",
+      "duration": 2.389
+    },
+    {
+      "id": "gym_rest_nudge_3",
+      "role": "coach",
+      "text": "Secoue-toi, on y retourne bientôt.",
+      "file": "audio/coaches/tibo/gym_rest_nudge_3.mp3",
+      "duration": 1.89
+    },
+    {
+      "id": "gym_rest_10s",
+      "role": "coach",
+      "text": "Plus que dix secondes, on se remotive !",
+      "file": "audio/coaches/tibo/gym_rest_10s.mp3",
+      "duration": 1.973
+    },
+    {
+      "id": "gym_exercise_done",
+      "role": "coach",
+      "text": "Exercice terminé ! Au suivant, allez !",
+      "file": "audio/coaches/tibo/gym_exercise_done.mp3",
+      "duration": 2.281
+    },
+    {
+      "id": "gym_session_done",
+      "role": "coach",
+      "text": "Séance finie mon gars ! T'as tout donné, respect.",
+      "file": "audio/coaches/tibo/gym_session_done.mp3",
+      "duration": 2.557
+    },
+    {
+      "id": "gym_pause",
+      "role": "coach",
+      "text": "Pause. Prends ton temps, je t'attends.",
+      "file": "audio/coaches/tibo/gym_pause.mp3",
+      "duration": 1.975
+    },
+    {
+      "id": "gym_resume",
+      "role": "coach",
+      "text": "On reprend ! Allez, c'est reparti !",
+      "file": "audio/coaches/tibo/gym_resume.mp3",
+      "duration": 2.181
+    },
+    {
+      "id": "run_target_cadence",
+      "role": "coach",
+      "text": "Objectif calé. Suis mon rythme et c'est plié.",
+      "file": "audio/coaches/tibo/run_target_cadence.mp3",
+      "duration": 2.714
+    },
+    {
+      "id": "run_target_cadence_150",
+      "role": "coach",
+      "text": "Cadence cible 150. Tu descends pas en dessous, hein !",
+      "file": "audio/coaches/tibo/run_target_cadence_150.mp3",
+      "duration": 3.041
+    },
+    {
+      "id": "run_target_cadence_155",
+      "role": "coach",
+      "text": "Cadence cible 155. Tu descends pas en dessous, hein !",
+      "file": "audio/coaches/tibo/run_target_cadence_155.mp3",
+      "duration": 3.695
+    },
+    {
+      "id": "run_target_cadence_160",
+      "role": "coach",
+      "text": "Cadence cible 160. Tu descends pas en dessous, hein !",
+      "file": "audio/coaches/tibo/run_target_cadence_160.mp3",
+      "duration": 3.029
+    },
+    {
+      "id": "run_target_cadence_165",
+      "role": "coach",
+      "text": "Cadence cible 165. Tu descends pas en dessous, hein !",
+      "file": "audio/coaches/tibo/run_target_cadence_165.mp3",
+      "duration": 2.967
+    },
+    {
+      "id": "run_target_cadence_170",
+      "role": "coach",
+      "text": "Cadence cible 170. Tu descends pas en dessous, hein !",
+      "file": "audio/coaches/tibo/run_target_cadence_170.mp3",
+      "duration": 3.014
+    },
+    {
+      "id": "run_target_cadence_175",
+      "role": "coach",
+      "text": "Cadence cible 175. Tu descends pas en dessous, hein !",
+      "file": "audio/coaches/tibo/run_target_cadence_175.mp3",
+      "duration": 3.494
+    },
+    {
+      "id": "run_target_cadence_180",
+      "role": "coach",
+      "text": "Cadence cible 180. Tu descends pas en dessous, hein !",
+      "file": "audio/coaches/tibo/run_target_cadence_180.mp3",
+      "duration": 2.897
+    },
+    {
+      "id": "run_target_cadence_185",
+      "role": "coach",
+      "text": "Cadence cible 185. Tu descends pas en dessous, hein !",
+      "file": "audio/coaches/tibo/run_target_cadence_185.mp3",
+      "duration": 3.562
+    },
+    {
+      "id": "run_target_cadence_190",
+      "role": "coach",
+      "text": "Cadence cible 190. Tu descends pas en dessous, hein !",
+      "file": "audio/coaches/tibo/run_target_cadence_190.mp3",
+      "duration": 2.892
+    },
+    {
+      "id": "run_target_cadence_195",
+      "role": "coach",
+      "text": "Cadence cible 195. Tu descends pas en dessous, hein !",
+      "file": "audio/coaches/tibo/run_target_cadence_195.mp3",
+      "duration": 3.416
+    },
+    {
+      "id": "pace_up",
+      "role": "coach",
+      "text": "Tu veux plus vite ? Ok, j'accélère, on y va !",
+      "file": "audio/coaches/tibo/pace_up.mp3",
+      "duration": 2.675
+    },
+    {
+      "id": "pace_down",
+      "role": "coach",
+      "text": "Bon, je ralentis le son, récupère-toi.",
+      "file": "audio/coaches/tibo/pace_down.mp3",
+      "duration": 2.363
+    },
+    {
+      "id": "artist_km5",
+      "role": "artist",
+      "text": "Five K! I'm running with you, don't stop now!",
+      "file": "audio/voice/artist_km5.mp3",
+      "duration": 2.59
+    },
+    {
+      "id": "friend_cheer",
+      "role": "friend",
+      "text": "Let's gooo! We're so proud of you!",
+      "file": "audio/voice/friend_cheer.mp3",
+      "duration": 1.95
+    }
+  ]
+}
