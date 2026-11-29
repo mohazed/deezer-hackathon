@@ -8,7 +8,7 @@ import { ArtistInsight, BeatGrid, Cover, Icon, Journal, PreviewLane, Simulator, 
 import { useCadenceSensor } from '../sensor/useCadenceSensor';
 import { CadenceMark } from './brand';
 import { PaceSheet } from './PaceSheet';
-import { IconNext, IconPrev } from './home/icons';
+import { IconNext, IconNoCoach, IconPrev } from './home/icons';
 import { loadTaste, tasteOf, vote } from '../stats';
 
 // phones default to the accelerometer, laptops to the slider
@@ -123,7 +123,10 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
           </button>
           <div className="pl-title">
             <span>Cadence · Run</span>
-            <b>{coachName ?? subtitle ?? 'Course libre'}</b>
+            <b>
+              {noCoach && <IconNoCoach />}
+              {coachName ?? subtitle ?? 'Course libre'}
+            </b>
           </div>
           <button className="pl-icon" aria-label="Contrôles démo" aria-expanded={drawer} onClick={() => setDrawer((d) => !d)}>
             <Icon.more />
