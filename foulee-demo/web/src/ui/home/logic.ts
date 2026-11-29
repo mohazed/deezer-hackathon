@@ -84,6 +84,7 @@ const COACH_EMOJIS: Readonly<Record<string, string>> = {
   mamie: '👵',
   'prof-philo': '📚',
   'speaker-salle': '🥊',
+  tibo: '💪',
   [CUSTOM_COACH]: '✨',
   [NO_COACH]: '🚫',
 };
@@ -103,6 +104,7 @@ const COACH_COLORS: Record<string, string> = {
   mamie: '#2B4C7E',
   'prof-philo': '#5A4B8F',
   'speaker-salle': '#C2452D',
+  tibo: '#E85D04',
   [CUSTOM_COACH]: '#A238FF',
   [NO_COACH]: '#373342',
 };
@@ -136,6 +138,7 @@ const COACH_INITIALS: Record<string, string> = {
   mamie: 'MA',
   'prof-philo': 'PP',
   'speaker-salle': 'SP',
+  tibo: 'TB',
   [CUSTOM_COACH]: 'MC',
 };
 
