@@ -16,10 +16,10 @@ export const MUSIC_OPTIONS = {
     { id: 'rock', label: 'Rock' },
   ],
   eras: [
-    { id: '90s', label: 'Années 90' },
-    { id: '2000s', label: 'Années 2000' },
+    { id: '2020s', label: 'Gen Z' },
     { id: '2010s', label: 'Années 2010' },
-    { id: '2020s', label: 'Récent' },
+    { id: '2000s', label: 'Années 2000' },
+    { id: '90s', label: 'Années 90' },
   ],
   moods: [
     { id: 'motivation', label: 'Motivation' },

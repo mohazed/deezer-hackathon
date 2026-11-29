@@ -391,7 +391,7 @@ export function Entry({
         </button>
       </header>
 
-      <h1 className="en-title">{mix ? 'Ta playlist' : 'Quelle musique pour ta playlist ?'}</h1>
+      {mix && <h1 className="en-title">Ta playlist</h1>}
 
       {mix ? (
         <section className="en-music" aria-label="Musique">
@@ -435,7 +435,7 @@ export function Entry({
               type="search"
               value={chat}
               onChange={(e) => setChat(e.target.value)}
-              placeholder="Artistes, genres, ambiances"
+              placeholder="Quelle musique pour ta playlist ?"
               aria-label="Rechercher de la musique"
               enterKeyHint="search"
             />

@@ -10,8 +10,8 @@
 .dz h1, .dz h2, .en h1, .en h2 { margin: 0; }
 
 /* ---------- fake Deezer home ---------- */
-.dz { padding: max(20px, env(safe-area-inset-top, 0px)) 16px calc(96px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: start; }
-.dz-top { display: flex; align-items: center; justify-content: flex-start; flex-wrap: nowrap; gap: 12px; padding-top: 16px; margin-bottom: -6px; }
+.dz { padding: max(0px, env(safe-area-inset-top, 0px)) 16px calc(96px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: start; }
+.dz-top { display: flex; align-items: center; justify-content: flex-start; flex-wrap: nowrap; gap: 12px; padding-top: 4px; margin-bottom: -6px; }
 .dz-avatar { width: 32px; height: 32px; border-radius: 50%; background: #3A3347; display: grid; place-items: center; font-weight: 700; font-size: 14px; flex: none; }
 .dz-hello { font-size: 24px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
 
@@ -52,8 +52,8 @@
 .dz-nav .on { color: #fff; }
 
 /* ---------- entry ---------- */
-.en { padding: max(12px, env(safe-area-inset-top, 0px)) 16px calc(104px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; }
-.en-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap; gap: 12px; padding-top: 20px; }
+.en { padding: max(0px, env(safe-area-inset-top, 0px)) 16px calc(104px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; }
+.en-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap; gap: 12px; padding-top: 4px; }
 .en-icon { display: flex; padding: 6px; margin: -6px; color: #fff; border-radius: 999px; }
 .en-word { font-size: 20px; }
 .en-mode { display: flex; gap: 18px; }
@@ -197,7 +197,7 @@
 .cs-new { width: 100%; max-width: 448px; display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--dz-bg); color: #fff; border: 1px solid #4A4258; border-radius: 999px; padding: 14px; font-size: 16px; font-weight: 800; }
 
 /* ---------- summary ---------- */
-.sum { gap: 18px; padding-top: max(40px, env(safe-area-inset-top, 0px)); }
+.sum { gap: 18px; padding-top: max(8px, env(safe-area-inset-top, 0px)); }
 .sum-kicker { align-self: flex-start; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; background: var(--dz-accent); padding: 4px 10px; border-radius: 999px; }
 .sum-t { font-size: 40px; font-weight: 800; letter-spacing: -.03em; margin: -6px 0 0; line-height: 1.05; }
 .sum-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

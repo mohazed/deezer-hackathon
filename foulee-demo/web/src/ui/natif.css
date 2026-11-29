@@ -57,9 +57,9 @@ body { font-family: var(--n-ui); background: var(--n-bg); }
 .dzc-cad .dzc-t { font-family: 'Space Grotesk', var(--n-ui); font-stretch: 100%; font-weight: 700; font-size: 40px; letter-spacing: -.04em; }
 
 /* ================= Home ================= */
-.dz { gap: 0; padding: max(12px, env(safe-area-inset-top, 0px)) 0 calc(150px + env(safe-area-inset-bottom, 0px)); }
+.dz { gap: 0; padding: max(0px, env(safe-area-inset-top, 0px)) 0 calc(150px + env(safe-area-inset-bottom, 0px)); }
 .dz > * { padding-left: 16px; padding-right: 16px; }
-.dz-top { padding-top: 16px; margin: 0; gap: 12px; }
+.dz-top { padding-top: 4px; margin: 0; gap: 12px; }
 .dz-avatar { background: #5B3FA8; font-weight: 800; }
 .dz-hello { flex: 1; min-width: 0; font-size: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dz-top-i { display: flex; gap: 16px; color: #fff; flex: none; }
@@ -110,8 +110,8 @@ body { font-family: var(--n-ui); background: var(--n-bg); }
 .dz-nav { background: var(--n-bg); border-top: 0; padding: 8px 0 calc(14px + env(safe-area-inset-bottom, 0px)) !important; font-weight: 700; color: var(--n-mu); }
 
 /* ================= Playlist page ================= */
-.pls { padding: max(12px, env(safe-area-inset-top, 0px)) 16px calc(40px + env(safe-area-inset-bottom, 0px)); gap: 0; display: block; }
-.pls-top { display: flex; align-items: center; justify-content: space-between; padding-top: 16px; }
+.pls { padding: max(0px, env(safe-area-inset-top, 0px)) 16px calc(40px + env(safe-area-inset-bottom, 0px)); gap: 0; display: block; }
+.pls-top { display: flex; align-items: center; justify-content: space-between; padding-top: 4px; }
 .pls-top-i { display: flex; gap: 18px; color: #fff; }
 .pls-hero { display: grid; justify-items: center; padding-top: 12px; }
 .pls-cover { width: 236px; height: 236px; }
@@ -149,8 +149,8 @@ body { font-family: var(--n-ui); background: var(--n-bg); }
 @media (prefers-reduced-motion: reduce) { .pls-eq i { animation: none; } }
 
 /* ================= Setup screens (workout, music, coach) ================= */
-.en { padding-top: max(12px, env(safe-area-inset-top, 0px)); }
-.en-top { padding-top: 16px; }
+.en { padding-top: max(0px, env(safe-area-inset-top, 0px)); }
+.en-top { padding-top: 4px; }
 .en-word .cad-mark { width: 20px; height: 20px; }
 .en-title { font-size: 26px; padding-top: 16px; }
 .en-rows { padding-top: 10px; }
@@ -392,7 +392,7 @@ body { font-family: var(--n-ui); background: var(--n-bg); }
 .gst-p1-next, .gst-p2-next { color: rgba(255, 255, 255, .72); }
 .gst-p2-art { width: min(100%, 38dvh); align-self: center; max-height: none; border-radius: 8px; }
 .gst-p2-card-text { align-self: stretch; }
-.en.sum { padding-top: max(36px, env(safe-area-inset-top, 0px)); }
+.en.sum { padding-top: max(8px, env(safe-area-inset-top, 0px)); }
 .demo .pill.sec { background: var(--n-s2); }
 .demo .sim { background: none; padding: 0; }
 .demo .seg { background: var(--n-s2); }
