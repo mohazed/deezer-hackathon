@@ -1,4 +1,5 @@
 // Two-step session setup: workout first, then playlist and coach.
+import { ExerciseIcon } from '../../gym/ExerciseIcon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Track } from '../../engine';
 import type { Coach, GymProgram, MusicPrefs, RunProgram, SessionConfig } from '../../session/types';
@@ -183,20 +184,20 @@ export function WorkoutSetup({
 
   return (
     <div className="en">
-      <header className="en-top">
+      <div className="en-heading">
         <button className="en-icon" onClick={onBack} aria-label="Retour à l'accueil">
           <IconBack />
         </button>
+        <h1 className="en-title">{mode === 'run' ? 'Ta course' : 'Ta séance'}</h1>
         <nav className="en-mode" role="radiogroup" aria-label="Type de séance">
-          <button role="radio" aria-checked={mode === 'run'} onClick={() => set({ mode: 'run' })}>
-            Course
+          <button role="radio" aria-checked={mode === 'run'} onClick={() => set({ mode: 'run' })} aria-label="Course">
+            <ExerciseIcon name="course" size={44} />
           </button>
-          <button role="radio" aria-checked={mode === 'gym'} onClick={() => set({ mode: 'gym' })}>
-            Muscu
+          <button role="radio" aria-checked={mode === 'gym'} onClick={() => set({ mode: 'gym' })} aria-label="Muscu">
+            <ExerciseIcon name="développé couché" size={44} />
           </button>
         </nav>
-      </header>
-      <h1 className="en-title">{mode === 'run' ? 'Ta course' : 'Ta séance'}</h1>
+      </div>
 
       <div className="en-rows">
         {mode === 'run' ? (

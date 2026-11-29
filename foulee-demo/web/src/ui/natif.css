@@ -150,9 +150,10 @@ body { font-family: var(--n-ui); background: var(--n-bg); }
 
 /* ================= Setup screens (workout, music, coach) ================= */
 .en { padding-top: max(0px, env(safe-area-inset-top, 0px)); }
-.en-top { padding-top: 4px; }
+.en-top { padding-top: 10px; }
 .en-word .cad-mark { width: 20px; height: 20px; }
 .en-title { font-size: 26px; padding-top: 16px; }
+.en-heading .en-title { padding-top: 0; }
 .en-rows { padding-top: 10px; }
 .en-row { border-bottom: 0; }
 .en-cta { background: var(--n-bg); padding-top: 12px; }

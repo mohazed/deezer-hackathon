@@ -1,6 +1,6 @@
 // Foulée app shell: plain React state navigation (CONTRACT.md Revision 3, lane 1).
 // Home → Workout setup → Music & coach → Run or Gym → Summary.
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { useEngine } from './ui/hooks';
 import { Lecteur } from './ui/Lecteur';
 import { Home } from './ui/home/Home';
@@ -64,6 +64,13 @@ export default function App() {
     setScreenRaw(s);
     window.scrollTo(0, 0);
   };
+  // Scroll again once the new screen has rendered: on a phone the old scroll offset can survive the swap
+  // and leave the top of the screen unreachable.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [screen]);
   if (typeof location !== 'undefined' && location.hash === '#lecteur') return <LegacyLecteur />;
 
   switch (screen.name) {

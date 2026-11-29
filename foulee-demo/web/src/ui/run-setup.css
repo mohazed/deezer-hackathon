@@ -20,6 +20,7 @@
 
 /* ---- rhythm ---- */
 .rs-h { margin: 26px 0 12px; font-family: var(--n-ui); font-size: 19px; font-weight: 800; color: var(--n-fg); }
+.rs-h + .rs-rhythm { padding-top: 6px; }
 .rs-rhythm { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .rs-rhythm button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 12px 10px 11px; border-radius: 12px;
   background: var(--n-s1); text-align: left; transition: background .15s, box-shadow .15s; }

@@ -56,9 +56,15 @@
 .en-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap; gap: 12px; padding-top: 4px; }
 .en-icon { display: flex; padding: 6px; margin: -6px; color: #fff; border-radius: 999px; }
 .en-word { font-size: 20px; }
-.en-mode { display: flex; gap: 18px; }
-.en-mode button { background: none; padding: 4px 0; font-size: 15px; font-weight: 700; color: var(--n-mu, #A9A4B4); border-bottom: 2px solid transparent; }
-.en-mode button[aria-checked=true] { color: #fff; border-bottom-color: var(--n-p, #A238FF); }
+.en-mode { display: flex; gap: 10px; }
+.en-mode button { background: none; padding: 0; line-height: 0; border-radius: 12px; font-size: 15px; font-weight: 700; color: var(--n-mu, #A9A4B4); border-bottom: 2px solid transparent; }
+.en-mode button svg { display: block; }
+.en-mode button[aria-checked=false] svg { filter: grayscale(.6) brightness(.75); }
+.en-mode button[aria-checked=true] { box-shadow: 0 0 0 2px var(--n-p, #A238FF); }
+.en-heading { display: flex; align-items: center; gap: 10px; padding-top: 16px; }
+.en-heading .en-mode { margin-left: auto; }
+.en-heading .en-icon { margin: 0; padding: 4px; }
+.en-heading .en-title { padding-top: 0; margin: 0; }
 .en-title { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; padding-top: 14px; }
 .en-muted { color: var(--dz-mute); font-size: 13px; margin: 0; }
 
@@ -361,3 +367,15 @@
 .en-mix-m { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .en-mix-m b { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .en-mix-m span { font-size: 12px; color: var(--dz-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Button motion: mode icons pop when selected, every main button gives press feedback. */
+.en-mode button { transition: transform .18s cubic-bezier(.34, 1.56, .64, 1), box-shadow .2s ease; }
+.en-mode button svg { transition: filter .2s ease; }
+.en-mode button[aria-checked=true] { transform: scale(1.08); animation: en-pop .32s cubic-bezier(.34, 1.56, .64, 1); }
+.en-mode button:active { transform: scale(.92); }
+.en-go, .en-icon, .en-mini, .en-search-x { transition: transform .15s ease, filter .15s ease; }
+.en-go:active, .en-icon:active, .en-mini:active { transform: scale(.95); filter: brightness(1.12); }
+@keyframes en-pop { 0% { transform: scale(.85); } 100% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) {
+  .en-mode button, .en-mode button svg, .en-go, .en-icon, .en-mini { transition: none; animation: none !important; }
+}
