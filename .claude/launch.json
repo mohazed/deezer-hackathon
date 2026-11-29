@@ -4,21 +4,60 @@
     {
       "name": "foulee-web",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "foulee-demo/web", "run", "dev", "--", "--port", "5173", "--strictPort"],
+      "runtimeArgs": [
+        "--prefix",
+        "foulee-demo/web",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5173",
+        "--strictPort"
+      ],
       "port": 5173
     },
     {
       "name": "foulee-phone",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "foulee-demo/web", "run", "dev:phone", "--", "--port", "5174", "--strictPort"],
+      "runtimeArgs": [
+        "--prefix",
+        "foulee-demo/web",
+        "run",
+        "dev:phone",
+        "--",
+        "--port",
+        "5174",
+        "--strictPort"
+      ],
       "port": 5174
     },
     {
       "name": "cadence-deezer",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "foulee-demo/web", "run", "dev:deezer"],
+      "runtimeArgs": [
+        "--prefix",
+        "foulee-demo/web",
+        "run",
+        "dev:deezer"
+      ],
       "port": 3000,
       "url": "http://localhost:3000"
+    },
+    {
+      "name": "foulee-web-alt",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "foulee-demo/web",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5177",
+        "--strictPort",
+        "--bypass-lock"
+      ],
+      "port": 5177
     }
   ]
 }
