@@ -17,7 +17,7 @@ import type { Session } from './Entry';
 import { advanceRunProgress, INITIAL_RUN_PROGRESS, phaseProgress, RUN_PHASE_LABELS, runPhases } from '../../session/runProgram';
 import { CALIBRATION_SEC, CUSTOM_COACH, addOnce, coachEmoji, fmtMinPerKm, targetPaceMinPerKm } from './logic';
 import { pushSample, type RunSample } from '../../stats';
-import { djRunLine, personaFor, renderScript, runCoachVariants, runScript, type ScriptLine } from '../../script';
+import { personaFor, renderScript, runCoachVariants, runScript, type ScriptLine } from '../../script';
 
 export interface SummaryData {
   mode: 'run' | 'gym';
@@ -161,8 +161,6 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
           pool.current = [...pool.current, ...r.added];
           setExtraTracks((x) => [...x, ...r.added]);
           void engine.addTracks?.(r.added);
-          const p = personaFor(coachId);
-          speak.current(r.added.map((t) => ({ key: `dj@${t.id}`, text: djRunLine(p, t), role: 'artist' as const })));
         }
         setAdapt(r.label);
       },
@@ -187,9 +185,8 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
     done.current = true;
     const strideM = calibrateStride(simulatedCalibration());
     const cadence = Math.round(targetCadenceFor(goal, strideM));
+    // the target is for the coach only: the music keeps following the runner's measured pace
     setTargetCadence(engine, cadence);
-    // In a continuous run, the demo runner settles on the target cadence.
-    if (!program) engine?.setPace(cadence);
     setTarget({ cadence, strideM });
     // the coach now knows the target: re-render the warnings with the number in them
     speak.current(runCoachVariants(personaFor(coachId), cadence).rhythm_warning.map((text, i) => ({ key: `rhythm_warning~${i}`, text, role: 'coach' as const })));
@@ -279,7 +276,7 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
           <span className="tnum">{pace !== null ? `${fmtMinPerKm(pace)} /km` : ''}</span>
         </div>
         <span className="rcal-f">
-          Foulée mesurée : {target?.strideM.toFixed(2).replace('.', ',')} m · la musique suit cette cadence
+          Foulée mesurée : {target?.strideM.toFixed(2).replace('.', ',')} m · le coach te guide vers cette cadence
         </span>
       </div>
     ) : null

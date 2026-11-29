@@ -3,6 +3,7 @@
 import type { Coach } from '../session/types';
 
 export type { Coach };
+export * from './policy';
 
 export const DEFAULT_COACH_ID = 'hype-us';
 

@@ -48,6 +48,14 @@ export interface EngineEvent {
     | 'artist_cheer'
     | 'stop';
   label: string;
+  /**
+   * On `track_change` and `pace_change`: true when the MUSIC's tempo changed (new track > 4 % away in
+   * cadence, walkman, pace-follow), false for a same-pace DJ blend, the opener, a target change or a rhythm
+   * warning. Coach logic should speak about pace only when this is true. Absent on other event types.
+   */
+  paceChanged?: boolean;
+  /** On `track_change`: why the track changed ('steady' | 'pace' | 'sprint' | 'walkman' | 'start' …). */
+  reason?: string;
 }
 
 export interface EngineState {
@@ -67,7 +75,7 @@ export interface EngineState {
   stepsPerBeat: 1 | 2; // current track (2 if no track)
   transition: TransitionKind; // transition in progress
   // --- Revision 3
-  targetCadence: number | null; // run-goal cadence (spm) the engine selects for, null = follow the pace
+  targetCadence: number | null; // run-goal cadence (spm) for the coach only; the music always follows the pace
   // --- Lane A (v3 fixes), optional so older mocks keep compiling
   /** Sprint countdown glyph, set exactly when each count is HEARD (output latency compensated). */
   countdown?: '3' | '2' | '1' | 'GO' | null;
@@ -92,7 +100,7 @@ export interface Engine {
   onBeat(fn: (b: { index: number; isDownbeat: boolean }) => void): () => void; // fires on the audible beat
   onStep(fn: () => void): () => void; // simulated footstep at `pace`, phase-locked to beats when matched
   // --- Revision 3
-  /** Run goal: select tracks at this cadence instead of the live pace (null = follow the pace). */
+  /** Run goal for the coach (null = none). Never changes the music: tracks follow setPace only. */
   setTargetCadence(spm: number | null): void;
   /** Stop and release audio + timers (engines made with loadEngine(opts)). */
   dispose?(): void;

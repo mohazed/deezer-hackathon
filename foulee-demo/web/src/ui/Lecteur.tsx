@@ -11,10 +11,6 @@ import { PaceSheet } from './PaceSheet';
 import { IconNext, IconPrev } from './home/icons';
 import { loadTaste, tasteOf, vote } from '../stats';
 
-const TARGET_STEP = 2;
-const TARGET_MIN = 120;
-const TARGET_MAX = 200;
-
 // phones default to the accelerometer, laptops to the slider
 const defaultSource = (): PaceSource =>
   typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches ? 'sensor' : 'slider';
@@ -45,7 +41,8 @@ export interface LecteurProps {
 /** The Foulée run screen: a Deezer full-screen player. `engine` is null while audio loads. */
 export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtitle, coachName, noCoach, goal, stats, demo }: LecteurProps) {
   const s = useEngineState(engine);
-  // the engine holds the live target (the cadence panel below changes it); the caller's target is the run-goal default
+  // the engine holds the live target (the cadence slider below changes it, for the coach only: the music
+  // follows the measured pace); the caller's target is the run-goal default
   const target = s.targetCadence ?? targetCadence ?? null;
   const ready = !!engine;
   const live = ready && s.playing;
@@ -125,11 +122,6 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
   const goalPct = goal && goal.distanceKm > 0 ? Math.min(100, (run.km / goal.distanceKm) * 100) : null;
   const trackPct = shown && s.current ? Math.min(100, (s.positionSec / (s.current.duration || 30)) * 100) : 0;
   const isLiked = !!(s.current && (liked[s.current.id] ?? tasteOf(taste, s.current.id) === 'like'));
-  /** − / + in the cadence panel: the music's cadence (and the coach's target) moves by 2 pas/min from the target, or from the live stride. */
-  const nudgeTarget = (d: number) => {
-    const base = s.targetCadence ?? target ?? Math.round(s.pace);
-    engine?.setTargetCadence(Math.min(TARGET_MAX, Math.max(TARGET_MIN, Math.round(base + d))));
-  };
 
   return (
     <div className="fl player" style={{ ['--tint' as string]: tint } as CSSProperties}>
@@ -267,8 +259,7 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
           ready={ready}
           target={target}
           start={targetCadence ?? null}
-          step={TARGET_STEP}
-          onNudge={nudgeTarget}
+          pace={s.pace}
           onSet={(v) => engine?.setTargetCadence(v)}
         >
           <CadenceMark size={30} />

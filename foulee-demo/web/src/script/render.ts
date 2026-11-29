@@ -35,7 +35,7 @@ export async function renderScript(
   } catch {
     return 0;
   }
-  const queue = [...lines];
+  const queue = lines.filter((l) => l.text.trim());
   const retried = new Set<string>();
   let done = 0;
   let failures = 0;

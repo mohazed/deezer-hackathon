@@ -4,14 +4,14 @@
 // Two voices in one character:
 //  - the COACH coaches for real: names the exercise, the set, reps and load, gives one technique cue,
 //    tells you what comes next during the rest, runs your goal (cadence, km).
-//  - the DJ owns the music: names each track as it lands (artist, title, cadence, era/genre), explains
-//    why it plays now (sprint, recovery, set) and hypes the drop.
+//  - the DJ owns the music: in the gym it names the track of each set.
+// Run sessions: the coach talks ONLY on a pace change (recovery/effort switch, sprint over, runner
+// drifting off the beat, music following a faster/slower runner) and at each kilometre. No DJ intros,
+// no artist/track names, nothing on a same-pace track change (see src/coach/policy.ts for the gate).
 // Line keys (consumed by the run engine and the gym session):
-//   dj@<trackId>            DJ intro when a track lands during the run
 //   djg@<trackId>           short DJ line after a gym set starts on that track
-//   sprint_end@<trackId>    sprint over, naming the sprint track
-//   recup_start@<trackId>   recovery starts, naming the calm track it switches to
-//   <id>~<n>                coach variants for a run line (steady, rhythm_warning, back_on_beat…)
+//   <id>~<n>                coach variants for a run line (recup_start, recup_end, sprint_end,
+//                           rhythm_warning, slowing_beat, speeding_beat)
 //   km_<n>                  km milestone (goal aware)
 //   gym_set_start:<ex>:<set>, gym_rest_start:<ex>:<set>, gym_set_end:<ex>:<set>, gym_rest_10s:<ex>:<set>
 //   gym_exercise_done:<nextEx>, gym_rest_nudge_<k>:<ex>, gym_session_done, gym_countdown, welcome
@@ -95,7 +95,10 @@ function flavor(t: Track, lang: Lang): string {
 }
 
 // ---------------------------------------------------------------- DJ (run)
-/** DJ intro when a track lands in the run: who, what, which cadence, and what to do with it. */
+/**
+ * DJ intro naming a track (artist, title, cadence). No longer part of the run script: the coach does not
+ * talk about the music during a run (the engine's talk policy mutes `dj@` lines). Kept for callers.
+ */
 export function djRunLine(p: Persona, t: Track): string {
   const T = cleanTitle(t.title);
   const A = cleanArtist(t.artist);
@@ -129,77 +132,34 @@ export function djRunLine(p: Persona, t: Track): string {
   return pick(byStyle[p.style] ?? byStyle.hype, s);
 }
 
-export function sprintEndLine(p: Persona, t: Track): string {
-  const T = cleanTitle(t.title);
-  const s = `se${t.id}`;
-  if (p.lang === 'fr') {
-    return pick(
-      [
-        `${wow(p, s)} Sprint bouclé sur ${T}. Maintenant tu souffles par la bouche, épaules basses.`,
-        `Et voilà, ${T} t'a fait voler${call(p, s)}. On relâche, on récupère en marchant le temps de deux mesures.`,
-      ],
-      s,
-    );
-  }
-  return pick(
-    [`${wow(p, s)} Sprint done on ${T}. Now breathe out long, drop those shoulders.`, `${T} just made you fly${call(p, s)}. Shake out your arms, settle the breathing.`],
-    s,
-  );
-}
-
-export function recupStartLine(p: Persona, t: Track): string {
-  const T = cleanTitle(t.title);
-  const A = cleanArtist(t.artist);
-  const c = cad(t);
-  const s = `rs${t.id}`;
-  if (p.lang === 'fr') {
-    return pick(
-      [`Récup. Je baisse le tempo : ${T}, de ${A}, ${c} pas minute. Inspire 3 pas, expire 3 pas.`, `On redescend${call(p, s)}. ${A} pour la récup, ${c} pas minute. Respire par le ventre.`],
-      s,
-    );
-  }
-  return pick(
-    [`Recovery. I'm dropping it to ${T} by ${A}, ${c} a minute. Breathe in 3 steps, out 3 steps.`, `Bring it down${call(p, s)}. ${A} for the recovery, ${c} steps. Belly breathing.`],
-    s,
-  );
-}
-
 // ---------------------------------------------------------------- coach (run)
-type RunVariants = Record<'steady' | 'rhythm_warning' | 'back_on_beat' | 'slowing_beat' | 'speeding_beat' | 'recup_end', string[]>;
+type RunVariants = Record<'rhythm_warning' | 'slowing_beat' | 'speeding_beat' | 'recup_start' | 'recup_end' | 'sprint_end', string[]>;
 
 export function runCoachVariants(p: Persona, targetCadence: number | null): RunVariants {
   const tc = targetCadence;
   if (p.lang === 'fr') {
     return {
-      steady: [
-        `Tu es pile sur le temps${call(p, 'st1')}. Garde les bras à 90 degrés, ils donnent le rythme aux jambes.`,
-        `Parfait. Pose le pied sous le bassin, pas devant. Petits pas, rapides.`,
-        `${wow(p, 'st3')} Regarde loin devant, menton rentré, et laisse la musique faire le reste.`,
-      ],
       rhythm_warning: [
         `Tu décroches du temps${call(p, 'rw1')}. Raccourcis la foulée, accélère les pas${tc ? `, vise ${tc}` : ''}. Sinon je ralentis la musique.`,
         `Eh, tu traînes. Compte avec le kick : un, deux, un, deux. Je te laisse deux mesures.`,
       ],
-      back_on_beat: [`${wow(p, 'bb1')} Re-calé sur le temps. C'est exactement ça.`, `Voilà le rythme. Tu le sens dans les appuis ? Garde-le.`],
-      slowing_beat: [`OK, je baisse le tempo pour toi. Un morceau plus posé, tu reprends ton souffle.`, `Je ralentis la musique. Ce n'est pas un échec, c'est de la gestion.`],
-      speeding_beat: [`Tu pousses ? Alors je monte le tempo. Morceau plus rapide, suis-le.`, `${wow(p, 'sb2')} T'as des jambes aujourd'hui, j'accélère la musique.`],
-      recup_end: [`Fin de la récup. On remet du rythme, regard devant, ça repart.`, `C'est reparti${call(p, 're2')}. Relance progressive, pas de sprint tout de suite.`],
+      slowing_beat: [`Tu ralentis, je baisse le tempo avec toi. Reprends ton souffle.`, `On baisse l'allure. Ce n'est pas un échec, c'est de la gestion.`],
+      speeding_beat: [`Tu accélères ? Alors je monte le tempo, suis-le.`, `${wow(p, 'sb2')} T'as des jambes aujourd'hui, on monte l'allure.`],
+      recup_start: [`Récup. On baisse l'allure${call(p, 'rs1')}. Inspire trois pas, expire trois pas.`, `On redescend. Allure tranquille, respire par le ventre.`],
+      recup_end: [`Fin de la récup. On remonte l'allure, regard devant, ça repart.`, `C'est reparti${call(p, 're2')}. Relance progressive, pas de sprint tout de suite.`],
+      sprint_end: [`${wow(p, 'se1')} Sprint bouclé. On relâche l'allure, épaules basses, souffle long.`, `Fin du sprint${call(p, 'se2')}. Tu ralentis, tu récupères ton souffle.`],
     };
   }
   return {
-    steady: [
-      `You're right on the beat${call(p, 'st1')}. Arms at 90 degrees, they drive the legs.`,
-      `Perfect. Land under your hips, not in front. Quick light steps.`,
-      `${wow(p, 'st3')} Eyes up, chin in, let the music do the work.`,
-    ],
     rhythm_warning: [
       `You're falling off the beat${call(p, 'rw1')}. Shorter stride, quicker feet${tc ? `, aim for ${tc}` : ''}. Or I slow the music.`,
       `Hey, you're dragging. Count with the kick: one, two, one, two. Two bars to fix it.`,
     ],
-    back_on_beat: [`${wow(p, 'bb1')} Back in the pocket. That's it.`, `There's the rhythm. Feel it in your feet? Keep it.`],
-    slowing_beat: [`Alright, I'm bringing the tempo down. Easier track, get your breath back.`, `Slowing the music. That's not quitting, that's pacing.`],
-    speeding_beat: [`You're pushing? Then I'm pushing the tempo. Faster track, chase it.`, `${wow(p, 'sb2')} Got legs today, speeding the music up.`],
-    recup_end: [`Recovery's over. Rhythm back on, eyes forward, here we go.`, `Back to work${call(p, 're2')}. Build it up, no sprint yet.`],
+    slowing_beat: [`You're easing off, I'm bringing the tempo down with you. Get your breath back.`, `Pace coming down. That's not quitting, that's pacing.`],
+    speeding_beat: [`You're pushing? Then I'm pushing the tempo. Chase it.`, `${wow(p, 'sb2')} Got legs today, pace going up.`],
+    recup_start: [`Recovery. Pace comes down${call(p, 'rs1')}. Breathe in 3 steps, out 3 steps.`, `Bring it down. Easy pace, belly breathing.`],
+    recup_end: [`Recovery's over. Pace back up, eyes forward, here we go.`, `Back to work${call(p, 're2')}. Build it up, no sprint yet.`],
+    sprint_end: [`${wow(p, 'se1')} Sprint done. Ease off the pace, drop those shoulders.`, `Sprint over${call(p, 'se2')}. Slow it down, get your breath back.`],
   };
 }
 
@@ -208,12 +168,12 @@ export function welcomeLine(p: Persona, goal: RunGoal | null): string {
   const ge = goal ? `${goal.distanceKm} K in ${goal.targetMin} minutes` : '';
   if (p.lang === 'fr') {
     return goal
-      ? `On y va${call(p, 'w')} ! Objectif ${g}. Je suis ton coach et ton DJ : chaque morceau sera calé sur la cadence qu'il te faut.`
-      : `C'est parti${call(p, 'w')} ! Je suis ton coach et ton DJ : tu cours, je mixe sur tes pas.`;
+      ? `On y va${call(p, 'w')} ! Objectif ${g}. Je te préviens à chaque changement d'allure et à chaque kilomètre.`
+      : `C'est parti${call(p, 'w')} ! Tu cours, je cale la musique sur tes pas.`;
   }
   return goal
-    ? `Let's go${call(p, 'w')}! Goal: ${ge}. I'm your coach and your DJ, every track locked to the cadence you need.`
-    : `Let's go${call(p, 'w')}! I'm your coach and your DJ: you run, I mix on your steps.`;
+    ? `Let's go${call(p, 'w')}! Goal: ${ge}. I'll call every pace change and every K.`
+    : `Let's go${call(p, 'w')}! You run, I lock the music to your steps.`;
 }
 
 export function kmLine(p: Persona, n: number, goal: RunGoal | null): string {
@@ -225,12 +185,12 @@ export function kmLine(p: Persona, n: number, goal: RunGoal | null): string {
     const tp = ps ? `${pm} minutes ${ps}` : `${pm} minutes`;
     if (goal && left === 0) return `${goal.distanceKm} kilomètres ! Objectif atteint${call(p, 'k')}. ${wow(p, 'kd')}`;
     return goal
-      ? `Kilomètre ${n}. Encore ${left}. On reste à ${tp} au kilo, la musique tient l'allure pour toi.`
+      ? `Kilomètre ${n}. Encore ${left}. On reste à ${tp} au kilo.`
       : `Kilomètre ${n}${call(p, 'k' + n)} ! ${wow(p, 'k' + n)} Garde ce rythme.`;
   }
   const tp = ps ? `${pm}:${String(ps).padStart(2, '0')}` : `${pm} minutes`;
   if (goal && left === 0) return `${goal.distanceKm} K! Goal smashed${call(p, 'k')}. ${wow(p, 'kd')}`;
-  return goal ? `Kilometre ${n}. ${left} to go. Holding ${tp} per K, the music keeps the pace for you.` : `Kilometre ${n}${call(p, 'k' + n)}! ${wow(p, 'k' + n)} Keep it rolling.`;
+  return goal ? `Kilometre ${n}. ${left} to go. Holding ${tp} per K.` : `Kilometre ${n}${call(p, 'k' + n)}! ${wow(p, 'k' + n)} Keep it rolling.`;
 }
 
 // ---------------------------------------------------------------- gym
@@ -408,18 +368,15 @@ export function djGymLine(p: Persona, t: Track): string {
 // ---------------------------------------------------------------- whole scripts
 const uniqTracks = (tracks: Track[]) => [...new Map(tracks.map((t) => [t.id, t])).values()];
 
-/** Run script, most urgent first (welcome + first tracks before the rest). */
-export function runScript(coachId: string, tracks: Track[], goal: RunGoal | null, targetCadence: number | null, lang?: Lang): ScriptLine[] {
+/**
+ * Run script, most urgent first: welcome, pace-change lines, km milestones. Nothing about the tracks
+ * (`tracks` is kept in the signature for callers).
+ */
+export function runScript(coachId: string, _tracks: Track[], goal: RunGoal | null, targetCadence: number | null, lang?: Lang): ScriptLine[] {
   const p = personaFor(coachId, lang);
-  const ts = uniqTracks(tracks).slice(0, 30);
   const out: ScriptLine[] = [{ key: 'welcome', text: welcomeLine(p, goal), role: 'coach' }];
-  ts.slice(0, 4).forEach((t) => out.push({ key: `dj@${t.id}`, text: djRunLine(p, t), role: 'artist' }));
   const v = runCoachVariants(p, targetCadence);
   for (const [id, texts] of Object.entries(v)) texts.forEach((text, i) => out.push({ key: `${id}~${i}`, text, role: 'coach' }));
-  ts.slice(4).forEach((t) => out.push({ key: `dj@${t.id}`, text: djRunLine(p, t), role: 'artist' }));
-  const byCad = [...ts].sort((a, b) => cad(b) - cad(a));
-  byCad.slice(0, 8).forEach((t) => out.push({ key: `sprint_end@${t.id}`, text: sprintEndLine(p, t), role: 'coach' }));
-  byCad.slice(-6).forEach((t) => out.push({ key: `recup_start@${t.id}`, text: recupStartLine(p, t), role: 'coach' }));
   const kms = goal ? Math.ceil(goal.distanceKm) : 5;
   for (let n = 1; n <= kms; n++) out.push({ key: `km_${n}`, text: kmLine(p, n, goal), role: 'coach' });
   return out;

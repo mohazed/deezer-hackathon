@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import './pace-sheet.css';
 
+export const TARGET_MIN = 120;
+export const TARGET_MAX = 200;
+/** the slider commits to the engine this long after the last move (one coach line per gesture, not per step) */
+const COMMIT_MS = 350;
+
 interface PaceSheetProps {
   /** The pill's content (cadence mark, live pas/min, music cadence). */
   children: ReactNode;
@@ -10,14 +15,39 @@ interface PaceSheetProps {
   target: number | null;
   /** the run's starting target (run goal), null when none */
   start: number | null;
-  onNudge: (d: number) => void;
+  /** where the slider sits while there is no target (the live pace) */
+  pace: number;
   onSet: (spm: number | null) => void;
-  step: number;
 }
 
-/** The bottom cadence pill. A tap opens a compact panel above it with every control that changes the pace. */
-export function PaceSheet({ children, warn, ready, target, start, onNudge, onSet, step }: PaceSheetProps) {
+/**
+ * The bottom cadence pill. A tap opens a compact panel above it with the target-cadence slider. The target
+ * only steers the coach: the music keeps following the runner's measured pace.
+ */
+export function PaceSheet({ children, warn, ready, target, start, pace, onSet }: PaceSheetProps) {
   const [open, setOpen] = useState(false);
+  /** value under the thumb while dragging (null = show the engine's target) */
+  const [draft, setDraft] = useState<number | null>(null);
+  const commitTimer = useRef<number | null>(null);
+  const clampT = (v: number) => Math.min(TARGET_MAX, Math.max(TARGET_MIN, Math.round(v)));
+  const shown = draft ?? (target !== null ? clampT(target) : clampT(pace));
+  const commit = (v: number | null) => {
+    if (commitTimer.current != null) window.clearTimeout(commitTimer.current);
+    commitTimer.current = null;
+    if (v !== null && v !== target) onSet(v);
+    setDraft(null);
+  };
+  const slide = (v: number) => {
+    setDraft(v);
+    if (commitTimer.current != null) window.clearTimeout(commitTimer.current);
+    commitTimer.current = window.setTimeout(() => commit(v), COMMIT_MS);
+  };
+  useEffect(
+    () => () => {
+      if (commitTimer.current != null) window.clearTimeout(commitTimer.current);
+    },
+    [],
+  );
   const panel = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; id: number; dy: number; moving: boolean } | null>(null);
 
@@ -35,6 +65,7 @@ export function PaceSheet({ children, warn, ready, target, start, onNudge, onSet
     el.style.transition = dy > 0 ? 'none' : '';
   };
   const down = (e: ReactPointerEvent) => {
+    if ((e.target as HTMLElement).closest('input')) return; // the slider owns its drags
     drag.current = { y: e.clientY, id: e.pointerId, dy: 0, moving: false };
   };
   const move = (e: ReactPointerEvent) => {
@@ -73,25 +104,40 @@ export function PaceSheet({ children, warn, ready, target, start, onNudge, onSet
         onPointerCancel={up}
       >
         <i className="pace-grab" aria-hidden="true" />
-        <div className="pace-h">Cadence de la musique</div>
-        <div className="pace-step" role="group" aria-label="Cadence cible">
-          <button aria-label="Cadence cible : moins" disabled={!ready} onClick={() => onNudge(-step)}>
-            −
-          </button>
+        <div className="pace-h">Cadence cible</div>
+        <div className="pace-slide">
           <span className="pace-v" aria-live="polite">
-            {target !== null ? (
+            {target !== null || draft !== null ? (
               <>
-                <b>{Math.round(target)}</b> pas/min cible
+                <b>{shown}</b> pas/min
               </>
             ) : (
               <>
-                <b>ta foulée</b> la musique te suit
+                <b>—</b> pas de cible
               </>
             )}
           </span>
-          <button aria-label="Cadence cible : plus" disabled={!ready} onClick={() => onNudge(step)}>
-            +
-          </button>
+          <input
+            className="pace-range"
+            type="range"
+            min={TARGET_MIN}
+            max={TARGET_MAX}
+            step={1}
+            value={shown}
+            disabled={!ready}
+            aria-label="Cadence cible en pas par minute"
+            aria-valuetext={`${shown} pas par minute`}
+            onChange={(e) => slide(Number(e.target.value))}
+            onPointerUp={(e) => commit(Number((e.target as HTMLInputElement).value))}
+            onKeyUp={(e) => commit(Number((e.target as HTMLInputElement).value))}
+            style={{ ['--p' as string]: `${((shown - TARGET_MIN) / (TARGET_MAX - TARGET_MIN)) * 100}%` }}
+          />
+          <div className="pace-scale" aria-hidden="true">
+            <span>{TARGET_MIN}</span>
+            <span>160</span>
+            <span>{TARGET_MAX}</span>
+          </div>
+          <small className="pace-note">Le coach te guide vers cette cadence · la musique suit ta foulée</small>
         </div>
         <div className="pace-opts">
           {start !== null && (
@@ -100,7 +146,7 @@ export function PaceSheet({ children, warn, ready, target, start, onNudge, onSet
             </button>
           )}
           <button aria-pressed={target === null} disabled={!ready || target === null} onClick={() => onSet(null)}>
-            Suivre ma foulée
+            Sans cible
           </button>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RECENT_COUNT, isMatched, matchRatio, pickTrack, stepsOf, targetBpmForPace, tempoError, trackCadence, trackMatches } from './selection';
+import { RECENT_COUNT, isMatched, matchRatio, pickTrack, seededRandom, stepsOf, targetBpmForPace, tempoError, trackCadence, trackMatches } from './selection';
 import type { Track } from './types';
 
 let nextId = 1;
@@ -162,5 +162,69 @@ describe('pickOpener', () => {
     const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     for (let i = 0; i < 600; i++) if (pickOpener(pool, { targetPace: 170, mode: 'run' }, [], rand)!.id === pick.id) n++;
     expect(n / 600).toBeGreaterThan(0.38); // 3/6 expected vs 1/4 without priority
+  });
+});
+
+describe('session: no repeats and shuffle', () => {
+  // 8 tracks that all fit 172 spm (85–87 BPM half-time) + two far off
+  const fits = [85, 85.5, 86, 86, 86.5, 87, 85.8, 86.2].map((b) => tr(b));
+  const far = [tr(70), tr(100)];
+  const cat = [...fits, ...far];
+
+  /** play a session of n picks the way the engine does (excludeId = current, played grows) */
+  function session(rand: (() => number) | undefined, n: number): number[] {
+    const played: number[] = [];
+    let cur: number | null = null;
+    for (let i = 0; i < n; i++) {
+      const t: Track = pickTrack(cat, { targetPace: 172, mode: 'run', excludeId: cur, recent: played, played, rand })!;
+      played.push(t.id);
+      cur = t.id;
+    }
+    return played;
+  }
+
+  it('never plays a track twice while another fitting one is unplayed', () => {
+    const order = session(seededRandom(1), fits.length);
+    expect(new Set(order).size).toBe(fits.length);
+    for (const id of order) expect(fits.map((t) => t.id)).toContain(id); // never an off-tempo track instead
+  });
+
+  it('deterministic picks (no rng) also never repeat', () => {
+    const order = session(undefined, fits.length);
+    expect(new Set(order).size).toBe(fits.length);
+  });
+
+  it('once every fitting track was played, the least recently played comes back', () => {
+    const order = session(seededRandom(3), fits.length + 2);
+    expect(order[fits.length]).toBe(order[0]);
+    expect(order[fits.length + 1]).toBe(order[1]);
+  });
+
+  it('an unplayed track slightly off (within the no-repeat window) beats a repeat', () => {
+    const a = tr(86);
+    const b = tr(89); // 178 spm, 3.5 % off
+    expect(pickTrack([a, b], { targetPace: 172, mode: 'run', played: [a.id] })!.id).toBe(b.id);
+  });
+
+  it('a far-off unplayed track does not beat a fitting repeat', () => {
+    const a = tr(86);
+    const b = tr(100); // 200 spm, 16 % off
+    expect(pickTrack([a, b], { targetPace: 172, mode: 'run', played: [a.id] })!.id).toBe(a.id);
+  });
+
+  it('shuffle: different seeds give different orders, the same seed the same order', () => {
+    const orders = new Set<string>();
+    for (let seed = 1; seed <= 8; seed++) orders.add(session(seededRandom(seed), 5).join(','));
+    expect(orders.size).toBeGreaterThan(4);
+    expect(session(seededRandom(42), 6)).toEqual(session(seededRandom(42), 6));
+  });
+
+  it('shuffle stays inside the BPM band: a clearly worse match is never drawn while better ones fit', () => {
+    const good = [tr(86), tr(86.1), tr(85.9)];
+    const meh = tr(89); // 3.5 % off: within tolerance but outside the shuffle band of the 86s
+    const rand = seededRandom(9);
+    for (let i = 0; i < 200; i++) {
+      expect(pickTrack([...good, meh], { targetPace: 172, mode: 'run', rand })!.id).not.toBe(meh.id);
+    }
   });
 });

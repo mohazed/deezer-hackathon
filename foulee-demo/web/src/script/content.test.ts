@@ -13,14 +13,15 @@ const plan: ExercisePlan[] = [
 ];
 
 describe('session script', () => {
-  it('names every track and its cadence in the DJ lines, for every coach', () => {
+  it('run script: no track or artist talk, pace-change lines and every km, for every coach', () => {
     for (const id of Object.keys(PERSONAS)) {
       const s = runScript(id, tracks, { distanceKm: 5, targetMin: 25 }, 170);
-      const dj = s.find((l) => l.key === 'dj@1')!;
-      expect(dj.text).toContain('HUMBLE.');
-      expect(dj.text).toContain('150');
-      expect(s.find((l) => l.key === 'dj@2')!.text).toContain('One More Time');
-      expect(s.some((l) => l.key === 'km_5')).toBe(true);
+      expect(s.some((l) => l.key.startsWith('dj@') || l.role === 'artist')).toBe(false);
+      expect(s.some((l) => /^(steady|back_on_beat)/.test(l.key) || l.key.includes('@'))).toBe(false);
+      for (const l of s) expect(l.text).not.toMatch(/HUMBLE|Kendrick|One More Time|Daft Punk/);
+      for (const k of ['recup_start~0', 'recup_end~0', 'sprint_end~0', 'rhythm_warning~0', 'slowing_beat~0', 'speeding_beat~0'])
+        expect(s.some((l) => l.key === k)).toBe(true);
+      for (let n = 1; n <= 5; n++) expect(s.some((l) => l.key === `km_${n}`)).toBe(true);
       for (const l of s) expect(l.text).not.toMatch(/undefined|NaN|\$\{/);
     }
   });

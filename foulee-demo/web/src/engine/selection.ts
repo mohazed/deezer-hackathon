@@ -51,16 +51,33 @@ export interface PickOptions {
   /** Never pick this id unless it is the only track. */
   excludeId?: number | null;
   tolerance?: number;
-  /** Random source: small score jitter so equally good tracks rotate instead of always the same one. */
+  /**
+   * Random source for the shuffle: when given, the pick is drawn uniformly among the tracks whose score is
+   * within SHUFFLE_BAND of the best one (equally good BPM matches rotate). Without it the pick is
+   * deterministic (best score, lowest id on ties).
+   */
   rand?: () => number;
+  /**
+   * Tracks already played this session, oldest first (repeats allowed). A played track is never picked
+   * again while an unplayed one fits the tempo (within NO_REPEAT_WINDOW); once every fitting track has been
+   * played, the least recently played fitting track comes back.
+   */
+  played?: number[];
 }
+
+/** Score band (≈ 2.5 % tempo error) inside which tracks count as equally good and are shuffled. */
+export const SHUFFLE_BAND = 0.25;
+/**
+ * No-repeat: an unplayed track this far from the target cadence (relative) still beats a repeat.
+ * Beyond it the music would no longer follow the runner, so a least-recently played fitting track wins.
+ */
+export const NO_REPEAT_WINDOW = 0.08;
 
 /** Lower is better. Exposed for tests/debugging. */
 export function scoreTrack(t: Track, o: PickOptions, recent: Set<number>): number {
   const cad = trackCadence(t);
   let s = tempoError(cad, o.targetPace) * 10; // 4 % off → +0.4
   if (recent.has(t.id)) s += 1;
-  if (o.rand) s += o.rand() * 0.5;
   if (t.priority) s -= t.priority === 2 ? 0.2 : 0.08;
   switch (o.mode) {
     case 'recup':
@@ -81,9 +98,11 @@ export function scoreTrack(t: Track, o: PickOptions, recent: Set<number>): numbe
 
 /**
  * Choose the next track.
+ * - never a track already played this session while an unplayed one fits (see PickOptions.played)
  * - candidates whose cadence is within ±tolerance of targetPace (falls back to the closest if none)
  * - prefers tracks not in the last RECENT_COUNT played
  * - recup prefers `calm`, sprint prefers high energy at/above target
+ * - with `rand`: shuffled among the candidates within SHUFFLE_BAND of the best score
  */
 export function pickTrack(catalog: Track[], o: PickOptions): Track | null {
   if (catalog.length === 0) return null;
@@ -92,6 +111,27 @@ export function pickTrack(catalog: Track[], o: PickOptions): Track | null {
 
   const tol = o.tolerance ?? (o.mode === 'recup' ? RECUP_TOLERANCE : TEMPO_TOLERANCE);
   const err = (t: Track) => tempoError(trackCadence(t), o.targetPace);
+
+  // no repeats within the session
+  if (o.played?.length) {
+    const lastPlayed = new Map<number, number>();
+    o.played.forEach((id, i) => lastPlayed.set(id, i));
+    const fresh = pool.filter((t) => !lastPlayed.has(t.id));
+    const window = Math.max(tol, NO_REPEAT_WINDOW);
+    if (fresh.some((t) => err(t) <= window)) {
+      pool = fresh;
+    } else {
+      // every fitting track was played: the least recently played fitting ones come back
+      const fitting = pool.filter((t) => err(t) <= window);
+      if (fitting.length) {
+        const oldest = Math.min(...fitting.map((t) => lastPlayed.get(t.id) ?? -1));
+        pool = fitting.filter((t) => (lastPlayed.get(t.id) ?? -1) === oldest);
+      } else if (fresh.length) {
+        pool = fresh; // nothing fits the tempo at all: at least don't repeat
+      }
+    }
+  }
+
   let candidates = pool.filter((t) => err(t) <= tol);
   if (candidates.length === 0) {
     const best = Math.min(...pool.map(err));
@@ -99,16 +139,30 @@ export function pickTrack(catalog: Track[], o: PickOptions): Track | null {
   }
 
   const recent = new Set((o.recent ?? []).slice(-RECENT_COUNT));
+  const scored = candidates.map((t) => ({ t, s: scoreTrack(t, o, recent) }));
+  const bestScore = Math.min(...scored.map((x) => x.s));
+  if (o.rand) {
+    const band = scored.filter((x) => x.s <= bestScore + SHUFFLE_BAND).sort((a, b) => a.t.id - b.t.id);
+    const i = Math.min(band.length - 1, Math.floor(o.rand() * band.length));
+    return band[i].t;
+  }
   let bestTrack: Track | null = null;
-  let bestScore = Infinity;
-  for (const t of candidates) {
-    const s = scoreTrack(t, o, recent);
-    if (s < bestScore - 1e-9 || (Math.abs(s - bestScore) <= 1e-9 && bestTrack && t.id < bestTrack.id)) {
-      bestScore = s;
-      bestTrack = t;
-    }
+  for (const { t, s } of scored) {
+    if (Math.abs(s - bestScore) <= 1e-9 && (!bestTrack || t.id < bestTrack.id)) bestTrack = t;
   }
   return bestTrack;
+}
+
+/** Small seedable PRNG (mulberry32) so tests (and replays) can inject a reproducible shuffle. */
+export function seededRandom(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 /**

@@ -20,12 +20,30 @@
   transition: transform .2s cubic-bezier(.34, 1.4, .64, 1), opacity .15s ease, visibility 0s; }
 .pace-grab { display: block; width: 36px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .25); margin: 0 auto 8px; }
 .pace-h { font-size: 12px; font-weight: 700; color: rgba(255, 255, 255, .62); text-align: center; text-transform: uppercase; letter-spacing: .04em; }
-.pace-step { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
-.pace-step > button { width: 48px; height: 48px; flex: none; border-radius: 50%; background: rgba(255, 255, 255, .14); color: #fff; font-size: 24px; font-weight: 600; line-height: 1; }
-.pace-step > button:active:not(:disabled) { background: rgba(255, 255, 255, .3); }
-.pace-step > button:disabled { opacity: .4; }
-.pace-v { display: grid; text-align: center; font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, .7); line-height: 1.2; }
-.pace-v b { font-size: 26px; font-weight: 800; color: #fff; }
+.pace-slide { display: grid; gap: 6px; margin-top: 10px; }
+.pace-v { display: flex; align-items: baseline; justify-content: center; gap: 6px; font-family: var(--n-ui, 'Figtree', system-ui, sans-serif);
+  font-size: 13px; font-weight: 700; color: rgba(255, 255, 255, .7); line-height: 1.1; }
+.pace-v b { font-size: 34px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+
+/* target-cadence slider: purple fill up to the thumb, big white thumb with a purple ring */
+.pace-range { --p: 50%; -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: transparent;
+  cursor: pointer; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+.pace-range:focus { outline: none; }
+.pace-range::-webkit-slider-runnable-track { height: 8px; border-radius: 999px;
+  background: linear-gradient(to right, #A238FF 0 var(--p), rgba(255, 255, 255, .16) var(--p) 100%); }
+.pace-range::-moz-range-track { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .16); }
+.pace-range::-moz-range-progress { height: 8px; border-radius: 999px; background: #A238FF; }
+.pace-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 32px; height: 32px; margin-top: -12px; border-radius: 50%;
+  background: #fff; border: 4px solid #A238FF; box-shadow: 0 4px 14px rgba(0, 0, 0, .45); transition: transform .12s ease; }
+.pace-range::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 4px solid #A238FF;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .45); }
+.pace-range:active::-webkit-slider-thumb { transform: scale(1.12); }
+.pace-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(162, 56, 255, .45); }
+.pace-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px rgba(162, 56, 255, .45); }
+.pace-range:disabled { opacity: .4; cursor: default; }
+.pace-scale { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: rgba(255, 255, 255, .5);
+  font-variant-numeric: tabular-nums; margin-top: -4px; }
+.pace-note { text-align: center; font-size: 11.5px; font-weight: 600; color: rgba(255, 255, 255, .55); }
 .pace-opts { display: flex; gap: 8px; margin-top: 12px; }
 .pace-opts > button { flex: 1; min-height: 40px; border-radius: 999px; background: rgba(255, 255, 255, .1); color: #fff; font-size: 13px; font-weight: 700; padding: 8px 10px; }
 .pace-opts > button[aria-pressed='true'] { background: #fff; color: #0F0D13; opacity: 1; }
@@ -37,4 +55,5 @@
   .pace-panel, .pace.open .pace-panel { transform: none; transition: opacity .01s linear, visibility 0s; }
   .pace-scrim { animation: none; }
   .pace-tgt svg { transition: none; }
+  .pace-range::-webkit-slider-thumb { transition: none; }
 }
