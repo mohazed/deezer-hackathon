@@ -151,6 +151,7 @@ const https = process.env.HTTPS === '1'
 export default defineConfig({
   plugins: [react(), devApi(), ...(https ? [basicSsl({ name: 'foulee-dev' })] : [])],
   // reachable from a phone on the same Wi-Fi (also `npm run dev -- --host`)
-  server: { host: true },
+  // also served through a Cloudflare quick tunnel (trusted HTTPS for phones): `cloudflared tunnel --url http://localhost:5173`
+  server: { host: true, allowedHosts: ['.trycloudflare.com'] },
   preview: { host: true },
 })
