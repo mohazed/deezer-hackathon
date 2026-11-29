@@ -1,22 +1,46 @@
-# Deezer hackathon: Foulée
+# Cadence: your music follows your stride
 
-A running DJ: the music follows the runner's cadence. The web demo uses a pace slider to simulate the runner.
+Deezer hackathon project (codename Foulée). Cadence is a running and workout companion: it reads your step cadence and plays the Deezer track whose BPM matches it, while a voice coach talks you through the session.
 
-## Run the demo
+## What it does
+- **Run**: set a goal (distance, time or pace) and the engine picks and blends tracks at your cadence. It supports sprint and recovery intervals, a live BPM chip, and a summary with the cadence curve and the artist that pushed you.
+- **Gym and Hyrox**: guided sets and rests with a countdown, voice cues and music between sets.
+- **Cadence from the phone**: on a phone the accelerometer measures your steps (a rolling average over about 4 s, so one missed step does not change the music). On a laptop a pace slider simulates the runner.
+- **Playlist**: pick genres and eras, search in plain language, or import tracks from Deezer. Your likes and skips tune the next sessions.
+- **Coaches**: 11 voiced coaches in French or English, including Éric and Tibo (Gradium voice clones), Marine, a drill sergeant, a match commentator, a granny and a philosophy teacher. You can also write your own coach or run with no coach (countdown beeps only).
+- **Full tracks**: with a Deezer Premium account connected, the Deezer SDK plays the full song instead of the 30 s preview.
+
+## Run it
 ```sh
 python3 foulee-demo/pipeline/get_previews.py   # downloads the 30 s Deezer previews (not in git)
 cd foulee-demo/web
 npm install
-npm run dev                                      # laptop: pace from the slider
-npm run dev:phone                                # phone: HTTPS on the Wi-Fi, pace from the accelerometer
+npm run dev          # laptop: http://localhost:5173, pace from the slider
+npm run dev:phone    # phone: HTTPS on the Wi-Fi, pace from the accelerometer
+npm run dev:deezer   # Deezer login and full tracks: http://localhost:3000 only
 ```
-On the phone, open the printed `https://` Network URL (same Wi-Fi), accept the self-signed certificate warning, then tap "Démarrer la course": it starts the audio and asks for motion access in the same tap. Hold the phone or put it in a pocket. The cadence is a rolling average over about 4 s (autocorrelation, then a median, then an exponential average), so one missed step does not change the music. The slider stays available as a backup ("Curseur").
+
+**On a phone:** connect it to the same Wi-Fi as the computer and open the `https://` Network URL that `dev:phone` prints. Accept the self-signed certificate warning; HTTPS is required because phones only expose motion sensors to secure pages.
+
+**Optional keys:** put these in a `.env` file at the repo root (it is git-ignored). The app runs without them, using the pre-generated coach audio.
+- `GRADIUM_API_KEY`: live text-to-speech for custom coaches.
+- `ANTHROPIC_API_KEY`: plain-language music search and custom coach lines.
+- `DEEZER_CLIENT_ID` and `DEEZER_APP_ID`: Deezer login and full tracks (see `foulee-demo/NEXT_STEPS.md`).
+
+**Checks:**
+```sh
+cd foulee-demo/web
+npx tsc -b && npx vitest run
+```
 
 ## Folders
-- `foulee-demo/web`: Vite + React + TypeScript app with the Web Audio engine
-- `foulee-demo/pipeline`: Deezer fetch and beat_this analysis that builds `catalog.json`
-- `foulee-demo/voice`: coach voice generation with Chatterbox (`voice.json` and the mp3s are committed)
-- `foulee-demo/CONTRACT.md`: shared specification
-- `PLAYBOOK.md`: hackathon playbook
+- `foulee-demo/web`: Vite + React + TypeScript app. It holds the Web Audio engine (`src/engine`), the gym mode (`src/gym`), the cadence sensor (`src/sensor`), the screens (`src/ui`) and the dev API handlers (`server/`).
+- `foulee-demo/pipeline`: fetches tracks from Deezer and runs beat_this to build `catalog.json`.
+- `foulee-demo/voice`: generates the coach lines. `coaches/clones/` holds the Gradium clone sources; the generated `voice.json` and mp3s are committed under `web/public/audio/coaches/`.
+- `foulee-demo/design`: screen mockups.
+- `foulee-demo/CONTRACT.md`: shared specification between the lanes.
+- `foulee-demo/NEXT_STEPS.md`: pre-demo checklist and what is left to do (in French).
+- `PLAYBOOK.md`: hackathon playbook.
 
-Coach voice credits: Chatterbox (MIT), reference voices from the Expresso dataset (CC-BY-NC 4.0, non-commercial).
+## Credits
+Coach voices: Gradium text-to-speech for every coach; Éric and Tibo are cloned from real voices. `foulee-demo/voice` can also generate lines with Chatterbox (MIT) and reference voices from the Expresso dataset (CC-BY-NC 4.0, non-commercial). Music: Deezer API previews and the Deezer SDK.
