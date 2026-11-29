@@ -38,9 +38,12 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('coach data (public/coaches.json + voice.json files)', () => {
   const coaches = Object.values(coachesData)[0];
-  it('has the 10 plan coaches + the eric/tibo clones with the right languages', () => {
-    expect(coaches.map((c) => c.id)).toEqual(['hype-us', 'grande-soeur', 'sergent', 'pote-quartier', 'commentateur',
-      'zen', 'rappeur-egotrip', 'mamie', 'prof-philo', 'speaker-salle', 'eric', 'tibo']);
+  it('features eric/tibo/Marine first and drops pote-quartier', () => {
+    expect(coaches.map((c) => c.id)).toEqual([
+      'eric', 'tibo', 'grande-soeur', 'hype-us', 'sergent', 'commentateur',
+      'zen', 'rappeur-egotrip', 'mamie', 'prof-philo', 'speaker-salle',
+    ]);
+    expect(coaches.find((c) => c.id === 'grande-soeur')?.name).toBe('Marine');
     const en = coaches.filter((c) => c.lang === 'en').map((c) => c.id).sort();
     expect(en).toEqual(['commentateur', 'hype-us', 'rappeur-egotrip', 'sergent', 'speaker-salle']);
     for (const c of coaches) expect(c.voiceUrl).toBe(`/audio/coaches/${c.id}/voice.json`);

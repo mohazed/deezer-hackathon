@@ -39,7 +39,7 @@ import { CUSTOM_COACH, coachColor, coachInitials, musicSummary, parseCoachPrefs,
 
 describe('coach helpers', () => {
   it('initials and colours', () => {
-    expect(coachInitials('grande-soeur', 'La grande sœur')).toBe('GS');
+    expect(coachInitials('grande-soeur', 'Marine')).toBe('MR');
     expect(coachInitials('x', 'Le coach nocturne')).toBe('CN');
     expect(coachInitials('y', 'Zorro')).toBe('ZO');
     expect(coachColor('sergent')).toBe('#3E6B4F');

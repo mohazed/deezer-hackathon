@@ -74,18 +74,17 @@ export const CUSTOM_COACH = '__custom__';
 export const NO_COACH = '__none__';
 
 const COACH_EMOJIS: Readonly<Record<string, string>> = {
+  eric: '🎙️',
+  tibo: '💪',
+  'grande-soeur': '🇫🇷',
   'hype-us': '🔥',
-  'grande-soeur': '🫶',
   sergent: '🪖',
-  'pote-quartier': '🤝',
   commentateur: '🎙️',
   zen: '🧘',
   'rappeur-egotrip': '🎤',
   mamie: '👵',
   'prof-philo': '📚',
   'speaker-salle': '🥊',
-  eric: '🎙️',
-  tibo: '💪',
   [CUSTOM_COACH]: '✨',
   [NO_COACH]: '🚫',
 };
@@ -95,18 +94,17 @@ export function coachEmoji(id: string): string | undefined {
 }
 
 const COACH_COLORS: Record<string, string> = {
+  eric: '#1A1A2E',
+  tibo: '#E85D04',
+  'grande-soeur': '#002654',
   'hype-us': '#FF5C38',
-  'grande-soeur': '#B5446E',
   sergent: '#3E6B4F',
-  'pote-quartier': '#8F6B3E',
   commentateur: '#3E6B8F',
   zen: '#2F7D5B',
   'rappeur-egotrip': '#7E3FBF',
   mamie: '#2B4C7E',
   'prof-philo': '#5A4B8F',
   'speaker-salle': '#C2452D',
-  eric: '#1A1A2E',
-  tibo: '#E85D04',
   [CUSTOM_COACH]: '#A238FF',
   [NO_COACH]: '#373342',
 };
@@ -130,22 +128,21 @@ export function coachGradient(color: string) {
 }
 
 const COACH_INITIALS: Record<string, string> = {
+  eric: 'ER',
+  tibo: 'TB',
+  'grande-soeur': 'MR',
   'hype-us': 'HC',
-  'grande-soeur': 'GS',
   sergent: 'SG',
-  'pote-quartier': 'PQ',
   commentateur: 'CO',
   zen: 'ZN',
   'rappeur-egotrip': 'RE',
   mamie: 'MA',
   'prof-philo': 'PP',
   'speaker-salle': 'SP',
-  eric: 'ER',
-  tibo: 'TB',
   [CUSTOM_COACH]: 'MC',
 };
 
-/** Two-letter avatar for a coach: "La grande sœur" -> "GS". */
+/** Two-letter avatar for a coach: "Marine" -> "MR". */
 export function coachInitials(id: string, name: string): string {
   if (COACH_INITIALS[id]) return COACH_INITIALS[id];
   const w = name

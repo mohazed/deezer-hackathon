@@ -105,7 +105,7 @@ describe('scripts', () => {
   });
 
   it('gym: consecutive set lines do not reuse the same phrasing', () => {
-    const s = gymScript('pote-quartier', plan, [], undefined, { rng: seededRng(9) });
+    const s = gymScript('tibo', plan, [], undefined, { rng: seededRng(9) });
     const rests = s.filter((l) => l.key.startsWith('gym_rest_start:')).map((l) => l.text.replace(/\d+|Squat|Développé couché|Rowing barre/g, '#'));
     for (let i = 1; i < rests.length; i++) expect(rests[i]).not.toBe(rests[i - 1]);
     for (const k of ['gym_set_end~3', 'gym_pause~3', 'gym_resume~3']) expect(s.some((l) => l.key === k)).toBe(true);

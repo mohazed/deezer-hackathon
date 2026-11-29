@@ -9,8 +9,8 @@ export type MusicPrefs = {
 };
 
 export interface Coach {
-  id: string; // kebab-case, e.g. 'hype-us', 'grande-soeur'
-  name: string; // display name, e.g. 'La grande sœur'
+  id: string; // kebab-case, e.g. 'eric', 'grande-soeur' (Marine)
+  name: string; // display name, e.g. 'Éric', 'Marine'
   tagline: string; // one line under the name
   lang: 'en' | 'fr';
   prompt: string; // personality prompt, editable in the entry screen

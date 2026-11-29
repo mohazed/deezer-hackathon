@@ -5,7 +5,7 @@ import type { Coach } from '../session/types';
 export type { Coach };
 export * from './policy';
 
-export const DEFAULT_COACH_ID = 'hype-us';
+export const DEFAULT_COACH_ID = 'eric';
 
 export interface VoiceLineDoc {
   id: string;
@@ -23,11 +23,11 @@ export interface VoiceDoc {
 const FALLBACK_COACHES: Coach[] = [
   {
     id: DEFAULT_COACH_ID,
-    name: 'Hype coach US',
-    tagline: 'Rap US, énergie maximale, il cale le beat sur tes pas.',
-    lang: 'en',
-    prompt: 'Coach de course américain façon hype man de rap US, très énergique, en anglais.',
-    voiceUrl: '/voice.json',
+    name: 'Éric',
+    tagline: 'Ton tribun. Il te sermonne, mais tu tiens le rythme.',
+    lang: 'fr',
+    prompt: 'Coach de course français à la voix de tribun, emphatique, discipliné.',
+    voiceUrl: '/audio/coaches/eric/voice.json',
   },
 ];
 

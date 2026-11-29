@@ -51,13 +51,14 @@ export function tapTarget(page: StoryPage, x: number, width: number): StoryPage 
 }
 
 const COACH_COLORS: Record<string, string> = {
+  eric: '#1A1A2E',
+  tibo: '#E85D04',
   'hype-us': '#C2410C',
-  'grande-soeur': '#B5446E',
+  'grande-soeur': '#002654',
   sergent: '#4D5B2E',
   commentateur: '#1F6F8B',
   'speaker-salle': '#A16207',
   'rappeur-egotrip': '#9F1239',
-  'pote-quartier': '#2E7D5B',
   zen: '#3E6B8F',
   mamie: '#9C5B3B',
   'prof-philo': '#475569',
@@ -71,7 +72,7 @@ export function coachColor(coachId: string): string {
   return FALLBACK_COLORS[h % FALLBACK_COLORS.length];
 }
 
-/** "La grande sœur" -> "GS", "Hype coach US" -> "HC". */
+/** "Marine" -> "M", "Hype coach US" -> "HC". */
 export function coachInitials(name: string): string {
   const words = name
     .replace(/[«»"']/g, ' ')

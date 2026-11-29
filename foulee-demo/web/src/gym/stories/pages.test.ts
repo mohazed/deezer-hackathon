@@ -32,6 +32,6 @@ describe('gym stories', () => {
     expect(exerciseNames({ ...DEFAULT_GYM_PROGRAM, exercises: 2 })).toEqual(['Développé couché', 'Squat']);
     expect(exerciseNames({ ...DEFAULT_GYM_PROGRAM, style: 'hyrox', exercises: 1 })).toEqual(['SkiErg']);
     expect(exerciseNames({ ...DEFAULT_GYM_PROGRAM, exercises: 7 })[6]).toBe('Exercice 7');
-    expect(coachInitials('La grande sœur')).toBe('GS');
+    expect(coachInitials('Marine')).toBe('M');
   });
 });
