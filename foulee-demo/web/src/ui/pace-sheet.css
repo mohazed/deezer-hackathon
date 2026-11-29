@@ -1,5 +1,5 @@
 /* Run player: the bottom cadence pill opens a compact panel with every pace control (imported after natif.css). */
-.pace { position: relative; margin-top: 18px; }
+.pace { position: relative; margin-top: 10px; }
 .pace.open { z-index: 31; }
 .pace .pl-cad.pace-pill { margin-top: 0; width: 100%; text-align: left; font: inherit; font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, .78);
   padding-right: 14px; transition: background-color .15s ease; -webkit-tap-highlight-color: transparent; }
@@ -49,6 +49,28 @@
 .pace-opts > button[aria-pressed='true'] { background: #fff; color: #0F0D13; opacity: 1; }
 .pace-opts > button:disabled { cursor: default; }
 
+/* Récup (toggle) and Sprint (one-shot): their own row just above the cadence pill, never inside it */
+.pl-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.pl-mode { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 14px;
+  border-radius: 999px; border: 1.5px solid transparent; font-family: var(--n-ui, 'Figtree', system-ui, sans-serif);
+  font-size: 14px; font-weight: 800; color: #fff; white-space: nowrap; -webkit-tap-highlight-color: transparent;
+  transition: transform .1s ease, background-color .15s ease, border-color .15s ease, color .15s ease; }
+.pl-mode:active:not(:disabled) { transform: scale(.96); }
+.pl-mode:disabled { opacity: .45; cursor: default; }
+.pl-mode:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(162, 56, 255, .5); }
+.pl-mode.recup { background: rgba(255, 255, 255, .12); }
+.pl-mode.recup i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .7); flex: none; }
+.pl-mode.recup[aria-checked='true'] { background: rgba(162, 56, 255, .22); border-color: #A238FF; }
+.pl-mode.recup[aria-checked='true'] i { background: #A238FF; border-color: #A238FF; box-shadow: 0 0 0 3px rgba(162, 56, 255, .3); }
+.pl-mode.sprint { background: #A238FF; }
+.pl-mode.sprint[aria-pressed='true'] { background: #fff; color: #0F0D13; opacity: 1; }
+
+/* BPM of the track playing, next to its title */
+.pl-bpm { flex: none; align-self: center; display: inline-flex; align-items: baseline; gap: 4px; padding: 5px 10px; border-radius: 999px;
+  background: rgba(162, 56, 255, .2); color: rgba(255, 255, 255, .8); font-size: 11.5px; font-weight: 800; letter-spacing: .02em;
+  white-space: nowrap; animation: pace-fade .35s ease both; }
+.pl-bpm b { font-size: 15px; color: #fff; font-variant-numeric: tabular-nums; }
+
 @keyframes pace-fade { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -56,4 +78,5 @@
   .pace-scrim { animation: none; }
   .pace-tgt svg { transition: none; }
   .pace-range::-webkit-slider-thumb { transition: none; }
+  .pl-mode, .pl-bpm { transition: none; animation: none; }
 }

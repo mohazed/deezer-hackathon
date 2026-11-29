@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { RECENT_COUNT, isMatched, matchRatio, pickTrack, seededRandom, stepsOf, targetBpmForPace, tempoError, trackCadence, trackMatches } from './selection';
+import { RECENT_COUNT, isMatched, matchRatio, pickTrack, seededRandom, stepsOf, targetBpmForPace, tempoError, trackCadence, trackKey, trackMatches } from './selection';
 import type { Track } from './types';
 
 let nextId = 1;
 function tr(bpm: number, extra: Partial<Track> = {}): Track {
+  const id = nextId++;
   return {
-    id: nextId++,
-    title: `T${bpm}`,
+    id,
+    title: `T${bpm} #${id}`,
     artist: 'A',
     cover: '',
     file: '',
@@ -183,33 +184,72 @@ describe('session: no repeats and shuffle', () => {
     return played;
   }
 
-  it('never plays a track twice while another fitting one is unplayed', () => {
-    const order = session(seededRandom(1), fits.length);
-    expect(new Set(order).size).toBe(fits.length);
-    for (const id of order) expect(fits.map((t) => t.id)).toContain(id); // never an off-tempo track instead
+  it('plays the fitting tracks first, never twice, then the off-tempo ones before any repeat', () => {
+    const order = session(seededRandom(1), cat.length);
+    expect(new Set(order).size).toBe(cat.length); // the whole pool, no repeat
+    const fitIds = fits.map((t) => t.id);
+    for (const id of order.slice(0, fits.length)) expect(fitIds).toContain(id); // best BPM matches first
   });
 
   it('deterministic picks (no rng) also never repeat', () => {
-    const order = session(undefined, fits.length);
-    expect(new Set(order).size).toBe(fits.length);
+    const order = session(undefined, cat.length);
+    expect(new Set(order).size).toBe(cat.length);
   });
 
-  it('once every fitting track was played, the least recently played comes back', () => {
-    const order = session(seededRandom(3), fits.length + 2);
-    expect(order[fits.length]).toBe(order[0]);
-    expect(order[fits.length + 1]).toBe(order[1]);
+  it('only once EVERY track in the pool was played, the least recently played fitting one comes back', () => {
+    const order = session(seededRandom(3), cat.length + 2);
+    expect(order[cat.length]).toBe(order[0]);
+    expect(order[cat.length + 1]).toBe(order[1]);
   });
 
-  it('an unplayed track slightly off (within the no-repeat window) beats a repeat', () => {
+  it('an unplayed track slightly off beats a repeat', () => {
     const a = tr(86);
     const b = tr(89); // 178 spm, 3.5 % off
     expect(pickTrack([a, b], { targetPace: 172, mode: 'run', played: [a.id] })!.id).toBe(b.id);
   });
 
-  it('a far-off unplayed track does not beat a fitting repeat', () => {
+  it('a far-off unplayed track (outside ±8 %) still beats a fitting repeat', () => {
     const a = tr(86);
     const b = tr(100); // 200 spm, 16 % off
-    expect(pickTrack([a, b], { targetPace: 172, mode: 'run', played: [a.id] })!.id).toBe(a.id);
+    expect(pickTrack([a, b], { targetPace: 172, mode: 'run', played: [a.id] })!.id).toBe(b.id);
+  });
+
+  it('among unplayed tracks outside the band, the closest BPM wins (random only among near-equal ones)', () => {
+    const a = tr(86);
+    const near = tr(95); // 190 spm, 10 % off
+    const nearToo = tr(95.2);
+    const far = tr(110); // 220 spm
+    const slow = tr(70); // 140 spm, 19 % off
+    for (let seed = 1; seed <= 30; seed++) {
+      const t = pickTrack([a, near, nearToo, far, slow], { targetPace: 172, mode: 'run', played: [a.id], rand: seededRandom(seed) })!;
+      expect([near.id, nearToo.id]).toContain(t.id);
+    }
+  });
+
+  it('half/double time counts: a 172 BPM full-time track matches 172 spm as well as an 86 BPM half-time one', () => {
+    const a = tr(86);
+    const full = tr(172, { stepsPerBeat: 1 });
+    const off = tr(92);
+    expect(pickTrack([a, full, off], { targetPace: 172, mode: 'run', played: [a.id] })!.id).toBe(full.id);
+  });
+
+  it('the same song under another id counts as played (title + artist, normalized)', () => {
+    const a = tr(86, { title: 'Lose Yourself', artist: 'Eminem' });
+    const dup = tr(86, { title: 'Lose Yourself (Soundtrack Version) - Remastered', artist: 'EMINEM, Dr. Dre' });
+    const other = tr(92, { title: 'Till I Collapse', artist: 'Eminem' });
+    expect(trackKey(a)).toBe(trackKey(dup));
+    expect(trackKey(a)).not.toBe(trackKey(other));
+    // dup fits 172 spm perfectly, other is 7 % off: the duplicate is still never picked
+    for (let seed = 1; seed <= 10; seed++) {
+      expect(pickTrack([a, dup, other], { targetPace: 172, mode: 'run', played: [a.id], rand: seededRandom(seed) })!.id).toBe(other.id);
+    }
+    // even when the played track left the pool: playedKeys carries its identity
+    expect(pickTrack([dup, other], { targetPace: 172, mode: 'run', played: [a.id], playedKeys: [trackKey(a)] })!.id).toBe(other.id);
+  });
+
+  it('trackKey ignores accents, case, punctuation and featurings', () => {
+    expect(trackKey({ title: 'Déjà Vu (feat. X)', artist: 'Beyoncé feat. Jay-Z' })).toBe(trackKey({ title: 'deja vu', artist: 'Beyonce' }));
+    expect(trackKey({ title: 'Song ft. Someone', artist: 'A & B' })).toBe(trackKey({ title: 'Song', artist: 'A' }));
   });
 
   it('shuffle: different seeds give different orders, the same seed the same order', () => {

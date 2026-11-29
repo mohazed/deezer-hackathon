@@ -4,8 +4,10 @@ import type { Track } from '../../engine';
 import {
   adaptiveNext,
   calibrateStride,
+  loadCatalog,
   simulatedCalibration,
   targetCadenceFor,
+  topUpPool,
   type AdaptiveMode,
   type FouleeTrack,
 } from '../../playlist';
@@ -112,6 +114,26 @@ export function RunScreen({ session, onFinish }: { session: Session; onFinish: (
     if (!engine) return;
     void engine.addTracks?.(session.tracks);
   }, [engine, session.tracks]);
+
+  // Strict no-repeat + previews played once: a long run would exhaust the playlist. When few distinct
+  // unplayed songs are left, add catalog tracks (same genres first, near the runner's cadence) to the pool.
+  const toppingUp = useRef(false);
+  useEffect(() => {
+    if (!engine?.addTracks || toppingUp.current || !played.length) return;
+    toppingUp.current = true;
+    void loadCatalog()
+      .then(async (catalog) => {
+        const add = topUpPool(catalog, pool.current, played, { cadence: engine.getState().pace });
+        if (!add.length) return;
+        pool.current = [...pool.current, ...add];
+        setExtraTracks((x) => [...x, ...add]);
+        await engine.addTracks?.(add);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        toppingUp.current = false;
+      });
+  }, [engine, played]);
 
   // Session script (coach + DJ): rendered with Gradium in the background as soon as the engine is up.
   // Lines arrive one by one and replace the coach's generic ones (offline: the generic ones stay).

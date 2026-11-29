@@ -183,6 +183,11 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
                   : 'Extraits Deezer et analyse des temps'}
             </div>
           </div>
+          {shown && s.current && bpm !== null && (
+            <span className="pl-bpm tnum" key={s.current.id} title={`Tempo du morceau : ${bpm} BPM`}>
+              <b>{bpm}</b> BPM
+            </span>
+          )}
           <button
             className={`pl-icon heart${isLiked ? ' on' : ''}`}
             aria-label="Coup de cœur"
@@ -229,30 +234,33 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
             <IconNext />
           </button>
         </nav>
-        {!interval && (
-          <div className="pl-modes">
-            <button
-              className="pl-btn"
-              role="switch"
-              aria-checked={s.mode === 'recup'}
-              disabled={!live}
-              onClick={() => engine?.setRecup(s.mode !== 'recup')}
-            >
-              {s.mode === 'recup' ? 'Reprendre' : 'Récup'}
-            </button>
-            <button
-              className="pl-btn primary"
-              aria-pressed={sprinting || sprintAsked || !!cd}
-              disabled={!live || sprinting || !!cd}
-              onClick={() => {
-                setSprintFrom(s.current?.id ?? null);
-                engine?.sprint();
-              }}
-            >
-              {sprintLabel}
-            </button>
-          </div>
-        )}
+        {/* Récup / Sprint: a row of their own right above the cadence pill (in free and programmed runs) */}
+        <div className="pl-modes" role="group" aria-label="Récupération et sprint">
+          <button
+            className="pl-mode recup"
+            role="switch"
+            aria-checked={s.mode === 'recup'}
+            disabled={!live}
+            onClick={() => engine?.setRecup(s.mode !== 'recup')}
+          >
+            <i aria-hidden="true" />
+            {s.mode === 'recup' ? 'Récup en cours' : 'Récup'}
+          </button>
+          <button
+            className="pl-mode sprint"
+            aria-pressed={sprinting || sprintAsked || !!cd}
+            disabled={!live || sprinting || !!cd}
+            onClick={() => {
+              setSprintFrom(s.current?.id ?? null);
+              engine?.sprint();
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="currentColor" />
+            </svg>
+            {sprintLabel}
+          </button>
+        </div>
 
         <PaceSheet
           warn={warning}

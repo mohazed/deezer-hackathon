@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baseLength, chooseLoop, extendTrack, hypeScore, targetLength, toBufferTime, MAX_LENGTH, MIN_LENGTH } from './extend';
+import { baseLength, chooseLoop, extendTrack, hypeScore, targetLength, toBufferTime, MAX_LENGTH, MAX_REPEATS, MIN_LENGTH } from './extend';
 import type { Track } from './types';
 
 // 30 s preview at 120 BPM: a beat every 0.5 s, a bar (downbeat) every 2 s
@@ -7,16 +7,30 @@ const beats = Array.from({ length: 58 }, (_, i) => 0.5 + i * 0.5);
 const downbeats = beats.filter((_, i) => i % 4 === 0);
 const track = { id: 7, title: 't', artist: 'a', bpm: 120, stepsPerBeat: 1, beats, downbeats, hookStart: 8.5, duration: 30, energy: 0.6 } as unknown as Track;
 
-describe('extended mix', () => {
+describe('previews never loop', () => {
+  it('MAX_REPEATS is 0: an audible preview plays once, whatever the target length', () => {
+    expect(MAX_REPEATS).toBe(0);
+    for (const target of [36, 45, 60, 80, 110, 900]) {
+      expect(chooseLoop(track, 30, target)).toBeNull();
+      const { track: x, loop } = extendTrack(track, 30, target);
+      expect(loop).toBeNull();
+      expect(x.duration).toBe(30);
+      expect(x.beats).toEqual(track.beats);
+    }
+  });
+});
+
+// The loop machinery only serves the muted preview that keeps time under a full Deezer song (explicit maxRepeats).
+describe('extended mix (silent clock under full songs)', () => {
   it('loops an 8-bar phrase starting on the hook downbeat', () => {
-    const lp = chooseLoop(track, 30, 60)!;
+    const lp = chooseLoop(track, 30, 60, 1)!;
     expect(lp.start).toBe(8.5);
     expect(lp.end).toBe(24.5);
-    expect(lp.repeats).toBe(1); // a preview is looped once at most: 30 s + 16 s ≈ 46 s
+    expect(lp.repeats).toBe(1); // 30 s + 16 s ≈ 46 s
   });
 
   it('keeps the beat grid regular across the loop', () => {
-    const { track: x, loop } = extendTrack(track, 30, 60);
+    const { track: x, loop } = extendTrack(track, 30, 60, 1);
     expect(loop).not.toBeNull();
     expect(x.duration).toBeCloseTo(46);
     const gaps = x.beats.slice(1).map((b, i) => b - x.beats[i]);
@@ -88,19 +102,19 @@ describe('extended mix', () => {
 
   it('loops stay on downbeats for every target length', () => {
     for (const target of [36, 45, 60, 80, 110]) {
-      const lp = chooseLoop(track, 30, target);
+      const lp = chooseLoop(track, 30, target, 1);
       if (!lp) continue;
       expect(downbeats).toContain(lp.start);
       expect(downbeats).toContain(lp.end);
       expect(lp.repeats).toBeLessThanOrEqual(1);
-      const { track: x } = extendTrack(track, 30, target);
+      const { track: x } = extendTrack(track, 30, target, 1);
       expect(x.duration).toBeLessThanOrEqual(30 + 16 + 0.01); // never more than one extra phrase
     }
   });
 
   it('leaves short or irregular tracks alone', () => {
-    expect(extendTrack({ ...track, downbeats: [1, 3] }, 30, 60).loop).toBeNull();
-    expect(chooseLoop(track, 30, 32)).toBeNull();
+    expect(extendTrack({ ...track, downbeats: [1, 3] }, 30, 60, 1).loop).toBeNull();
+    expect(chooseLoop(track, 30, 32, 1)).toBeNull();
   });
 });
 

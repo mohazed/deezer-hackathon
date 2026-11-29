@@ -288,9 +288,13 @@ function fadeTo(to: number, ms: number): Promise<void> {
   });
 }
 
-/** DJ transition lengths (ms): the outgoing song fades under, the new one rises in on its hook. */
-const FADE_OUT_MS = 1600;
-const FADE_IN_MS = 2200;
+/**
+ * DJ transition lengths (ms). The engine switches `current` when its 5 s end-of-track blend STARTS (≈ 5 s
+ * before the planned end), so the outgoing song fades out over ~4 s from there; the SDK has a single
+ * player (no overlap), so the new song is queued as soon as the old one is silent and rises in on its hook.
+ */
+export const FADE_OUT_MS = 4000;
+export const FADE_IN_MS = 1500;
 let switching: Promise<void> = Promise.resolve();
 
 /**

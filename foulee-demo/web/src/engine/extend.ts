@@ -1,8 +1,9 @@
-// Longer tracks from 30 s previews: an "extended mix" made by repeating a 4- or 8-bar phrase around the
-// hook, cut exactly on downbeats so the loop is seamless and stays on the beat grid. No audio is copied:
+// Track lengths. Audible previews play once, as they are (MAX_REPEATS = 0: no loop, no repeat). The loop
+// machinery below only serves the muted preview that keeps time under a full Deezer song: a 4- or 8-bar
+// phrase around the hook, cut exactly on downbeats so the loop is seamless and stays on the beat grid. No audio is copied:
 // the run engine loops the AudioBufferSource (loopStart/loopEnd), the gym player jumps back one loop.
-// Each track gets its own length (≈ 35 s to 2 min) from its hype and the moment of the session (targetLength),
-// so the session doesn't feel like a 30 s carousel.
+// targetLength still rates how long a track deserves (hype × session moment); with previews it no longer
+// stretches anything (a longer session simply plays more distinct tracks).
 //
 // "Virtual" time = time in the extended track (what the engine schedules against).
 // "Buffer" time  = time in the real preview file.
@@ -57,8 +58,11 @@ function hashRand(id: number): () => number {
 
 /** Shortest and longest track the engine will make (s). */
 export const MIN_LENGTH = 30;
-/** A 30 s preview is looped at most this many times, so a phrase is never heard three times in a row. */
-export const MAX_REPEATS = 1;
+/**
+ * Audible 30 s previews are NEVER looped: each plays once (≈ 30 s), then the next distinct track comes.
+ * (Callers that only use the preview as a silent clock under a full Deezer song pass their own maxRepeats.)
+ */
+export const MAX_REPEATS = 0;
 /** Below this hype a preview plays once, as it is (no loop). */
 export const LOOP_HYPE = 0.6;
 export const MAX_LENGTH = 120;

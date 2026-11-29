@@ -58,20 +58,49 @@ export interface PickOptions {
    */
   rand?: () => number;
   /**
-   * Tracks already played this session, oldest first (repeats allowed). A played track is never picked
-   * again while an unplayed one fits the tempo (within NO_REPEAT_WINDOW); once every fitting track has been
-   * played, the least recently played fitting track comes back.
+   * Tracks already played this session (ids), oldest first (repeats allowed). STRICT no-repeat: a played
+   * track (same id, or same song under another id: see trackKey) is never picked while ANY unplayed track
+   * is in the pool, however far its tempo; the unplayed one with the best BPM match wins. Only once every
+   * track has been played may a played one come back (the least recently played that fits).
    */
   played?: number[];
+  /** trackKey()s of the played tracks (covers played tracks no longer in `catalog`). */
+  playedKeys?: string[];
 }
 
 /** Score band (≈ 2.5 % tempo error) inside which tracks count as equally good and are shuffled. */
 export const SHUFFLE_BAND = 0.25;
-/**
- * No-repeat: an unplayed track this far from the target cadence (relative) still beats a repeat.
- * Beyond it the music would no longer follow the runner, so a least-recently played fitting track wins.
- */
+/** Once every track was played: a played track this close to the target cadence (relative) may come back. */
 export const NO_REPEAT_WINDOW = 0.08;
+
+const norm = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[([{].*?[)\]}]/g, ' ') // (feat. X), [Remastered], {Live}
+    .replace(/\s[-–—]\s.*$/, ' ') // "Title - Radio Edit"
+    .replace(/\b(feat|ft|featuring)\b.*$/, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+/**
+ * Song identity across Deezer ids: normalized title (no "(feat. …)", "- Remastered", accents, punctuation)
+ * + normalized main artist. The same song released twice (single / album) gets the same key.
+ */
+export function trackKey(t: Pick<Track, 'title' | 'artist'>): string {
+  const artist = norm((t.artist ?? '').split(/\s*(?:,|&|\bfeat\b|\bft\b|\bx\b|\bet\b|\band\b)\s*/i)[0] ?? '');
+  const title = norm(t.title ?? '') || (t.title ?? '').toLowerCase().trim();
+  return `${title}|${artist}`;
+}
+
+/** Is this track (or the same song under another id) in the played set? */
+export function playedTester(catalog: Track[], played: number[] = [], playedKeys: string[] = []): (t: Track) => boolean {
+  const ids = new Set(played);
+  const keys = new Set(playedKeys);
+  for (const t of catalog) if (ids.has(t.id)) keys.add(trackKey(t));
+  return (t) => ids.has(t.id) || keys.has(trackKey(t));
+}
 
 /** Lower is better. Exposed for tests/debugging. */
 export function scoreTrack(t: Track, o: PickOptions, recent: Set<number>): number {
@@ -98,8 +127,8 @@ export function scoreTrack(t: Track, o: PickOptions, recent: Set<number>): numbe
 
 /**
  * Choose the next track.
- * - never a track already played this session while an unplayed one fits (see PickOptions.played)
- * - candidates whose cadence is within ±tolerance of targetPace (falls back to the closest if none)
+ * - never a track already played this session while ANY unplayed one exists (see PickOptions.played)
+ * - candidates whose cadence is within ±tolerance of targetPace (falls back to the closest unplayed if none)
  * - prefers tracks not in the last RECENT_COUNT played
  * - recup prefers `calm`, sprint prefers high energy at/above target
  * - with `rand`: shuffled among the candidates within SHUFFLE_BAND of the best score
@@ -112,23 +141,21 @@ export function pickTrack(catalog: Track[], o: PickOptions): Track | null {
   const tol = o.tolerance ?? (o.mode === 'recup' ? RECUP_TOLERANCE : TEMPO_TOLERANCE);
   const err = (t: Track) => tempoError(trackCadence(t), o.targetPace);
 
-  // no repeats within the session
-  if (o.played?.length) {
-    const lastPlayed = new Map<number, number>();
-    o.played.forEach((id, i) => lastPlayed.set(id, i));
-    const fresh = pool.filter((t) => !lastPlayed.has(t.id));
-    const window = Math.max(tol, NO_REPEAT_WINDOW);
-    if (fresh.some((t) => err(t) <= window)) {
+  // strict no-repeat within the session: any unplayed track beats every played one
+  if (o.played?.length || o.playedKeys?.length) {
+    const isPlayed = playedTester(catalog, o.played, o.playedKeys);
+    const fresh = pool.filter((t) => !isPlayed(t));
+    if (fresh.length) {
       pool = fresh;
     } else {
-      // every fitting track was played: the least recently played fitting ones come back
+      // every track was played: the least recently played fitting ones come back
+      const lastPlayed = new Map<number, number>();
+      (o.played ?? []).forEach((id, i) => lastPlayed.set(id, i));
+      const window = Math.max(tol, NO_REPEAT_WINDOW);
       const fitting = pool.filter((t) => err(t) <= window);
-      if (fitting.length) {
-        const oldest = Math.min(...fitting.map((t) => lastPlayed.get(t.id) ?? -1));
-        pool = fitting.filter((t) => (lastPlayed.get(t.id) ?? -1) === oldest);
-      } else if (fresh.length) {
-        pool = fresh; // nothing fits the tempo at all: at least don't repeat
-      }
+      const from = fitting.length ? fitting : pool;
+      const oldest = Math.min(...from.map((t) => lastPlayed.get(t.id) ?? -1));
+      pool = from.filter((t) => (lastPlayed.get(t.id) ?? -1) === oldest);
     }
   }
 

@@ -1,9 +1,9 @@
 // Home playlists (pure, unit-tested in mixes.test.ts): "Fait pour toi" Dailies and Flow-by-genre mixes,
 // generated from the catalog with deterministic picks (same day + same tile = same playlist).
 import type { Track } from '../engine/types';
-import { targetLength } from '../engine/extend';
 import type { MusicPrefs } from '../session/types';
 import { CADENCE_BINS, cadenceOf, scoreTrack } from './build';
+import { playedTester, trackKey } from '../engine/selection';
 
 export interface Mix {
   id: string;
@@ -186,9 +186,9 @@ export function mixName(m: Pick<Mix, 'kind' | 'title' | 'tagline'>): string {
   return m.kind === 'daily' ? `${m.title} · ${m.tagline}` : m.title;
 }
 
-/** Estimated play time of a mix (s), with the engine's extended-mix lengths. */
+/** Estimated play time of a mix (s): each preview plays once, as it is (the engine never loops previews). */
 export function mixDuration(tracks: Track[]): number {
-  return tracks.reduce((s, t) => s + Math.max(t.duration || 30, targetLength(t)), 0);
+  return tracks.reduce((s, t) => s + (t.duration || 30), 0);
 }
 
 /** "1 h 12 min" / "48 min" */
@@ -228,5 +228,43 @@ export function mixPool(mix: Track[], catalog: Track[]): Track[] {
     if (!out.some(inBin)) take(inBin);
   }
   if (!out.some((t) => t.calm)) take((t) => !!t.calm);
+  return out;
+}
+
+/**
+ * Session pool top-up (strict no-repeat): previews play once (≈ 30 s), so a 12–36 track playlist runs out
+ * in a long run. When fewer than `min` distinct unplayed songs are left in the pool, returns up to `batch`
+ * catalog tracks that are not in the pool (by id nor by title + artist): same genres as the pool first,
+ * then near the runner's cadence (±8 %), shuffled inside each group. [] while the pool still has enough.
+ */
+export function topUpPool(
+  catalog: Track[],
+  pool: Track[],
+  played: number[],
+  o: { cadence?: number | null; min?: number; batch?: number; rand?: () => number } = {},
+): Track[] {
+  const min = o.min ?? 6;
+  const batch = o.batch ?? 8;
+  const rand = o.rand ?? Math.random;
+  const isPlayed = playedTester(pool, played);
+  const unplayed = new Set(pool.filter((t) => !isPlayed(t)).map(trackKey));
+  if (unplayed.size >= min) return [];
+  const ids = new Set(pool.map((t) => t.id));
+  const keys = new Set(pool.map(trackKey));
+  const genres = new Set(pool.map((t) => t.genre).filter(Boolean));
+  const near = (t: Track) => o.cadence == null || Math.abs(cadenceOf(t) - o.cadence) / o.cadence <= 0.08;
+  const group = (t: Track) => (genres.has(t.genre) ? 0 : 2) + (near(t) ? 0 : 1);
+  const rest = catalog
+    .filter((t) => !ids.has(t.id) && !keys.has(trackKey(t)) && !isPlayed(t))
+    .map((t) => ({ t, g: group(t), r: rand() }))
+    .sort((a, b) => a.g - b.g || a.r - b.r);
+  const out: Track[] = [];
+  for (const { t } of rest) {
+    if (out.length >= batch) break;
+    const k = trackKey(t);
+    if (keys.has(k)) continue;
+    keys.add(k);
+    out.push(t);
+  }
   return out;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Track } from '../engine/types';
 import { CADENCE_BINS, cadenceOf } from './build';
-import { artistLine, dailyMixes, flowMix, fmtMixDuration, mixDuration, mixPool, paceHint, seeded } from './mixes';
+import { artistLine, dailyMixes, flowMix, fmtMixDuration, mixDuration, mixPool, paceHint, seeded, topUpPool } from './mixes';
 
 const GENRES = ['rap-fr', 'rap-us', 'pop', 'rnb', 'electro', 'rock'];
 const ERAS = ['90s', '2000s', '2010s', '2020s'];
@@ -85,7 +85,7 @@ describe('home mixes', () => {
   it('formats duration, artists and pace hints', () => {
     expect(fmtMixDuration(48 * 60)).toBe('48 min');
     expect(fmtMixDuration(72 * 60)).toBe('1 h 12 min');
-    expect(mixDuration(catalog.slice(0, 10))).toBeGreaterThan(300);
+    expect(mixDuration(catalog.slice(0, 10))).toBeGreaterThan(200); // previews play once (≈ 30 s each)
     expect(artistLine([{ artist: 'A feat. B' }, { artist: 'A' }, { artist: 'C' }] as Track[])).toBe('A, C');
     expect(paceHint({ bpm: 80, stepsPerBeat: 2 } as Track)).toBe('Endurance');
     expect(paceHint({ bpm: 185, stepsPerBeat: 1 } as Track)).toBe('Sprint');
@@ -99,5 +99,28 @@ describe('mix names', () => {
     const { mixName } = await import('./mixes');
     expect(mixName({ kind: 'daily', title: 'Daily 1', tagline: 'Rap FR énergie' })).toBe('Daily 1 · Rap FR énergie');
     expect(mixName({ kind: 'flow', title: 'Flow Rock', tagline: 'Rock' })).toBe('Flow Rock');
+  });
+});
+
+describe('topUpPool (strict no-repeat, previews played once)', () => {
+  const mk = (id: number) =>
+    ({ id, title: `S${id}`, artist: 'A', bpm: 86, stepsPerBeat: 2, genre: 'rap-fr', energy: 0.5, calm: false, duration: 30 } as Track);
+  const pool = [1, 2, 3, 4].map((i) => mk(i));
+  const catalog = [
+    ...pool,
+    { ...mk(10), title: 'S1' }, // same song as 1 under another id
+    { ...mk(11), genre: 'rock' },
+    mk(12),
+    { ...mk(13), bpm: 110 },
+  ];
+
+  it('nothing while enough unplayed songs are left', () => {
+    expect(topUpPool(catalog, pool, [1], { min: 3 })).toEqual([]);
+  });
+
+  it('adds catalog tracks not in the pool (by id nor title + artist), same genre and cadence first', () => {
+    const add = topUpPool(catalog, pool, [1, 2, 3], { cadence: 172, min: 3, batch: 2, rand: () => 0.5 });
+    expect(add.map((t) => t.id)).toEqual([12, 13]);
+    expect(add.some((t) => t.id === 10)).toBe(false);
   });
 });

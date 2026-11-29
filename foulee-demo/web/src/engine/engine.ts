@@ -16,7 +16,7 @@ import {
 import { resetRhythm, stepRhythm, type RhythmPhase } from './rhythm';
 import { normalizeTarget, targetLineId } from './target';
 import { RunVoicePolicy } from '../coach/policy';
-import { matchRatio, pickOpener, pickTrack, stepsOf, tempoError, trackCadence, trackMatches } from './selection';
+import { matchRatio, pickOpener, pickTrack, playedTester, stepsOf, tempoError, trackCadence, trackKey, trackMatches } from './selection';
 import {
   barDuration,
   beatPeriod,
@@ -31,7 +31,7 @@ import {
   type GridBeat,
 } from './timing';
 import type { Engine, EngineEvent, EngineState, Mode, Track, TransitionKind, VoiceLine } from './types';
-import { planCrossfade, samePace } from './mix';
+import { planCrossfade, planEndCrossfade, samePace, type MixConfig } from './mix';
 import { extendTrack, fullTrackLength, targetLength, toBufferTime, type LengthContext, type TrackLoop } from './extend';
 import { planWalkman, scheduleWalkman, type WalkmanConfig, type WalkmanDir } from './walkman';
 
@@ -44,12 +44,11 @@ export const TUNING = {
   /** a transition downbeat must be at least this far ahead (s) */
   MIN_LEAD: 0.3,
   /**
-   * Same pace (cadences within 4 %): DJ blend length in bars of the outgoing track. Equal-power, starts on a
-   * shared downbeat, and the outgoing track is rate-matched so both beat grids stay locked (see mix.ts).
+   * Same pace (cadences within 4 %): DJ blend length (s). Equal-power; at the end of a track it starts on the
+   * beat closest to end − 5 s and ENDS when the outgoing track ends. The outgoing track is rate-matched so
+   * both beat grids stay locked (see mix.ts).
    */
-  XFADE_BARS_SAME_TEMPO: 4,
-  /** same-pace blend never longer than this (s): 4 bars ≈ 11 s at 86 BPM, ≈ 8 s at 120 BPM */
-  XFADE_SAME_TEMPO_MAX_SEC: 12,
+  XFADE_SEC: 5,
   /** crossfade length in bars when the tempo changes (half a bar = less beat clash) */
   XFADE_BARS_TEMPO_CHANGE: 0.5,
   /** sprint: incoming hook fades in this fast (s) so "go" lands hard */
@@ -77,8 +76,6 @@ export const TUNING = {
   RHYTHM_GRACE_BARS: 2,
   /** after a failed walkman (no better track), wait before trying again (s) */
   RHYTHM_RETRY: 8,
-  /** steady: when fewer than N bars remain in the preview, move on */
-  STEADY_BARS_LEFT: 2,
   /** silence kept between the end of one count and the next (s) */
   COUNTDOWN_GAP: 0.04,
   /** music level under "3, 2, 1" and under "GO" (the hook must hit) */
@@ -212,6 +209,10 @@ function prepTrack(d: DecodedTrack, target?: number, maxRepeats?: number): Loade
 
 const fmtBpm = (b: number) => Math.round(b);
 
+function mixConfig(): MixConfig {
+  return { SAME_PACE_SEC: TUNING.XFADE_SEC, TEMPO_CHANGE_BARS: TUNING.XFADE_BARS_TEMPO_CHANGE };
+}
+
 export class FouleeEngine implements Engine {
   private catalog: LoadedTrack[];
   private voices: Map<string, DecodedVoice>;
@@ -233,8 +234,10 @@ export class FouleeEngine implements Engine {
   private pending: PlannedTx | null = null;
   private currentInst: Inst | null = null;
   private recent: number[] = [];
-  /** every track that landed this session, oldest first: pick() never repeats one while another fits */
+  /** every track that landed this session, oldest first: pick() never repeats one while an unplayed one exists */
   private played: number[] = [];
+  /** trackKey() of every played track (same song under another Deezer id counts as played) */
+  private playedKeys: string[] = [];
   /** random source for the shuffle, the opener and the track lengths (LoadEngineOptions.rng for tests) */
   private rng: () => number;
   private txToken = 0;
@@ -372,6 +375,7 @@ export class FouleeEngine implements Engine {
     this.timeline = [];
     this.pending = null;
     this.played = [];
+    this.playedKeys = [];
     this.followPaceUntil = 0;
     this.duckEnd = 0;
     this.voiceBusyUntil = 0;
@@ -569,7 +573,8 @@ export class FouleeEngine implements Engine {
     if (!cur || cur.track.id !== current.id) return;
     const elapsed = (this.ctx?.currentTime ?? 0) - this.landedAt;
     const action = previousAction(elapsed, this.recent, current.id);
-    const lt = action.kind === 'restart' ? cur : this.catalog.find((x) => x.track.id === action.id);
+    const back = action.kind === 'restart' ? null : this.catalog.find((x) => x.track.id === action.id);
+    const lt = action.kind === 'restart' ? cur : back ? this.sized(back, this.state.mode) : null;
     if (!lt) return;
     if (action.kind === 'previous') this.recent = rewindHistory(this.recent, current.id, action.id);
     else this.recent.pop(); // landing pushes the same id again
@@ -885,7 +890,7 @@ export class FouleeEngine implements Engine {
   private pick(targetPace: number, mode: Mode, excludeId: number | null): LoadedTrack {
     const t = pickTrack(
       this.catalog.map((l) => l.track),
-      { targetPace, mode, recent: this.recent, excludeId, rand: this.rng, played: this.played },
+      { targetPace, mode, recent: this.recent, excludeId, rand: this.rng, played: this.played, playedKeys: this.playedKeys },
     );
     const lt = this.catalog.find((l) => l.track === t) ?? this.catalog[0];
     return this.sized(lt, mode);
@@ -918,8 +923,10 @@ export class FouleeEngine implements Engine {
   }
 
   /**
-   * The extended mix re-cut for this moment of the session: a banger plays longer in an effort or near
-   * the end, a recovery gets medium lengths, with some jitter (see targetLength).
+   * The track sized for this moment of the session. Audible previews play ONCE, as they are (≈ 30 s, never
+   * looped: MAX_REPEATS = 0), then the next distinct track comes. With full songs (Deezer SDK) the muted
+   * preview only keeps time for fullTrackLength (30 s – 1:30 of the song from its hook), so it may loop
+   * silently.
    */
   private sized(lt: LoadedTrack, mode: Mode): LoadedTrack {
     const effort = mode === 'sprint' || this.session.effort === true;
@@ -951,7 +958,7 @@ export class FouleeEngine implements Engine {
       q &&
       mode !== 'sprint' &&
       q.track.id !== excludeId &&
-      !this.played.includes(q.track.id) &&
+      !playedTester(this.catalog.map((l) => l.track), this.played, this.playedKeys)(q.track) &&
       this.catalog.some((l) => l.track.id === q.track.id) &&
       trackMatches(pace, q.track, mode === 'recup' ? 0.06 : 0.04)
     ) {
@@ -967,7 +974,7 @@ export class FouleeEngine implements Engine {
    * committed LOOKAHEAD seconds before; until then the plan can be replaced.
    * A walkman transition reserves WALKMAN_DURATION before the downbeat for the FX.
    */
-  private planTransition(lt: LoadedTrack, reason: TxReason, atTime?: number, dir?: WalkmanDir): PlannedTx | null {
+  private planTransition(lt: LoadedTrack, reason: TxReason, atTime?: number, dir?: WalkmanDir, endAligned = false): PlannedTx | null {
     const ctx = this.ctx;
     if (!ctx || !this.timeline.length) return null;
     this.cancelPending();
@@ -978,17 +985,32 @@ export class FouleeEngine implements Engine {
     const fxLen = isWalkman ? TUNING.WALKMAN_DURATION : 0;
     const minT = Math.max(now + TUNING.MIN_LEAD + fxLen, last.from + 0.05 + fxLen);
 
-    let D = atTime;
+    const useHook = reason === 'sprint';
+    const outEnd = outgoing.t0 + outgoing.lt.playEnd;
+    const bar = barDuration(outgoing.lt.track);
+    // end of track: the blend ENDS when the outgoing track ends (starts on the beat closest to end − fade)
+    const endPlan =
+      endAligned && !useHook && !isWalkman && atTime === undefined
+        ? planEndCrossfade(
+            {
+              outCadence: trackCadence(outgoing.lt.track),
+              inCadence: trackCadence(lt.track),
+              bar,
+              end: outEnd,
+              beats: this.gridBeats(minT, outEnd).map((b) => b.time),
+              earliest: minT,
+            },
+            mixConfig(),
+          )
+        : null;
+    let D = endPlan ? endPlan.start : atTime;
     if (D === undefined) {
       const b = this.gridBeats(minT, minT + 20).find((x) => x.isDownbeat);
       D = b ? b.time : minT;
     }
     if (D < now + 0.02) D = now + 0.02;
 
-    const useHook = reason === 'sprint';
     const offset = incomingOffset(lt.track, useHook);
-    const bar = barDuration(outgoing.lt.track);
-    const outEnd = outgoing.t0 + outgoing.lt.playEnd;
     const same = samePace(trackCadence(lt.track), trackCadence(outgoing.lt.track));
     let fadeIn: number;
     let fadeOut: number;
@@ -1000,15 +1022,13 @@ export class FouleeEngine implements Engine {
       fadeIn = TUNING.WALKMAN_LAND_FADE;
       fadeOut = 0.012;
     } else {
-      // DJ blend: long and beat-matched at the same pace, short across a tempo change
-      const x = planCrossfade(
-        { outCadence: trackCadence(outgoing.lt.track), inCadence: trackCadence(lt.track), bar, outLeft: outEnd - D },
-        {
-          SAME_PACE_BARS: TUNING.XFADE_BARS_SAME_TEMPO,
-          SAME_PACE_MAX_SEC: TUNING.XFADE_SAME_TEMPO_MAX_SEC,
-          TEMPO_CHANGE_BARS: TUNING.XFADE_BARS_TEMPO_CHANGE,
-        },
-      );
+      // DJ blend: 5 s and beat-matched at the same pace, short across a tempo change
+      const x =
+        endPlan ??
+        planCrossfade(
+          { outCadence: trackCadence(outgoing.lt.track), inCadence: trackCadence(lt.track), bar, outLeft: outEnd - D },
+          mixConfig(),
+        );
       fadeIn = fadeOut = x.fade;
       outRate = x.outRate;
     }
@@ -1124,6 +1144,7 @@ export class FouleeEngine implements Engine {
     this.recent.push(t.id);
     if (this.recent.length > 16) this.recent.shift();
     this.played.push(t.id);
+    this.playedKeys.push(trackKey(t));
     const now = this.ctx?.currentTime ?? 0;
     this.timeline = this.timeline.filter((s) => s.to > now - 1);
     if (this.rhythm.kind === 'transition' || tx?.kind === 'walkman') this.rhythm = resetRhythm();
@@ -1586,16 +1607,16 @@ export class FouleeEngine implements Engine {
     // run: rhythm warning / walkman
     this.stepRhythmMachine(now);
 
-    // steady: track running out → next track at the runner's pace, early enough for the full DJ blend
+    // steady: track running out → next track at the runner's pace; the 5 s blend ends with the track
     if (!this.pending && this.timeline.length) {
       const last = this.timeline[this.timeline.length - 1];
       const end = Math.min(last.to, last.inst.t0 + last.inst.lt.playEnd);
-      const bar = barDuration(last.inst.lt.track);
-      const blend = Math.min(TUNING.XFADE_BARS_SAME_TEMPO * bar, TUNING.XFADE_SAME_TEMPO_MAX_SEC);
-      if (end - now < TUNING.STEADY_BARS_LEFT * bar + blend) {
+      const beat = barDuration(last.inst.lt.track) / 4;
+      // plan a little before end − 5 s (×1.05: rate-matched outgoing), so the start beat is still ahead
+      if (end - now < TUNING.XFADE_SEC * 1.05 + beat + TUNING.MIN_LEAD + TUNING.LOOKAHEAD) {
         const mode: Mode = this.state.mode;
         const lt = this.nextFor(this.state.pace, mode, last.inst.lt.track.id);
-        this.planTransition(lt, 'steady');
+        this.planTransition(lt, 'steady', undefined, undefined, true);
       }
     }
   }

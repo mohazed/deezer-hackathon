@@ -71,11 +71,11 @@ Event labels are in English from now on (e.g. "Losing rhythm — warning", "Back
 | `WALKMAN_CHIRP` | 0.35 s | rewind chirp (speeding) |
 | `WALKMAN_FX_LEVEL` / `WALKMAN_MECH_LEVEL` | 0.7 / 0.5 | |
 | `WALKMAN_LAND_FADE` | 0.02 s | new track fade-in |
-| `XFADE_BARS_SAME_TEMPO` / `XFADE_BARS_TEMPO_CHANGE` | 1 / 0.5 | crossfades (steady, récup) |
+| `XFADE_SEC` / `XFADE_BARS_TEMPO_CHANGE` | 5 s / 0.5 bar | same-pace blend (ends with the outgoing track) / tempo-change blend |
 | `SPRINT_FADE_IN` / `SPRINT_FADE_OUT_BARS` | 0.03 s / 0.5 | |
 | `LOOKAHEAD` / `TICK_MS` / `MIN_LEAD` | 0.15 s / 25 ms / 0.3 s | scheduler |
 | `PACE_DEBOUNCE` | 1.5 s | récup slider only |
-| `STEADY_BARS_LEFT`, `SPRINT_BEATS` | 2, 16 | |
+| `SPRINT_BEATS` | 16 | |
 | `RECUP_PACE`, `RECUP_TARGET_PACE`, `PACE_EASE_SEC` | 140, 145 spm, 3 s | |
 Selection weights are in `selection.ts` (`scoreTrack`, all in cadence; tolerance 4 %, récup 10 %, recent = 4).
 

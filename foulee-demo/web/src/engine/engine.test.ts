@@ -177,23 +177,53 @@ describe('FouleeEngine: music follows the pace, not the target', () => {
 });
 
 describe('FouleeEngine: same-pace DJ blend', () => {
-  it('a same-pace steady transition is a long beat-matched crossfade, flagged paceChanged: false', async () => {
+  it('a same-pace steady transition is a 5 s beat-matched crossfade ending at the end of the track, flagged paceChanged: false', async () => {
     const { e, step } = await started([track(86), track(86.4), track(85.7)]);
     let tx: Peek = null;
-    step(12, () => {
+    step(30, () => {
       tx ??= (e as Peek).pending;
     });
     expect(tx).not.toBeNull();
     expect(tx.kind).toBe('crossfade');
     expect(tx.samePace).toBe(true);
-    const bar = (4 * 60) / tx.outgoing.lt.track.bpm;
-    expect(tx.fadeIn).toBeCloseTo(Math.min(TUNING.XFADE_BARS_SAME_TEMPO * bar, TUNING.XFADE_SAME_TEMPO_MAX_SEC), 1);
-    expect(tx.fadeIn).toBeGreaterThan(8);
+    const out = tx.outgoing;
+    const outEnd = out.t0 + out.lt.playEnd;
+    const r = Math.max(1, tx.outRate);
+    // ≈ 5 s (start snapped to a beat), and the fade ends exactly when the outgoing track ends
+    expect(tx.fadeIn).toBeGreaterThan(4.3);
+    expect(tx.fadeIn).toBeLessThan(5.7);
+    expect(tx.D + tx.fadeOut * r).toBeCloseTo(outEnd, 3);
     expect(tx.fadeOut).toBe(tx.fadeIn);
     const changes = e.getState().events.filter((x) => x.type === 'track_change');
     expect(changes.length).toBe(2);
     expect(changes[1].paceChanged).toBe(false);
     expect(changes[1].reason).toBe('steady');
+    e.dispose();
+  });
+
+  it('previews play once: no loop, the track lasts its 30 s preview at most', async () => {
+    const hype = track(86);
+    hype.track.energy = 1; // a banger used to get looped up to 2 minutes
+    hype.track.moods = ['energie'];
+    const { e, step } = await started([hype, track(86.3), track(85.8)]);
+    const inst: Peek = (e as Peek).currentInst;
+    expect(inst.lt.loop).toBeNull();
+    expect(inst.lt.playEnd).toBeLessThanOrEqual(30);
+    step(60);
+    for (const seg of (e as Peek).timeline) expect(seg.inst.lt.loop).toBeNull();
+    e.dispose();
+  });
+
+  it('the BPM of the music playing is in the engine state and follows each track change', async () => {
+    const { e, step } = await started([track(86), track(86.4), track(85.7)]);
+    const seen: number[] = [];
+    e.subscribe((st) => {
+      if (st.current && st.trackBpm !== seen[seen.length - 1]) seen.push(st.trackBpm!);
+      if (st.current) expect(st.trackBpm).toBe(st.current.bpm);
+    });
+    expect(e.getState().trackBpm).toBe(e.getState().current!.bpm);
+    step(60);
+    expect(new Set(seen).size).toBeGreaterThanOrEqual(2);
     e.dispose();
   });
 
@@ -204,6 +234,15 @@ describe('FouleeEngine: same-pace DJ blend', () => {
     const ids = e.getState().events.filter((x) => x.type === 'track_change').map((x) => x.label);
     expect(ids.length).toBeGreaterThanOrEqual(4);
     expect(new Set(ids.slice(0, 5)).size).toBe(Math.min(5, ids.length));
+    e.dispose();
+  });
+
+  it('strict no-repeat: an off-tempo unplayed track comes before any repeat', async () => {
+    const { e, step } = await started([track(86), track(86.3), track(100)], 3);
+    step(95);
+    const ids = e.getState().events.filter((x) => x.type === 'track_change').map((x) => x.label.split(' — ')[0]);
+    expect(ids.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(ids.slice(0, 3)).size).toBe(3);
     e.dispose();
   });
 
