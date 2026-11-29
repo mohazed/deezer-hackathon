@@ -246,6 +246,23 @@ describe('FouleeEngine: same-pace DJ blend', () => {
     e.dispose();
   });
 
+  it('frees the decoded audio of tracks n-3 and older, keeps n, n-1 and n-2', async () => {
+    const tracks = [86, 86.2, 85.8, 86.5, 85.5, 86.1, 85.9, 86.4].map(track);
+    const { e, step } = await started(tracks, 5);
+    step(30 * 6);
+    type Pool = { catalog: { track: { id: number } }[]; played: number[]; evicted: Set<number> };
+    const p = e as unknown as Pool;
+    expect(p.played.length).toBeGreaterThanOrEqual(5);
+    const ids = new Set(p.catalog.map((l) => l.track.id));
+    const keep = new Set(p.played.slice(-3));
+    for (const id of keep) expect(ids.has(id)).toBe(true);
+    for (const id of p.played.filter((x) => !keep.has(x))) {
+      expect(ids.has(id)).toBe(false);
+      expect(p.evicted.has(id)).toBe(true);
+    }
+    e.dispose();
+  });
+
   it('different seeds open and continue in a different order', async () => {
     const orders = new Set<string>();
     for (const seed of [1, 2, 3, 4, 5, 6]) {

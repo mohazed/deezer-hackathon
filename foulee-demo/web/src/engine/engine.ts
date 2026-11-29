@@ -208,6 +208,8 @@ function prepTrack(d: DecodedTrack, target?: number, maxRepeats?: number): Loade
 }
 
 const fmtBpm = (b: number) => Math.round(b);
+/** decoded tracks kept in memory: the current one (n) plus n-1 and n-2 for "previous" */
+const KEEP_DECODED = 3;
 
 function mixConfig(): MixConfig {
   return { SAME_PACE_SEC: TUNING.XFADE_SEC, TEMPO_CHANGE_BARS: TUNING.XFADE_BARS_TEMPO_CHANGE };
@@ -238,6 +240,8 @@ export class FouleeEngine implements Engine {
   private played: number[] = [];
   /** trackKey() of every played track (same song under another Deezer id counts as played) */
   private playedKeys: string[] = [];
+  /** played tracks whose decoded audio was dropped from the pool (only the last KEEP_DECODED stay in memory) */
+  private evicted = new Set<number>();
   /** random source for the shuffle, the opener and the track lengths (LoadEngineOptions.rng for tests) */
   private rng: () => number;
   private txToken = 0;
@@ -1145,6 +1149,7 @@ export class FouleeEngine implements Engine {
     if (this.recent.length > 16) this.recent.shift();
     this.played.push(t.id);
     this.playedKeys.push(trackKey(t));
+    this.evictOld();
     const now = this.ctx?.currentTime ?? 0;
     this.timeline = this.timeline.filter((s) => s.to > now - 1);
     if (this.rhythm.kind === 'transition' || tx?.kind === 'walkman') this.rhythm = resetRhythm();
@@ -1526,6 +1531,7 @@ export class FouleeEngine implements Engine {
    */
   async setTracks(tracks: Track[]): Promise<void> {
     const have = new Map(this.catalog.map((l) => [l.track.id, l]));
+    tracks = tracks.filter((t) => !this.evicted.has(t.id));
     const fresh = await decodeTracks(tracks, new Set(have.keys()));
     const byId = new Map(fresh.map((d) => [d.track.id, prepTrack(d)]));
     const next: LoadedTrack[] = [];
@@ -1542,9 +1548,28 @@ export class FouleeEngine implements Engine {
     this.emit();
   }
 
-  /** Add tracks to the pool (ids already loaded are skipped). */
+  /**
+   * Memory on phones: once track n lands, drop the decoded audio of tracks n-3 and older (they never play
+   * again this session). The current track and the two before it stay so "previous" still works.
+   */
+  private evictOld() {
+    const keep = new Set(this.played.slice(-KEEP_DECODED));
+    const live = this.lastInst()?.lt.track.id;
+    if (live !== undefined) keep.add(live);
+    const inc = this.pending?.incoming.lt.track.id;
+    if (inc !== undefined) keep.add(inc);
+    const drop = new Set(this.played.filter((id) => !keep.has(id) && !this.evicted.has(id)));
+    if (!drop.size) return;
+    const before = this.catalog.length;
+    this.catalog = this.catalog.filter((l) => !drop.has(l.track.id));
+    for (const id of drop) this.evicted.add(id);
+    if (this.trackIds) this.trackIds = this.trackIds.filter((id) => !drop.has(id));
+    if (before !== this.catalog.length) this.pushEvent('start', `Freed ${before - this.catalog.length} played track(s)`);
+  }
+
+  /** Add tracks to the pool (ids already loaded or freed after playing are skipped). */
   async addTracks(tracks: Track[]): Promise<void> {
-    const fresh = await decodeTracks(tracks, new Set(this.catalog.map((l) => l.track.id)));
+    const fresh = await decodeTracks(tracks, new Set([...this.catalog.map((l) => l.track.id), ...this.evicted]));
     if (!fresh.length) return;
     this.catalog = [...this.catalog, ...fresh.map((d) => prepTrack(d))];
     if (this.trackIds) this.trackIds = this.catalog.map((l) => l.track.id);
@@ -1691,7 +1716,7 @@ export class FouleeEngine implements Engine {
 
   private needsCatalogRefresh() {
     if (this.catalogListed < 0) return false; // ?dev forced
-    return this.catalogSource === 'dev' || this.catalog.length < this.catalogListed;
+    return this.catalogSource === 'dev' || this.catalog.length + this.evicted.size < this.catalogListed;
   }
 
   /** While on fallbacks, poll for catalog.json / voice.json and hot-swap when they appear. */
@@ -1700,7 +1725,7 @@ export class FouleeEngine implements Engine {
     this.refreshing = true;
     try {
       if (this.needsCatalogRefresh()) {
-        const have = this.catalogSource === 'catalog' ? new Set(this.catalog.map((l) => l.track.id)) : new Set<number>();
+        const have = this.catalogSource === 'catalog' ? new Set([...this.catalog.map((l) => l.track.id), ...this.evicted]) : new Set<number>();
         const real = await loadRealCatalog(have, this.trackIds);
         if (real && real.tracks.length) {
           const added = real.tracks.map((d) => prepTrack(d));
