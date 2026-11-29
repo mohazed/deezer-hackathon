@@ -73,10 +73,13 @@
 .pl-mode.sprint { background: #A238FF; }
 .pl-mode.sprint[aria-checked='true'] { background: #fff; color: #0F0D13; box-shadow: 0 0 0 3px rgba(162, 56, 255, .55); }
 
-/* BPM of the track playing, next to its title */
+/* heart + BPM of the track playing, grouped at the right of the title */
+.pl-np-r { display: flex; align-items: center; gap: 8px; flex: none; }
+
+/* BPM chip, right beside the heart */
 .pl-bpm { flex: none; align-self: center; display: inline-flex; align-items: baseline; gap: 4px; padding: 5px 10px; border-radius: 999px;
   background: rgba(162, 56, 255, .2); color: rgba(255, 255, 255, .8); font-size: 11.5px; font-weight: 800; letter-spacing: .02em;
-  white-space: nowrap; animation: pace-fade .35s ease both; margin-right: -4px; }
+  white-space: nowrap; animation: pace-fade .35s ease both; }
 .pl-bpm b { font-size: 15px; color: #fff; font-variant-numeric: tabular-nums; display: inline-block; min-width: 2.2ch; text-align: right; transition: color .2s ease; }
 .pl-bpm b.up { color: #3DDC97; }
 .pl-bpm b.down { color: #FF9B3D; }

@@ -174,25 +174,27 @@ export function Lecteur({ engine, top, interval, targetCadence, onFinish, subtit
                   : 'Extraits Deezer et analyse des temps'}
             </div>
           </div>
-          {shown && s.current && bpm !== null && (
-            <span className="pl-bpm tnum" title={`Tempo du morceau : ${bpm} BPM`}>
-              <CountUp value={bpm} /> BPM
-            </span>
-          )}
-          <button
-            className={`pl-icon heart${isLiked ? ' on' : ''}`}
-            aria-label="Coup de cœur"
-            aria-pressed={isLiked}
-            disabled={!live || !s.current}
-            onClick={() => {
-              if (!s.current) return;
-              const t = s.current;
-              setTaste(vote(t, 'like'));
-              setLiked((l) => ({ ...l, [t.id]: !isLiked }));
-            }}
-          >
-            <Icon.heart on={isLiked} />
-          </button>
+          <div className="pl-np-r">
+            <button
+              className={`pl-icon heart${isLiked ? ' on' : ''}`}
+              aria-label="Coup de cœur"
+              aria-pressed={isLiked}
+              disabled={!live || !s.current}
+              onClick={() => {
+                if (!s.current) return;
+                const t = s.current;
+                setTaste(vote(t, 'like'));
+                setLiked((l) => ({ ...l, [t.id]: !isLiked }));
+              }}
+            >
+              <Icon.heart on={isLiked} />
+            </button>
+            {shown && s.current && bpm !== null && (
+              <span className="pl-bpm tnum" title={`Tempo du morceau : ${bpm} BPM`}>
+                <CountUp value={bpm} /> BPM
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="pl-prog tnum">
