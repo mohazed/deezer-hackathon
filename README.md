@@ -2,6 +2,11 @@
 
 Deezer hackathon project (codename Foulée) by Mohamed Zouad, Victor Lemaitre, Yanis Allal and Amine Rouibi. Cadence is a running and workout companion: it reads your step cadence and plays the Deezer track whose BPM matches it, while a voice coach talks you through the session.
 
+## Demo video
+[![Watch the Cadence demo](https://img.youtube.com/vi/pF5WpsRrRr8/maxresdefault.jpg)](https://youtu.be/pF5WpsRrRr8)
+
+[Watch on YouTube](https://youtu.be/pF5WpsRrRr8)
+
 ## What it does
 - **Run**: set a goal (distance, time or pace) and the engine picks and blends tracks at your cadence. It supports sprint and recovery intervals, a live BPM chip, and a summary with the cadence curve and the artist that pushed you.
 - **Gym and Hyrox**: guided sets and rests with a countdown, voice cues and music between sets.
